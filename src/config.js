@@ -63,6 +63,15 @@ export const config = Object.freeze({
     cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.yerbascore', '.cookie'),
     timeoutMs: intEnv('RPC_TIMEOUT_MS', 7000, 1000, 60000)
   }),
+  falcon: Object.freeze({
+    enabled: boolEnv('FALCON_ENABLED', false),
+    testnet: boolEnv('FALCON_TESTNET', false),
+    reinterpretP2sh: boolEnv('FALCON_REINTERPRET_P2SH', false),
+    addressVersion: Object.freeze({
+      mainnet: intEnv('FALCON_ADDRESS_VERSION_MAINNET', 95, 0, 255),
+      testnet: intEnv('FALCON_ADDRESS_VERSION_TESTNET', 127, 0, 255)
+    })
+  }),
   ai: Object.freeze({
     enabled: boolEnv('AI_API_ENABLED', true),
     maxBodyBytes: intEnv('AI_MAX_BODY_BYTES', 32768, 1024, 262144),

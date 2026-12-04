@@ -1,3 +1,6 @@
+import { config } from './config.js';
+import { scriptAddresses } from './falcon.js';
+
 export function toDuffs(value) {
   const text = String(value);
   if (!/^\d+(?:\.\d{1,8})?$/.test(text)) {
@@ -10,8 +13,8 @@ export function toDuffs(value) {
 export function fromDuffs(value) {
   return (value / 100000000n).toString() + '.' + (value % 100000000n).toString().padStart(8, '0');
 }
-export function outputDestinations(output) {
-  return output?.scriptPubKey?.addresses || (output?.scriptPubKey?.address ? [output.scriptPubKey.address] : []);
+export function outputDestinations(output, falcon = config.falcon) {
+  return scriptAddresses(output?.scriptPubKey, falcon);
 }
 export async function enrichTransaction(rpc, tx, cached) {
   const inputs = tx.vin || [];

@@ -1,3 +1,6 @@
+import { config } from './config.js';
+import { scriptAddresses } from './falcon.js';
+
 // Native address-index deltas include change; report the net balance change.
 export async function addressActivity(rpc, address, txids, cached, range = null) {
   if (!txids.length) return [];
@@ -54,7 +57,7 @@ export async function recentAddressHistory(rpc, address, offset, limit, cached) 
   });
   const rows = [];
   for (const block of blocks) for (const tx of [...(block.tx || [])].reverse()) {
-    const destinations = output => output.scriptPubKey?.addresses || (output.scriptPubKey?.address ? [output.scriptPubKey.address] : []);
+    const destinations = output => scriptAddresses(output?.scriptPubKey, config.falcon);
     const incoming = (tx.vout || []).filter(output => destinations(output).includes(address));
     const outgoing = (tx.vin || []).filter(input => input.address === address);
     if (!incoming.length && !outgoing.length) continue;

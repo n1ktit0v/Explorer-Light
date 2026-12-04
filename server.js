@@ -3,6 +3,7 @@ import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
 import { enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
+import { normalizeTransactionAddresses } from './src/falcon.js';
 import { referenceBackfill } from './src/reference-backfill.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
@@ -2901,6 +2902,9 @@ async function handleApi(req, res, url) {
     const includeTransactions = url.searchParams.get('transactions') === '1'
       || url.searchParams.get('verbose') === '2';
     const block = await rpc.call('getblock', [hash, includeTransactions ? 2 : 1]);
+    if (includeTransactions && Array.isArray(block.tx)) {
+      for (const tx of block.tx) normalizeTransactionAddresses(tx, config.falcon);
+    }
     return sendJson(res, 200, block);
   }
 
@@ -2916,17 +2920,17 @@ async function handleApi(req, res, url) {
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;
       if (!tx) return sendJson(res, 404, { error: 'Transaction was not found in the supplied block.' });
-      return sendJson(res, 200, await enrichTransaction(rpc, {
+      return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, {
         ...tx,
         blockhash: tx.blockhash || block.hash || knownBlock,
         confirmations: tx.confirmations ?? block.confirmations,
         blocktime: tx.blocktime || block.time
-      }, cachedPreviousOutput));
+      }, cachedPreviousOutput), config.falcon));
     }
 
     try {
       const tx = await rpc.call('getrawtransaction', [txid, true]);
-      return sendJson(res, 200, await enrichTransaction(rpc, tx, cachedPreviousOutput));
+      return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, tx, cachedPreviousOutput), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
         error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';
