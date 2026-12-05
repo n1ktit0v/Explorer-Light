@@ -2280,9 +2280,14 @@ async function externalAddressIndex(address, offset, limit) {
     const txsBody = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit);
     const txRows = Array.isArray(txsBody) ? txsBody : [];
     const txids = txRows.map(row => row?.txid || row?.addresses).filter(Boolean);
-    const satoshis = value => (/^\d+$/.test(String(value ?? '')) ? String(value) : null);
-    const balanceDuffs = satoshis(info.balance);
-    const receivedDuffs = satoshis(info.received);
+    // eIquidus ext/getaddress reports amounts in whole coins (e.g. "4.66247931", "0E-8").
+    const coinToDuffs = value => {
+      const parsed = Number(String(value ?? '').trim());
+      if (!Number.isFinite(parsed) || parsed < 0) return null;
+      try { return String(toDuffs(parsed)); } catch { return null; }
+    };
+    const balanceDuffs = coinToDuffs(info.balance);
+    const receivedDuffs = coinToDuffs(info.received);
     return {
       balance: balanceDuffs !== null ? {
         balanceDuffs,
@@ -2294,7 +2299,7 @@ async function externalAddressIndex(address, offset, limit) {
       transactions: await localAddressTxDetails(address, txids),
       txids,
       txidsReturned: txids.length,
-      txidsTotal: null,
+      txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0),
       txidsAvailable: true,
       txOffset: offset,
       txLimit: limit,

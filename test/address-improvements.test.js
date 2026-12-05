@@ -90,6 +90,8 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address))"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit)"));
   assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
+  assert.ok(server.includes('const coinToDuffs = value => {'));
+  assert.ok(server.includes('txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0)'));
   assert.ok(app.includes('via explorer.42-coin.org'));
   assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
 });
