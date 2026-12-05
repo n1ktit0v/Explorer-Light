@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
+import { enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
 import { normalizeTransactionAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { AiToolError, AI_API_VERSION, AI_PROTOCOL, AI_TOOL_DEFINITIONS, createAiGateway } from './src/ai.js';
 import { lastXeggeXSend } from './src/address-watch.js';
-import { readRichlist } from './src/richlist.js';
+import { normalizeWalletRichlist, readRichlist } from './src/richlist.js';
 import { addressActivity, recentAddressHistory } from './src/address-activity.js';
 import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
@@ -2287,6 +2287,30 @@ async function allSmartnodes() {
   return { total: first.total, items };
 }
 
+// 42d builds without the Core address index cannot report a per-address balance;
+// fall back to the wallet richlist (UTXO-set backed) when the address is listed there.
+async function addressBalanceFromRichlist(rpcClient, address) {
+  try {
+    const snapshot = await cached('address-richlist-balance', 60000, async () => {
+      const raw = await rpcClient.call('getrichlist', [100]);
+      const height = await rpcClient.call('getblockcount');
+      const bestblock = await rpcClient.call('getblockhash', [height]);
+      return normalizeWalletRichlist(raw, height, bestblock);
+    });
+    const row = snapshot.items.find(item => item.address === address);
+    if (!row) return null;
+    return {
+      balanceDuffs: row.balanceSatoshis,
+      balanceYerb: fromDuffs(BigInt(row.balanceSatoshis)),
+      receivedDuffs: null,
+      receivedYerb: null,
+      source: 'richlist top 100 (UTXO set)'
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function loadLiveSmartnodes() {
   return cached('smartnodes:live-directory', 15000, async () => {
     const [listResult, protxResult, countResult, networkResult] = await Promise.all([
@@ -3112,8 +3136,11 @@ async function handleApi(req, res, url) {
     }
 
     try {
-      if (result.data.history.limited) {
+      if (result.data.history.limited || !result.data.history.available) {
         Object.assign(result.data.history, await recentAddressHistory(rpc, address, (requestedPage - 1) * 40, 40, cachedPreviousOutput));
+        if (!result.data.history.balance) {
+          result.data.history.balance = await addressBalanceFromRichlist(rpc, address);
+        }
       } else {
         result.data.history.transactions = await addressActivity(rpc, address, result.data.history.txids || [], cached);
       }

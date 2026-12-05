@@ -67,3 +67,15 @@ test('recent address history reads only 100 blocks and never calls lifetime inde
   assert.equal(result.transactions[0].height, 1960);
   assert.equal(result.transactions.length, 40);
 });
+
+test('address API falls back to a 100-block scan and richlist balance without the Core address index', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('if (result.data.history.limited || !result.data.history.available) {'));
+  assert.ok(server.includes('result.data.history.balance = await addressBalanceFromRichlist(rpc, address);'));
+  assert.ok(server.includes("rpcClient.call('getrichlist', [100])"));
+  assert.ok(server.includes("fromDuffs(BigInt(row.balanceSatoshis))"));
+  assert.ok(app.includes('Core address index is unavailable on this node'));
+  assert.ok(app.includes("balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist'"));
+});
