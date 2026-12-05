@@ -2946,13 +2946,17 @@ async function handleApi(req, res, url) {
       const tx = Array.isArray(block.tx)
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;
-      if (!tx) return sendJson(res, 404, { error: 'Transaction was not found in the supplied block.' });
-      return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, {
-        ...tx,
-        blockhash: tx.blockhash || block.hash || knownBlock,
-        confirmations: tx.confirmations ?? block.confirmations,
-        blocktime: tx.blocktime || block.time
-      }, cachedPreviousOutput), config.falcon));
+      if (tx) {
+        return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, {
+          ...tx,
+          blockhash: tx.blockhash || block.hash || knownBlock,
+          confirmations: tx.confirmations ?? block.confirmations,
+          blocktime: tx.blocktime || block.time
+        }, cachedPreviousOutput), config.falcon));
+      }
+      // Older Core builds may list block transactions as bare txid strings.
+      const listed = Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
+      if (!listed) return sendJson(res, 404, { error: 'Transaction was not found in the supplied block.' });
     }
 
     try {

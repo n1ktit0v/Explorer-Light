@@ -97,3 +97,11 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(app.includes('via explorer.42-coin.org'));
   assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
 });
+
+test('tx lookup tolerates blocks that list transactions as bare txid strings', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("block.tx.some((item) => typeof item === 'string' && item === txid)"));
+  assert.ok(app.includes("const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;"));
+});

@@ -1087,7 +1087,11 @@ async function renderBlock(identifier) {
 
   const txGroups = transactions.length
     ? transactions.map((tx, index) => {
-        const txid = typeof tx === 'string' ? tx : tx?.txid;
+        const rawTxid = typeof tx === 'string' ? tx : tx?.txid;
+        const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;
+        const txLink = txid
+          ? '<a class="block-tx-id mono" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">' + esc(txid) + '</a>'
+          : '<span class="block-tx-id mono">Unknown transaction</span>';
         const outputs = Array.isArray(tx?.vout) ? tx.vout : [];
         const totalOutput = outputs.reduce((sum, vout) => sum + Number(vout?.value || 0), 0);
         const isCoinbase = Array.isArray(tx?.vin) && tx.vin.some((vin) => Boolean(vin?.coinbase));
@@ -1109,12 +1113,10 @@ async function renderBlock(identifier) {
           '<div class="block-tx-head">' +
             '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
             '<span class="block-tx-type">' + (isCoinbase ? 'COINBASE' : 'TRANSACTION') + '</span>' +
-            '<a class="block-tx-id mono" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">' +
-              esc(txid || 'Unknown transaction') +
-            '</a>' +
+            txLink +
             '<span class="block-tx-summary"><small>OUTPUTS</small><b>' + number(outputs.length) + '</b></span>' +
             '<span class="block-tx-summary"><small>TOTAL</small><b>' + yerb(totalOutput) + ' 42</b></span>' +
-            '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' +
+            (txid ? '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' : '') +
           '</div>' +
           '<div class="block-output-list">' + outputRows + '</div>' +
         '</article>';
