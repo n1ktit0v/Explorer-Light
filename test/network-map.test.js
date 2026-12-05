@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+test('network map tolerates 42d builds without smartnodelist/protx RPC methods', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("rpc.call('smartnodelist', ['json']).catch(() => ({}))"));
+  assert.ok(server.includes("rpc.call('protx', ['list', 'registered', true]).catch(() => null)"));
+});
+
 test('network map pins counter-scale against map zoom', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');

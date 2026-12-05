@@ -2290,7 +2290,7 @@ async function allSmartnodes() {
 async function loadLiveSmartnodes() {
   return cached('smartnodes:live-directory', 15000, async () => {
     const [listResult, protxResult, countResult, networkResult] = await Promise.all([
-      rpc.call('smartnodelist', ['json']),
+      rpc.call('smartnodelist', ['json']).catch(() => ({})),
       rpc.call('protx', ['list', 'registered', true]).catch(() => null),
       rpc.call('smartnode', ['count']).catch(() => null),
       rpc.call('getnetworkinfo').catch(() => null)
