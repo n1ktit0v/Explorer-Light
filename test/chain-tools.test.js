@@ -67,25 +67,3 @@ test('large indexed transactions resolve inputs without previous transaction cal
   assert.equal(result.feeYerb, '0.00001000');
   assert.equal(result.vout[0].spentTxId, 'next');
 });
-test('chainInfo falls back to legacy getinfo when getblockchaininfo is missing', async () => {
-  const { chainInfo, networkInfo, mempoolInfo } = await import('../src/chain-tools.js');
-  const { RpcError } = await import('../src/rpc.js');
-  const legacy = { call: async (method) => {
-    if (method === 'getblockchaininfo' || method === 'getnetworkinfo' || method === 'getmempoolinfo') throw new RpcError('Method not found', { code: -32601, method });
-    if (method === 'getinfo') return { testnet: false, blocks: 557774, difficulty: 0.00566714, connections: 11, version: 42013000, subversion: '/42:0.13.0/', protocolversion: 60020, paytxfee: 0.00000001 };
-    throw new Error('unexpected ' + method);
-  } };
-  const chain = await chainInfo(legacy);
-  assert.equal(chain.blocks, 557774);
-  assert.equal(chain.chain, 'main');
-  assert.equal(chain.initialblockdownload, false);
-  assert.equal((await networkInfo(legacy)).connections, 11);
-  assert.deepEqual(await mempoolInfo(legacy), { size: 0, bytes: 0, usage: 0 });
-  const modern = { call: async (method) => {
-    if (method === 'getblockchaininfo') return { chain: 'main', blocks: 5, headers: 5, bestblockhash: 'h', difficulty: 1, verificationprogress: 1, initialblockdownload: false };
-    throw new Error('unexpected ' + method);
-  } };
-  assert.equal((await chainInfo(modern)).blocks, 5);
-  const failing = { call: async () => { throw new RpcError('boom', { code: -8 }); } };
-  await assert.rejects(chainInfo(failing), /boom/);
-});

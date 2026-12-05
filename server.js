@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { chainInfo, enrichTransaction, mempoolInfo, networkInfo, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
+import { enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
 import { normalizeTransactionAddresses } from './src/falcon.js';
 import { referenceBackfill } from './src/reference-backfill.js';
 import { NetworkHistory } from './src/network-history.js';
@@ -549,9 +549,9 @@ async function blockHashFromIdentifier(identifier) {
 
 async function statusPayload() {
   const [chain, network, mempool] = await Promise.all([
-    chainInfo(rpc),
-    networkInfo(rpc),
-    mempoolInfo(rpc)
+    rpc.call('getblockchaininfo'),
+    rpc.call('getnetworkinfo'),
+    rpc.call('getmempoolinfo')
   ]);
 
   return {
@@ -2307,7 +2307,7 @@ async function loadLiveSmartnodes() {
       rpc.call('smartnodelist', ['json']),
       rpc.call('protx', ['list', 'registered', true]),
       rpc.call('smartnode', ['count']).catch(() => null),
-      networkInfo(rpc).catch(() => null)
+      rpc.call('getnetworkinfo').catch(() => null)
     ]);
 
     const detailed = Array.isArray(protxResult) ? protxResult : [];
@@ -2600,7 +2600,7 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/getdifficulty') {
-    const info = await chainInfo(rpc);
+    const info = await rpc.call('getblockchaininfo');
     return sendText(res, 200, info.difficulty);
   }
 
@@ -2617,7 +2617,7 @@ async function handlePublicApi(req, res, url) {
       return sendJson(res, 200, await rpc.call('getmininginfo'));
     } catch {
       const [chain, hashRate] = await Promise.all([
-        chainInfo(rpc),
+        rpc.call('getblockchaininfo'),
         rpc.call('getnetworkhashps').catch(() => null)
       ]);
       return sendJson(res, 200, {
@@ -2630,7 +2630,7 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/getblockchaininfo') {
-    return sendJson(res, 200, await chainInfo(rpc));
+    return sendJson(res, 200, await rpc.call('getblockchaininfo'));
   }
 
   if (path === '/api/getblockhash') {
@@ -2702,7 +2702,7 @@ async function handlePublicApi(req, res, url) {
 
   if (path === '/ext/getbasicstats') {
     const [chain, supply, count, market] = await Promise.all([
-      chainInfo(rpc),
+      rpc.call('getblockchaininfo'),
       supplyData(),
       rpc.call('smartnode', ['count']).catch(() => null),
       nestexMarketSummary().catch(() => null)
@@ -2719,8 +2719,8 @@ async function handlePublicApi(req, res, url) {
 
   if (path === '/ext/getsummary') {
     const [chain, network, supply, hashRate, count, market] = await Promise.all([
-      chainInfo(rpc),
-      networkInfo(rpc),
+      rpc.call('getblockchaininfo'),
+      rpc.call('getnetworkinfo'),
       supplyData(),
       rpc.call('getnetworkhashps').catch(() => null),
       rpc.call('smartnode', ['count']).catch(() => null),
@@ -3312,7 +3312,7 @@ server.listen(config.port, config.host, () => {
     if (historyRunning) return;
     historyRunning = true;
     try {
-      const [chain, hashrate] = await Promise.all([chainInfo(rpc), rpc.call('getnetworkhashps').catch(() => null)]);
+      const [chain, hashrate] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null)]);
       if (!chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate) });
     } catch (error) { console.warn('Network history sample unavailable:', error.message); }
     finally { historyRunning = false; }
@@ -3323,7 +3323,7 @@ server.listen(config.port, config.host, () => {
     receivedRunning = true;
     try {
       if (!receivedAddresses.length) return;
-      const chain = await chainInfo(rpc);
+      const chain = await rpc.call('getblockchaininfo');
       if (chain.initialblockdownload) return;
       for (const address of receivedAddresses) {
         try { await addressReceived.refresh(rpc, address); }
