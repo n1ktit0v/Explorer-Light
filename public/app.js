@@ -281,7 +281,7 @@ function recordHero(kicker, title, value, kind, actions = '') {
   '</section>';
 }
 
-function addressIdentity(address, label = 'YERBAS ADDRESS') {
+function addressIdentity(address, label = '42-COIN ADDRESS') {
   return '<section class="address-identity">' +
     '<span>' + esc(label) + '</span>' +
     '<code>' + esc(address) + '</code>' +
@@ -347,11 +347,11 @@ function referencePriceChart(history, fourExchangeHistory, range) {
     .filter(point => point.timestamp < firstMain)
     .map(point => ({ ...point, exchangeCount: 4 }));
   const series = [{
-    name: 'AVG YERB USDT',
+    name: 'AVG 42 USDT',
     css: 'reference-five',
     points: [...earlierPoints, ...mainPoints].sort((a, b) => a.timestamp - b.timestamp)
   }];
-  const title = railHeading('REFERENCE HISTORY', label + ' average YERB price', 'USDT');
+  const title = railHeading('REFERENCE HISTORY', label + ' average 42 price', 'USDT');
   const legend = earlierPoints.length
     ? '<p class="reference-chart-legend">Five exchanges · earlier points use four exchanges; Gatevia converted to USDT</p>'
     : '';
@@ -401,8 +401,8 @@ function referencePriceChart(history, fourExchangeHistory, range) {
     return '<g class="' + line.css + '">' + segments + dots + '</g>';
   }).join('');
   return '<section class="ledger-section">' + title + legend +
-    '<div class="reference-chart-plot" tabindex="0" role="group" aria-label="' + label + ' YERB reference chart. Use Left and Right arrow keys to inspect points.">' +
-    '<svg class="reference-price-chart" viewBox="0 0 760 180" role="img" aria-label="YERB reference price in USDT">' +
+    '<div class="reference-chart-plot" tabindex="0" role="group" aria-label="' + label + ' 42 reference chart. Use Left and Right arrow keys to inspect points.">' +
+    '<svg class="reference-price-chart" viewBox="0 0 760 180" role="img" aria-label="42 reference price in USDT">' +
     axes + plotted + '</svg><div class="reference-tooltip" hidden aria-hidden="true"><strong></strong><small></small><span class="reference-tooltip-sources"></span></div></div>' +
     '<div class="reference-inspector"><label>Inspect a price point <select id="reference-point">' +
     '<option value="">Choose a date and price</option>' + options +
@@ -418,25 +418,25 @@ function marketValuationCell(market, hasLiveData) {
   const formatRate = value => number(value, 16);
   const id = 'valuation-' + esc(market.exchange);
   const priceLines = market.quote === 'DOGE'
-    ? '<span>Last price: ' + esc(formatRate(ticker.last)) + ' DOGE / YERB</span>' +
+    ? '<span>Last price: ' + esc(formatRate(ticker.last)) + ' DOGE / 42</span>' +
       '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / DOGE</span>' +
-      '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / YERB</span>'
-    : '<span>Last price: ' + esc(formatRate(ticker.last)) + ' USDT / YERB</span>';
+      '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>'
+    : '<span>Last price: ' + esc(formatRate(ticker.last)) + ' USDT / 42</span>';
   return '<span class="market-valuation"><small>VALUATION</small>' +
     '<button type="button" class="market-valuation-trigger" aria-label="' +
     esc(market.exchangeName + ' valuation: ' + marketMoney(marketCapUsdt) + ' USDT') +
     '" aria-describedby="' + id + '">' + esc(marketMoney(marketCapUsdt)) + '</button>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="' + id + '" role="tooltip" hidden>' +
     '<strong>' + esc(market.exchangeName) + ' valuation</strong>' +
-    '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' YERB</span>' + priceLines +
+    '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' 42</span>' + priceLines +
     '</span></span>';
 }
 
 function averageSourcePrices(source) {
   return {
-    price: number(source.priceUsdt, 16) + ' USDT / YERB',
+    price: number(source.priceUsdt, 16) + ' USDT / 42',
     conversion: source.nativeQuote === 'DOGE' && source.quoteUsdt > 0
-      ? number(source.nativeLast, 16) + ' DOGE / YERB × ' + number(source.quoteUsdt, 16) + ' USDT / DOGE' + (source.reconstructed ? ' (rate reconstructed)' : '')
+      ? number(source.nativeLast, 16) + ' DOGE / 42 × ' + number(source.quoteUsdt, 16) + ' USDT / DOGE' + (source.reconstructed ? ' (rate reconstructed)' : '')
       : ''
   };
 }
@@ -450,7 +450,7 @@ function marketAverageValue(reference) {
       (conversion ? '<small>' + esc(conversion) + '</small>' : '') + '</span>';
   }).join('');
   return '<span class="market-valuation market-cap-valuation">' +
-    '<button type="button" class="market-valuation-trigger" aria-label="Average YERB price: ' +
+    '<button type="button" class="market-valuation-trigger" aria-label="Average 42 price: ' +
     esc(value) + ' USDT" aria-describedby="market-average-tooltip">' +
     esc(value) + '</button>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="market-average-tooltip" role="tooltip" hidden>' +
@@ -468,8 +468,8 @@ function marketCapValue(reference, showUnit = true) {
     esc(marketMoney(marketCapUsdt)) + ' USDT" aria-describedby="market-cap-tooltip">' + esc(value) + '</button>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="market-cap-tooltip" role="tooltip" hidden>' +
     '<strong>Market cap estimate</strong>' +
-    '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' YERB</span>' +
-    '<span>Average price: ' + esc(number(priceUsdt, 16)) + ' USDT / YERB</span>' +
+    '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' 42</span>' +
+    '<span>Average price: ' + esc(number(priceUsdt, 16)) + ' USDT / 42</span>' +
     '<span>Exchanges: ' + esc(exchanges) + '</span></span></span>';
 }
 
@@ -503,7 +503,7 @@ function bindMarketValuations(root) {
 }
 
 async function renderMarkets() {
-  document.title = 'Markets · Yerbas Explorer';
+  document.title = 'Markets · 42-coin Explorer';
   renderLoading('Reading live market feeds');
 
   const data = await api('/api/markets');
@@ -512,7 +512,7 @@ async function renderMarkets() {
   const reference = data.reference || {};
   const referenceRail = reference.sourceCount
     ? telemetryRail([
-        { label: 'AVG YERB USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
+        { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
         { label: 'MARKET CAP', renderValue: () => marketCapValue(reference, false), note: 'reference price × Core supply' },
         { label: 'SOURCES', value: number(reference.sourceCount), note: 'live exchanges' },
         { label: 'LOW', value: marketPrice(reference.lowUsdt), note: 'cross-exchange' },
@@ -544,7 +544,7 @@ async function renderMarkets() {
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(ticker.change24hPct) + '</span>' +
-      '<span><small>VOL YERB</small>' + number(ticker.baseVolume, 2) + '</span>' +
+      '<span><small>VOL 42</small>' + number(ticker.baseVolume, 2) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + marketMoney(ticker.quoteVolume) + '</span>' +
       marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange) + '"></span>' +
@@ -554,7 +554,7 @@ async function renderMarkets() {
 
   app.innerHTML =
     '<div class="market-page">' +
-      ledgerHeader('MARKET OBSERVATORY', 'Yerbas markets', number((data.markets || []).length) + ' listed market' + ((data.markets || []).length === 1 ? '' : 's'), '<a href="/">LIVE CHAIN</a>') +
+      ledgerHeader('MARKET OBSERVATORY', '42-coin markets', number((data.markets || []).length) + ' listed market' + ((data.markets || []).length === 1 ? '' : 's'), '<a href="/">LIVE CHAIN</a>') +
       referenceRail +
       '<div class="reference-range" role="group" aria-label="Reference chart time range">' +
         '<button type="button" data-reference-range="24h" aria-pressed="false">24 hours</button>' +
@@ -565,7 +565,7 @@ async function renderMarkets() {
         railHeading('MARKET MATRIX', 'Live exchange values', 'exchange data · not consensus data') +
         '<div class="market-matrix">' + (rows || '<div class="ledger-empty">No market feeds are currently available.</div>') + '</div>' +
       '</section>' +
-      '<div class="market-disclaimer">Market data is informational and sourced from external exchanges. Blockchain state continues to come directly from Yerbas Core.</div>' +
+      '<div class="market-disclaimer">Market data is informational and sourced from external exchanges. Blockchain state continues to come directly from 42-coin Core.</div>' +
     '</div>';
   bindMarketValuations(app);
   const referenceHistory = app.querySelector('#reference-history');
@@ -762,8 +762,8 @@ async function renderMarketDetail(exchange = 'nestex') {
 
   const exchangeName = isGatevia ? 'Gatevia' : 'NestEx';
   const quote = isGatevia ? 'DOGE' : 'USDT';
-  const pair = 'YERB/' + quote;
-  document.title = exchangeName + ' ' + pair + ' · Yerbas Explorer';
+  const pair = '42/' + quote;
+  document.title = exchangeName + ' ' + pair + ' · 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');
 
   const market = await api('/api/market/' + exchangeId + '/YERB/' + quote);
@@ -816,7 +816,7 @@ async function renderMarketDetail(exchange = 'nestex') {
     ? '<section class="market-liquidity-rail">' +
         '<span><small>LIQUIDITY</small><b>' + marketMoney(liquidity.totalUsdt) + ' USDT</b></span>' +
         '<span><small>SCORE</small><b>' + number(liquidity.score) + '</b></span>' +
-        '<span><small>POOLED YERB</small><b>' + number(liquidity.pooledYerb, 8) + '</b></span>' +
+        '<span><small>POOLED 42</small><b>' + number(liquidity.pooledYerb, 8) + '</b></span>' +
         '<span><small>POOLED USDT</small><b>' + marketMoney(liquidity.pooledUsdt) + '</b></span>' +
         '<span><small>POOL GROWTH</small><b>' + marketPercent(liquidity.growthPct) + '</b></span>' +
       '</section>'
@@ -830,7 +830,7 @@ async function renderMarketDetail(exchange = 'nestex') {
   app.innerHTML =
     ledgerHeader(
       'MARKET · ' + exchangeName.toUpperCase(),
-      'YERB / ' + quote,
+      '42 / ' + quote,
       market.available === false ? 'Public exchange API currently unavailable' : 'Live public exchange feed',
       '<a href="/markets">ALL MARKETS</a><a href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ON ' + esc(exchangeName.toUpperCase()) + ' ↗</a>'
     ) +
@@ -843,7 +843,7 @@ async function renderMarketDetail(exchange = 'nestex') {
       { label: '24H LOW', value: marketPrice(ticker.low), note: quote }
     ]) +
     '<section class="market-value-rail">' +
-      '<span><small>24H VOLUME</small><b>' + number(ticker.baseVolume, 8) + ' YERB</b><em>' + marketMoney(ticker.quoteVolume) + ' ' + quote + '</em></span>' +
+      '<span><small>24H VOLUME</small><b>' + number(ticker.baseVolume, 8) + ' 42</b><em>' + marketMoney(ticker.quoteVolume) + ' ' + quote + '</em></span>' +
       '<span><small>MARKET CAP EST.</small><b>' + marketMoney(market.valuation?.marketCapUsdt) + ' USDT</b><em>' + esc(valuationNote) + '</em></span>' +
       '<span class="' + changeClass + '"><small>SPREAD</small><b>' + marketPrice(ticker.spread) + ' ' + quote + '</b><em>' + marketPercent(ticker.spreadPct) + '</em></span>' +
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
@@ -852,27 +852,27 @@ async function renderMarketDetail(exchange = 'nestex') {
     '<section class="market-split">' +
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
-        '<div class="orderbook-head"><span>PRICE</span><span>YERB</span><span>' + quote + '</span><span>DEPTH</span></div>' +
+        '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
         '<div class="orderbook-list">' + (bidRows || '<div class="ledger-empty">' + (isGatevia ? 'Gatevia public API did not return bid levels.' : 'Order book unavailable.') + '</div>') + '</div>' +
       '</div>' +
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Sell orders', number(asks.length) + ' levels loaded') +
-        '<div class="orderbook-head"><span>PRICE</span><span>YERB</span><span>' + quote + '</span><span>DEPTH</span></div>' +
+        '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
         '<div class="orderbook-list">' + (askRows || '<div class="ledger-empty">' + (isGatevia ? 'Gatevia public API did not return ask levels.' : 'Order book unavailable.') + '</div>') + '</div>' +
       '</div>' +
     '</section>' +
     '<section class="ledger-section">' +
       railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded') +
-      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>YERB</span><span>' + quote + '</span><span>TIME / ID</span></div>' +
+      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TIME / ID</span></div>' +
       '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">Trade history unavailable.</div>') + '</div>' +
     '</section>' +
-    '<div class="market-disclaimer">Exchange prices are external market data, not Yerbas consensus data. ' +
+    '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +
     '</div>';
 }
 
 async function renderOriginalHome() {
-  document.title = 'Yerbas Block Explorer';
+  document.title = '42-coin Block Explorer';
   renderLoading('Reading live blockchain state');
 
   const pageSize = 10;
@@ -945,17 +945,17 @@ async function renderOriginalHome() {
           '<small>Network Difficulty</small>' +
           '<strong>' + number(summary.difficulty, 8) + '</strong>' +
         '</article>' +
-        '<article class="original-panel-card original-panel-logo" aria-label="Yerbas">' +
-          '<img src="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="Yerbas">' +
+        '<article class="original-panel-card original-panel-logo" aria-label="42-coin">' +
+          '<img src="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="42-coin">' +
         '</article>' +
       '</section>' +
       '<section class="original-page-heading">' +
-        '<h3>Yerbas Block Explorer</h3>' +
+        '<h3>42-coin Block Explorer</h3>' +
         '<div><strong>Last Updated:</strong> <span>' + esc(lastUpdated) + '</span></div>' +
-        '<p>A listing of all verified Yerbas transactions</p>' +
+        '<p>A listing of all verified 42-coin transactions</p>' +
       '</section>' +
       '<section class="original-market-strip">' +
-        '<span><small>AVG YERB USDT</small><strong>' + marketAverageValue(reference) + '</strong></span>' +
+        '<span><small>AVG 42 USDT</small><strong>' + marketAverageValue(reference) + '</strong></span>' +
         '<span><small>Market Cap</small><strong>' + marketCapValue(reference) + '</strong></span>' +
         '<span><small>Connections</small><strong>' + number(summary.connections) + '</strong></span>' +
         '<span><small>Block Height</small><strong>' + number(summary.blockcount) + '</strong></span>' +
@@ -964,7 +964,7 @@ async function renderOriginalHome() {
         '<header><strong>Latest Transactions</strong><a href="/transactions">View all</a></header>' +
         '<div class="original-table-wrap">' +
           '<table class="original-latest-table">' +
-            '<thead><tr><th>Block</th><th>Transaction</th><th>Recipients</th><th>Amount (YERB)</th><th>Timestamp</th></tr></thead>' +
+            '<thead><tr><th>Block</th><th>Transaction</th><th>Recipients</th><th>Amount (42)</th><th>Timestamp</th></tr></thead>' +
             '<tbody>' + rows + '</tbody>' +
           '</table>' +
         '</div>' +
@@ -980,7 +980,7 @@ async function renderHome() {
     return renderOriginalHome();
   }
 
-  document.title = 'Yerbas Explorer';
+  document.title = '42-coin Explorer';
   renderLoading('Reading live blockchain state');
 
   const pageSize = 12;
@@ -1003,7 +1003,7 @@ async function renderHome() {
     { label: 'DIFFICULTY', value: number(status.difficulty, 6), note: 'network target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },
     { label: 'MEMPOOL', value: number(status.mempool?.transactions), note: bytes(status.mempool?.bytes) },
-    { label: 'AVG YERB USDT', renderValue: () => marketAverageValue(market), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
+    { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
     { label: 'MARKET CAP', renderValue: () => marketCapValue(market, false), note: 'USDT estimate' }
   ]);
 
@@ -1084,10 +1084,10 @@ async function renderHome() {
 
 
 async function renderBlock(identifier) {
-  renderLoading('Resolving block and transaction outputs from Yerbas Core');
+  renderLoading('Resolving block and transaction outputs from 42-coin Core');
   const block = await api('/api/block/' + encodeURIComponent(identifier) + '?transactions=1');
   setRpcState('online', 'Core online');
-  document.title = 'Block ' + block.height + ' · Yerbas Explorer';
+  document.title = 'Block ' + block.height + ' · 42-coin Explorer';
 
   const transactions = Array.isArray(block.tx) ? block.tx : [];
   const actions = '<a href="/">LIVE CHAIN</a>';
@@ -1103,7 +1103,7 @@ async function renderBlock(identifier) {
           ? outputs.map((vout) =>
               '<div class="block-output-row">' +
                 '<span class="block-output-index">OUT ' + number(vout?.n) + '</span>' +
-                '<strong>' + yerb(vout?.value) + ' <small>YERB</small></strong>' +
+                '<strong>' + yerb(vout?.value) + ' <small>42</small></strong>' +
                 '<div class="block-output-address">' +
                   '<span>DESTINATION</span>' +
                   outputAddresses(vout) +
@@ -1120,7 +1120,7 @@ async function renderBlock(identifier) {
               esc(txid || 'Unknown transaction') +
             '</a>' +
             '<span class="block-tx-summary"><small>OUTPUTS</small><b>' + number(outputs.length) + '</b></span>' +
-            '<span class="block-tx-summary"><small>TOTAL</small><b>' + yerb(totalOutput) + ' YERB</b></span>' +
+            '<span class="block-tx-summary"><small>TOTAL</small><b>' + yerb(totalOutput) + ' 42</b></span>' +
             '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' +
           '</div>' +
           '<div class="block-output-list">' + outputRows + '</div>' +
@@ -1175,8 +1175,8 @@ function yerb(value, digits = 8) {
 }
 
 async function renderTransactions() {
-  document.title = 'Transactions · Yerbas Explorer';
-  renderLoading('Reading recent confirmed transactions from Yerbas Core');
+  document.title = 'Transactions · 42-coin Explorer';
+  renderLoading('Reading recent confirmed transactions from 42-coin Core');
 
   const data = await api('/api/transactions?limit=60&blocks=10');
   setRpcState('online', 'Core online');
@@ -1208,7 +1208,7 @@ async function renderTransactions() {
       telemetryRail([
         { label: 'LOADED', value: number(items.length), note: 'recent transactions' },
         { label: 'BLOCKS SCANNED', value: number(data.blocksScanned), note: 'decoded directly' },
-        { label: 'CHAIN TIP', value: number(data.tip), note: 'Yerbas Core' },
+        { label: 'CHAIN TIP', value: number(data.tip), note: '42-coin Core' },
         { label: 'DATABASE', value: 'NONE', note: 'RPC-only' }
       ]) +
       '<section class="ledger-section">' +
@@ -1238,7 +1238,7 @@ async function updateWatchedAddressNote() {
     const data = await api('/api/v1/address-watch');
     notes.forEach(note => {
       const sent = data.lastSent;
-      if (!sent) { note.textContent = 'No confirmed outgoing YERB found.'; return; }
+      if (!sent) { note.textContent = 'No confirmed outgoing 42 found.'; return; }
       const when = new Date(sent.time * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
       note.innerHTML = 'Last sent: <a href="/tx/' + encodeURIComponent(sent.txid) + '">'
         + esc(when) + '</a> (confirmed)';
@@ -1285,7 +1285,7 @@ function richlistChart(items, totalSatoshis) {
     angle += slice.fraction * Math.PI * 2;
     // Close the final slice exactly to avoid a rounding seam.
     if (index === slices.length - 1) angle = Math.PI * 1.5;
-    const title = slice.label + ': ' + slice.percent + '% · ' + richlistAmount(slice.balance) + ' YERB';
+    const title = slice.label + ': ' + slice.percent + '% · ' + richlistAmount(slice.balance) + ' 42';
     const attrs = ' data-richlist-slice="' + index + '" fill="' + colors[index]
       + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(title) + '"';
     if (slices.length === 1) return '<circle cx="120" cy="120" r="110"' + attrs + '><title>' + esc(title) + '</title></circle>';
@@ -1299,11 +1299,11 @@ function richlistChart(items, totalSatoshis) {
     + colors[index] + '"/></svg><span>' + esc(slice.label) + '</span><strong>' + slice.percent + '%</strong></button>').join('');
   return '<section class="richlist-distribution" aria-labelledby="richlist-distribution-title">'
     + '<h3 id="richlist-distribution-title">Distribution of total supply</h3>'
-    + '<p>Percent of total unspent YERB supply at this snapshot. Ranks 11–100 are grouped; remaining supply completes the pie.</p>'
+    + '<p>Percent of total unspent 42 supply at this snapshot. Ranks 11–100 are grouped; remaining supply completes the pie.</p>'
     + '<div class="richlist-chart-layout"><svg class="richlist-pie" viewBox="0 0 240 240" role="group" aria-label="Total supply distribution">'
     + paths + '</svg><div class="richlist-chart-legend">' + legend + '</div></div>'
     + '<p class="richlist-chart-detail" aria-live="polite">Hover, focus, or tap a slice to see its balance.</p>'
-    + '<p>Total supply at snapshot: <strong>' + richlistAmount(total) + ' YERB</strong></p></section>';
+    + '<p>Total supply at snapshot: <strong>' + richlistAmount(total) + ' 42</strong></p></section>';
 }
 
 function bindRichlistChart(items, totalSatoshis) {
@@ -1321,7 +1321,7 @@ function bindRichlistChart(items, totalSatoshis) {
     });
     chart.querySelector('.richlist-pie').classList.add('has-selection');
     chart.querySelector('.richlist-chart-detail').textContent = slice.label + ' · '
-      + richlistAmount(slice.balance) + ' YERB · ' + slice.percent + '% of total supply';
+      + richlistAmount(slice.balance) + ' 42 · ' + slice.percent + '% of total supply';
   }
   controls.forEach((control) => {
     const activate = () => select(Number(control.dataset.richlistSlice));
@@ -1335,7 +1335,7 @@ function bindRichlistChart(items, totalSatoshis) {
 }
 
 async function renderRichlist() {
-  document.title = 'Rich List · Yerbas Explorer';
+  document.title = 'Rich List · 42-coin Explorer';
   renderLoading('Loading richest addresses');
   const data = await api('/api/v1/richlist');
   setRpcState('online', 'Core online');
@@ -1344,16 +1344,16 @@ async function renderRichlist() {
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
-    + ledgerHeader('YERB DISTRIBUTION', 'Rich List', 'Top 100 · confirmed unspent YERB', '<a href="/addresses">ADDRESS LOOKUP</a>')
+    + ledgerHeader('42 DISTRIBUTION', 'Rich List', 'Top 100 · confirmed unspent 42', '<a href="/addresses">ADDRESS LOOKUP</a>')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>YERB balance</th></tr></thead><tbody>'
+    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + richlistChart(data.items, data.totalSatoshis) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p>' + esc(data.policy) + '</p>'
     + '<p>Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
     + esc(new Date(data.generatedAt).toLocaleString()) + '</p>'
     + '<p>Addresses with a positive balance: ' + number(data.addresses)
-    + ' · Native YERB without a single identifiable address: ' + richlistAmount(data.unattributedSatoshis) + '</p>'
+    + ' · Native 42 without a single identifiable address: ' + richlistAmount(data.unattributedSatoshis) + '</p>'
     + '</section></div>';
   bindRichlistChart(data.items, data.totalSatoshis);
   void updateWatchedAddressNote();
@@ -1361,8 +1361,8 @@ async function renderRichlist() {
 }
 
 async function renderAddresses() {
-  document.title = 'Addresses · Yerbas Explorer';
-  renderLoading('Checking Yerbas Core address indexes');
+  document.title = 'Addresses · 42-coin Explorer';
+  renderLoading('Checking 42-coin Core address indexes');
   const status = await api('/api/status');
   setRpcState('online', 'Core online');
 
@@ -1380,11 +1380,11 @@ async function renderAddresses() {
         { label: 'LOOKUP', value: 'CORE INDEX', note: 'address history' }
       ]) +
       '<section class="address-lookup-panel">' +
-        '<span class="address-lookup-eyebrow">YERBAS ADDRESS</span>' +
+        '<span class="address-lookup-eyebrow">42-COIN ADDRESS</span>' +
         '<h3>Open an address</h3>' +
-        '<p>Enter a Yerbas address to view balance, indexed transactions, UTXOs, and asset positions reported by Core.</p>' +
+        '<p>Enter a 42-coin address to view balance, indexed transactions, UTXOs, and asset positions reported by Core.</p>' +
         '<form id="address-lookup-form" class="address-lookup-form">' +
-          '<input id="address-lookup-input" autocomplete="off" spellcheck="false" placeholder="Yerbas address" aria-label="Yerbas address">' +
+          '<input id="address-lookup-input" autocomplete="off" spellcheck="false" placeholder="42-coin address" aria-label="42-coin address">' +
           '<button type="submit">OPEN ADDRESS ↗</button>' +
         '</form>' +
         '<div id="address-lookup-notice" class="ledger-warning hidden"></div>' +
@@ -1399,7 +1399,7 @@ async function renderAddresses() {
     event.preventDefault();
     const query = input.value.trim();
     if (!query) {
-      notice.textContent = 'Enter a Yerbas address.';
+      notice.textContent = 'Enter a 42-coin address.';
       notice.classList.remove('hidden');
       return;
     }
@@ -1408,7 +1408,7 @@ async function renderAddresses() {
     try {
       const result = await api('/api/search?q=' + encodeURIComponent(query));
       if (result.type !== 'address') {
-        notice.textContent = 'That value was not recognized as a Yerbas address.';
+        notice.textContent = 'That value was not recognized as a 42-coin address.';
         notice.classList.remove('hidden');
         return;
       }
@@ -1448,7 +1448,7 @@ function addressPager(address, page, pages, key, otherPage, anchor) {
 }
 
 async function renderAddress(address) {
-  renderLoading('Reading address index from Yerbas Core');
+  renderLoading('Reading address index from 42-coin Core');
 
   const params = new URLSearchParams(location.search);
   const requestedPage = Number(params.get('page') || 1);
@@ -1457,7 +1457,7 @@ async function renderAddress(address) {
   const utxoPage = Number.isSafeInteger(rawUtxoPage) && rawUtxoPage > 0 && rawUtxoPage <= 1000000 ? rawUtxoPage : 1;
   const data = await api('/api/address/' + encodeURIComponent(address) + '?page=' + page + '&utxo_page=' + utxoPage);
   setRpcState('online', 'Core online');
-  document.title = 'Address ' + data.address + ' · Yerbas Explorer';
+  document.title = 'Address ' + data.address + ' · 42-coin Explorer';
 
   const balance = data.history?.balance;
   const txids = Array.isArray(data.history?.txids) ? data.history.txids : [];
@@ -1495,7 +1495,7 @@ async function renderAddress(address) {
       const info = detail?.available
         ? '<span class="address-tx-facts"><time>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</time>' +
           '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : 'No net change') +
-          ' ' + esc(yerb(detail.amountYerb, 3)) + ' YERB</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
+          ' ' + esc(yerb(detail.amountYerb, 3)) + ' 42</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
         : '<span class="address-tx-facts">Transaction details unavailable</span>';
       return '<div class="address-activity-row"><a class="ledger-row tx-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
@@ -1508,7 +1508,7 @@ async function renderAddress(address) {
     ? utxos.map((utxo) =>
         '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + '">' +
           '<span class="ledger-row-label">UTXO</span>' +
-          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 3) + ' YERB</strong>' +
+          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 3) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
           '<span>block ' + number(utxo.height) + '</span>' +
           '<code>' + esc(compactHash(utxo.txid)) + '</code>' +
@@ -1524,13 +1524,13 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('YERBAS ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a><a href="/rewards?address=' + encodeURIComponent(data.address) + '">PAYOUT HISTORY</a>' + copyButton(data.address, 'address')) +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a><a href="/rewards?address=' + encodeURIComponent(data.address) + '">PAYOUT HISTORY</a>' + copyButton(data.address, 'address')) +
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     historyNotice +
     '<div class="address-summary">' + telemetryRail([
-      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 3) + ' YERB', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : 'current' },
-      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 3) + ' YERB', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
+      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 3) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : 'current' },
+      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 3) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited ? 'latest 100 blocks' : 'indexed' },
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' },
       { label: 'ASSETS', value: data.assets?.available ? number(assetBalances.length) : 'Unavailable', note: 'positions' }
@@ -1547,7 +1547,7 @@ async function renderAddress(address) {
     '</section>' +
     '<section class="ledger-section" id="activity">' +
       railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + (data.history?.limited ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first') +
-      '<p class="address-activity-note">Amounts are the net change in this address’s native YERB balance, including change and fees. Dates use your local time.</p>' +
+      '<p class="address-activity-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>' +
       pagination +
       '<div class="ledger-list">' + txRows + '</div>' +
       pagination +
@@ -1616,7 +1616,7 @@ function assetListHref(params, page) {
 }
 
 async function renderAssets() {
-  renderLoading('Reading Yerbas asset index');
+  renderLoading('Reading 42-coin asset index');
 
   const params = new URLSearchParams(location.search);
   const query = (params.get('q') || '').trim();
@@ -1638,7 +1638,7 @@ async function renderAssets() {
 
   const data = await api('/api/assets?' + request.toString());
   setRpcState('online', 'Core online');
-  document.title = 'Assets · Yerbas Explorer';
+  document.title = 'Assets · 42-coin Explorer';
 
   const rows = data.items.length
     ? data.items.map((asset) =>
@@ -1662,7 +1662,7 @@ async function renderAssets() {
     '</div>';
 
   app.innerHTML =
-    ledgerHeader('ASSET INDEX', 'Yerbas assets', number(data.total) + ' matching assets', '<a href="/">LIVE CHAIN</a>') +
+    ledgerHeader('ASSET INDEX', '42-coin assets', number(data.total) + ' matching assets', '<a href="/">LIVE CHAIN</a>') +
     '<section id="asset-summary">' +
       telemetryRail([
         { label: 'INDEX', value: 'LIVE', note: 'assetindex' },
@@ -1757,12 +1757,12 @@ function initializeAssetPreview(url) {
 }
 
 async function renderAsset(name) {
-  renderLoading('Reading asset data from Yerbas Core');
+  renderLoading('Reading asset data from 42-coin Core');
 
   const holderPage = Math.max(1, Math.min(1000000, Number(new URLSearchParams(location.search).get('page')) || 1));
   const data = await api('/api/asset/' + encodeURIComponent(name) + '?page=' + holderPage);
   setRpcState('online', 'Core online');
-  document.title = data.name + ' · Asset · Yerbas Explorer';
+  document.title = data.name + ' · Asset · 42-coin Explorer';
 
   const metadata = data.metadata || {};
   const holders = data.holders?.items || [];
@@ -1907,7 +1907,7 @@ function smartnodeSortHeader(label, key, currentSort) {
 }
 
 async function renderSmartnodes() {
-  renderLoading('Reading smartnodes from Yerbas Core');
+  renderLoading('Reading smartnodes from 42-coin Core');
 
   const params = new URLSearchParams(location.search);
   const request = new URLSearchParams({
@@ -1921,14 +1921,14 @@ async function renderSmartnodes() {
 
   const data = await api('/api/smartnodes?' + request.toString());
   setRpcState('online', 'Core online');
-  document.title = 'Smartnodes · Yerbas Explorer';
+  document.title = 'Smartnodes · 42-coin Explorer';
 
   const collateralOptions = Object.entries(data.collateralCounts || {})
     .filter(([amount]) => amount !== 'unknown')
     .sort((a, b) => Number(a[0]) - Number(b[0]))
     .map(([amount, count]) =>
       '<option value="' + esc(amount) + '"' + (request.get('collateral') === amount ? ' selected' : '') +
-      '>' + number(amount) + ' YERB (' + number(count) + ')</option>'
+      '>' + number(amount) + ' 42 (' + number(count) + ')</option>'
     ).join('');
 
   const enabled = Number(data.network?.enabled || 0);
@@ -1939,7 +1939,7 @@ async function renderSmartnodes() {
     .filter(([amount]) => amount !== 'unknown')
     .sort((a, b) => Number(a[0]) - Number(b[0]))
     .map(([amount, count]) =>
-      '<span><b>' + number(amount) + '</b><small>YERB</small><strong>' + number(count) + '</strong></span>'
+      '<span><b>' + number(amount) + '</b><small>42</small><strong>' + number(count) + '</strong></span>'
     ).join('');
 
   const nodeRows = data.items.length
@@ -1951,8 +1951,8 @@ async function renderSmartnodes() {
           '<span class="node-status-dot ' + smartnodeStatusClass(node.status) + '"></span>' +
           '<span class="node-pay-rank">' + (node.paymentAgeRank === null ? '—' : number(node.paymentAgeRank)) + '</span>' +
           '<span class="node-service"><b>' + esc(shortService(node.service)) + '</b><code>' + esc(compactHash(node.proTxHash || node.outpoint)) + '</code></span>' +
-          '<span class="node-payout-wrap"><small>YERBAS PAYOUT</small>' + payout + '</span>' +
-          '<span class="node-collateral"><b>' + (node.collateralAmount === null ? '—' : number(node.collateralAmount)) + '</b><small>YERB</small></span>' +
+          '<span class="node-payout-wrap"><small>42-COIN PAYOUT</small>' + payout + '</span>' +
+          '<span class="node-collateral"><b>' + (node.collateralAmount === null ? '—' : number(node.collateralAmount)) + '</b><small>42</small></span>' +
           '<span class="node-paid"><small>LAST PAID</small><b>' + (Number(node.lastPaidBlock) > 0 ? 'BLOCK ' + number(node.lastPaidBlock) : 'NEVER') + '</b></span>' +
           '<span class="node-pose"><small>POSE</small><b>' + number(node.PoSePenalty) + '</b></span>' +
           '<span class="smartnode-status ' + smartnodeStatusClass(node.status) + '">' + esc(node.status) + '</span>' +
@@ -1985,7 +1985,7 @@ async function renderSmartnodes() {
     '</form>' +
     '<section class="ledger-section">' +
       railHeading('NODE STREAM', number(data.total) + ' matching smartnodes', 'pay age · service · payout · collateral · state') +
-      '<div class="node-stream-head"><span></span><span>RANK</span><span>SERVICE / PROTX</span><span>YERBAS PAYOUT</span><span>COLLATERAL</span><span>LAST PAID</span><span>POSE</span><span>STATUS</span></div>' +
+      '<div class="node-stream-head"><span></span><span>RANK</span><span>SERVICE / PROTX</span><span>42-COIN PAYOUT</span><span>COLLATERAL</span><span>LAST PAID</span><span>POSE</span><span>STATUS</span></div>' +
       '<div class="node-stream">' + nodeRows + '</div>' +
       pageLinks +
     '</section>';
@@ -2125,7 +2125,7 @@ function networkMapNodeDetail(node, view) {
 
   return '<div class="map-node-row">' +
     '<div><strong class="mono">' + service + '</strong><span class="map-node-status ' + esc(node.status) + '">' + status + '</span></div>' +
-    '<small>Collateral ' + (node.collateralAmount === null || node.collateralAmount === undefined ? '—' : number(node.collateralAmount) + ' YERB') +
+    '<small>Collateral ' + (node.collateralAmount === null || node.collateralAmount === undefined ? '—' : number(node.collateralAmount) + ' 42') +
       ' · Payout ' + payout + '</small>' +
   '</div>';
 }
@@ -2148,7 +2148,7 @@ function networkMapTourPose(cluster, width, height, scale = 2.25) {
 }
 
 async function renderNetworkMap() {
-  renderLoading('Locating Yerbas network nodes');
+  renderLoading('Locating 42-coin network nodes');
 
   const params = new URLSearchParams(location.search);
   const view = params.get('view') === 'peers' ? 'peers' : 'smartnodes';
@@ -2161,7 +2161,7 @@ async function renderNetworkMap() {
   ]);
 
   setRpcState('online', 'Core online');
-  document.title = 'Network Map · Yerbas Explorer';
+  document.title = 'Network Map · 42-coin Explorer';
 
   disposeMap?.();
   disposeMap = null;
@@ -2210,8 +2210,8 @@ async function renderNetworkMap() {
 
   app.innerHTML =
     '<section class="detail-hero network-map-hero">' +
-      '<div class="detail-kicker">Yerbas peer geography / approximate IP locations</div>' +
-      '<h2>Yerbas Network Map</h2>' +
+      '<div class="detail-kicker">42-coin peer geography / approximate IP locations</div>' +
+      '<h2>42-coin Network Map</h2>' +
       '<div class="detail-hash">View currently connected network peers and registered Smartnodes around the world.</div>' +
       '<div class="detail-actions"><a class="text-link" href="/">← Back to live chain</a></div>' +
     '</section>' +
@@ -2618,21 +2618,21 @@ async function renderNetworkMap() {
 }
 
 async function renderTransaction(txid) {
-  renderLoading('Resolving transaction from Yerbas Core');
+  renderLoading('Resolving transaction from 42-coin Core');
 
   const knownBlock = new URLSearchParams(location.search).get('block');
   const query = knownBlock ? '?block=' + encodeURIComponent(knownBlock) : '';
   const tx = await api('/api/tx/' + encodeURIComponent(txid) + query);
 
   setRpcState('online', 'Core online');
-  document.title = 'Transaction · Yerbas Explorer';
+  document.title = 'Transaction · 42-coin Explorer';
 
   const inputCount = Array.isArray(tx.vin) ? tx.vin.length : 0;
   const outputs = Array.isArray(tx.vout) ? tx.vout : [];
   const totalOutput = outputs.reduce((sum, vout) => sum + Number(vout.value || 0), 0);
   const types = { 1: 'Smartnode registration', 2: 'Smartnode service update', 3: 'Smartnode registrar update', 4: 'Smartnode revocation', 5: 'Block reward', 6: 'Quorum commitment', 7: 'Future transaction', 8: 'Asset registration', 9: 'Asset reissue' };
   const isReward = tx.vin?.some(input => input.coinbase);
-  const kind = isReward ? 'Block reward' : types[tx.type] || (outputs.some(output => output.scriptPubKey?.asset) ? 'Asset transfer' : 'YERB transfer');
+  const kind = isReward ? 'Block reward' : types[tx.type] || (outputs.some(output => output.scriptPubKey?.asset) ? 'Asset transfer' : '42 transfer');
   const inputs = tx.inputDetails || tx.vin || [];
   const pageSize = 20;
   const pages = { inputs: 0, outputs: 0 };
@@ -2644,7 +2644,7 @@ async function renderTransaction(txid) {
       const incoming = side === 'inputs';
       const asset = row.scriptPubKey?.asset;
       const addresses = incoming ? (row.addresses || []) : (row.scriptPubKey?.addresses || (row.scriptPubKey?.address ? [row.scriptPubKey.address] : []));
-      const amount = incoming ? (row.available ? number(row.amountYerb, 8) + ' YERB' : 'Amount unavailable') : number(row.value, 8) + ' YERB';
+      const amount = incoming ? (row.available ? number(row.amountYerb, 8) + ' 42' : 'Amount unavailable') : number(row.value, 8) + ' 42';
       const link = incoming ? '<a href="/tx/' + encodeURIComponent(row.txid) + '#output-' + row.vout + '">← Source · output ' + esc(row.vout) + '</a>' :
         (row.spentTxId ? '<a href="/tx/' + encodeURIComponent(row.spentTxId) + '#input-' + row.spentIndex + '">Follow spend →</a>' : '<span>Spend status unavailable</span>');
       return '<article class="tx-flow-card" id="' + (incoming ? 'input-' + (start + index) : 'output-' + row.n) + '" tabindex="-1"><strong>' + esc(amount) + '</strong><small>' + (incoming ? 'INPUT ' + (start + index) : 'OUTPUT ' + row.n) + '</small>' +
@@ -2660,8 +2660,8 @@ async function renderTransaction(txid) {
   app.innerHTML =
     ledgerHeader(tx.confirmations ? 'CONFIRMED TRANSACTION' : 'MEMPOOL TRANSACTION', 'Transaction', tx.txid, actions) +
     '<div class="tx-overview">' + [
-      ['Total output', number(totalOutput, 8) + ' YERB'],
-      ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8) + ' YERB'],
+      ['Total output', number(totalOutput, 8) + ' 42'],
+      ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8) + ' 42'],
       ['Confirmations', number(tx.confirmations)],
       ['Size', bytes(tx.size)]
     ].map(([label, value]) => '<div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
@@ -2720,7 +2720,7 @@ async function renderNetworkHealth() {
     const host = peer.address?.startsWith('[') ? peer.address.slice(0, peer.address.indexOf(']') + 1) : peer.address?.split(':')[0];
     return [host || peer.address, peer];
   })).values()];
-  document.title = 'Network health · Yerbas Explorer'; setRpcState('online', 'Core online');
+  document.title = 'Network health · 42-coin Explorer'; setRpcState('online', 'Core online');
   app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty and current peer connections', '<a href="/node-map">GEOGRAPHIC MAP</a>') +
     '<nav class="rail-pagination"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
@@ -2737,19 +2737,19 @@ async function renderMovements() {
   const raw = new URLSearchParams(location.search).get('minimum') || '1000';
   const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '1000';
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
-  document.title = 'Large movements · Yerbas Explorer'; setRpcState('online', 'Core online');
+  document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
   app.innerHTML = ledgerHeader('RECENT CHAIN ACTIVITY', 'Large movements', 'Non-coinbase transactions by total native output value', '<a href="/transactions">TRANSACTIONS</a>') +
-    '<form class="tool-form" action="/movement"><label>Minimum total output (YERB)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
+    '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
     '<p>Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). Output totals include change and are not the amount sent to another owner.</p>' +
-    (data.items.length ? data.items.map(tx => '<a class="movement-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '"><code>' + esc(compactHash(tx.txid)) + '</code><strong>' + esc(tx.outputYerb) + ' YERB</strong><span>' + esc(isoTime(tx.time)) + '</span><span>Block ' + number(tx.height) + '</span></a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
+    (data.items.length ? data.items.map(tx => '<a class="movement-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '"><code>' + esc(compactHash(tx.txid)) + '</code><strong>' + esc(tx.outputYerb) + ' 42</strong><span>' + esc(isoTime(tx.time)) + '</span><span>Block ' + number(tx.height) + '</span></a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
 }
 
 async function renderRewards() {
   const params = new URLSearchParams(location.search);
   const address = (params.get('address') || '').trim();
   const blocks = [100,500,1000,2000].includes(Number(params.get('blocks'))) ? Number(params.get('blocks')) : 1000;
-  document.title = 'Smartnode payouts · Yerbas Explorer';
-  const form = '<form class="tool-form" action="/rewards"><label>Payout address<input name="address" required maxlength="40" value="' + esc(address) + '" placeholder="Yerbas payout address"></label><label>Recent blocks<select name="blocks">' + [100,500,1000,2000].map(count => '<option' + (count === blocks ? ' selected' : '') + '>' + count + '</option>').join('') + '</select></label><button>Check payouts</button></form>';
+  document.title = 'Smartnode payouts · 42-coin Explorer';
+  const form = '<form class="tool-form" action="/rewards"><label>Payout address<input name="address" required maxlength="40" value="' + esc(address) + '" placeholder="42-coin payout address"></label><label>Recent blocks<select name="blocks">' + [100,500,1000,2000].map(count => '<option' + (count === blocks ? ' selected' : '') + '>' + count + '</option>').join('') + '</select></label><button>Check payouts</button></form>';
   app.innerHTML = ledgerHeader('SMARTNODE PAYMENTS', 'Verified recent payouts', 'Scheduled payees checked against confirmed coinbase outputs', '<a href="/smartnodes">SMARTNODES</a>') + form +
     '<p>This is a recent block-window lookup, not lifetime earnings. Only confirmed coinbase outputs to the scheduled Smartnode payee are counted. If mining or other coinbase rewards use the same address, those outputs can also be included.</p><div id="reward-results"></div>';
   if (!address) return;
@@ -2757,8 +2757,8 @@ async function renderRewards() {
   try {
     const data = await api('/api/rewards/' + encodeURIComponent(address) + '?blocks=' + blocks);
     setRpcState('online', 'Core online');
-    target.innerHTML = '<p>Blocks ' + number(data.fromHeight) + '–' + number(data.toHeight) + ' · ' + number(data.items.length) + ' verified payouts · total ' + esc(data.totalYerb) + ' YERB' + (data.truncated ? ' · latest 100 matching blocks only' : '') + '</p>' +
-      (data.items.length ? data.items.map(row => '<a class="movement-row" href="/tx/' + encodeURIComponent(row.txid) + '?block=' + encodeURIComponent(row.blockHash) + '"><span>Block ' + number(row.height) + '</span><strong>' + esc(row.amountYerb) + ' YERB</strong><time>' + esc(isoTime(row.time)) + '</time></a>').join('') : '<div class="ledger-empty">No verified payouts to this address in the selected range.</div>');
+    target.innerHTML = '<p>Blocks ' + number(data.fromHeight) + '–' + number(data.toHeight) + ' · ' + number(data.items.length) + ' verified payouts · total ' + esc(data.totalYerb) + ' 42' + (data.truncated ? ' · latest 100 matching blocks only' : '') + '</p>' +
+      (data.items.length ? data.items.map(row => '<a class="movement-row" href="/tx/' + encodeURIComponent(row.txid) + '?block=' + encodeURIComponent(row.blockHash) + '"><span>Block ' + number(row.height) + '</span><strong>' + esc(row.amountYerb) + ' 42</strong><time>' + esc(isoTime(row.time)) + '</time></a>').join('') : '<div class="ledger-empty">No verified payouts to this address in the selected range.</div>');
   } catch(error) { target.textContent = 'Payout lookup unavailable: ' + error.message; }
 }
 
@@ -2849,7 +2849,7 @@ searchForm.addEventListener('submit', async (event) => {
 
   const query = searchInput.value.trim();
   if (!query) {
-    showNotice('Enter a block height, block hash, transaction ID, Yerbas address, or asset name.', 'error');
+    showNotice('Enter a block height, block hash, transaction ID, 42-coin address, or asset name.', 'error');
     return;
   }
 

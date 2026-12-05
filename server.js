@@ -254,7 +254,7 @@ async function fetchIpfsPreviewResponse(cid, relativePath, signal) {
       const response = await fetchIpfsGateway(ipfsGatewayUrl(gateway, cid, relativePath), {
         headers: {
           accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9,text/html;q=0.2,*/*;q=0.1',
-          'user-agent': 'Yerbas-Explorer-Light/1.0'
+          'user-agent': '42-coin-Explorer-Light/1.0'
         },
         redirect: 'follow',
         signal
@@ -346,7 +346,7 @@ async function fetchIpfsDirectoryTarImage(cid, signal) {
       response = await fetchIpfsGateway(ipfsGatewayUrl(gateway, cid, null, 'tar'), {
         headers: {
           accept: 'application/x-tar,application/octet-stream;q=0.9,*/*;q=0.1',
-          'user-agent': 'Yerbas-Explorer-Light/1.0'
+          'user-agent': '42-coin-Explorer-Light/1.0'
         },
         redirect: 'follow',
         signal
@@ -893,7 +893,7 @@ async function geolocateIps(ips) {
         headers: {
           'accept': 'application/json',
           'content-type': 'application/json',
-          'user-agent': 'Yerbas-Explorer-Light/1.0'
+          'user-agent': '42-coin-Explorer-Light/1.0'
         },
         body: JSON.stringify({ ips: batch }),
         signal: controller.signal
@@ -1014,8 +1014,8 @@ async function networkMapData(view) {
     ...(snapshot ? { refreshIntervalSeconds: snapshot.refreshIntervalSeconds, connectionCount: snapshot.count } : {}),
     approximate: true,
     source: normalizedView === 'peers'
-      ? 'Yerbas Core getpeerinfo'
-      : 'Yerbas Core smartnodelist/protx',
+      ? '42-coin Core getpeerinfo'
+      : '42-coin Core smartnodelist/protx',
     geolocation: {
       enabled: config.networkMap.enabled,
       provider: config.networkMap.enabled ? 'HackMyIP bulk IP geolocation' : null,
@@ -1106,7 +1106,7 @@ async function marketFetchJson(relativePath, cacheKey) {
       const response = await fetch(url, {
         headers: {
           accept: 'application/json',
-          'user-agent': 'Yerbas-Explorer-Light/1.0'
+          'user-agent': '42-coin-Explorer-Light/1.0'
         },
         signal: controller.signal
       });
@@ -1140,7 +1140,7 @@ async function gateviaMarketFetchJson(relativePath, cacheKey) {
       const response = await fetch(url, {
         headers: {
           accept: 'application/json',
-          'user-agent': 'Yerbas-Explorer-Light/1.0'
+          'user-agent': '42-coin-Explorer-Light/1.0'
         },
         signal: controller.signal
       });
@@ -1771,7 +1771,7 @@ async function gateviaMarketSummary(includeDetails = true) {
       supplyYerb,
       marketCapUsdt: supplyYerb !== null && lastUsdt !== null ? supplyYerb * lastUsdt : null,
       basis: lastUsdt !== null
-        ? 'Yerbas Core UTXO-set total amount × Gatevia YERB/DOGE × Gatevia DOGE/USDT'
+        ? '42-coin Core UTXO-set total amount × Gatevia YERB/DOGE × Gatevia DOGE/USDT'
         : null
     },
     history7d: marketHistory7d(
@@ -2146,7 +2146,7 @@ async function nestexMarketSummary(includeDetails = true) {
     valuation: {
       supplyYerb,
       marketCapUsdt: supplyYerb !== null && last !== null ? supplyYerb * last : null,
-      basis: 'Yerbas Core UTXO-set total amount × NestEx last price'
+      basis: '42-coin Core UTXO-set total amount × NestEx last price'
     },
     history7d: marketHistory7d(
       historyEntries,
@@ -2516,10 +2516,10 @@ async function handlePublicApi(req, res, url) {
 
   if (path === '/api/v1') {
     return sendJson(res, 200, {
-      name: 'Yerbas Explorer Light Public API',
+      name: '42-coin Explorer Light Public API',
       version: '1',
       readOnly: true,
-      source: 'Yerbas Core RPC / native blockchain indexes',
+      source: '42-coin Core RPC / native blockchain indexes',
       documentation: '/info',
       endpoints: {
         status: '/api/v1/status',
@@ -2567,7 +2567,7 @@ async function handlePublicApi(req, res, url) {
     return sendJson(res, 200, {
       ...snapshot,
       current: false,
-      note: 'Yerbas Core connection snapshot, refreshed every 12 hours. Multiple connections can share an IP address.'
+      note: '42-coin Core connection snapshot, refreshed every 12 hours. Multiple connections can share an IP address.'
     });
   }
 
@@ -2825,7 +2825,7 @@ async function handleApi(req, res, url) {
         valuation: {
           supplyYerb: reference.supplyYerb,
           marketCapUsdt: reference.supplyYerb * last,
-          basis: 'Yerbas Core UTXO-set total amount × ' + market.exchangeName + ' last price'
+          basis: '42-coin Core UTXO-set total amount × ' + market.exchangeName + ' last price'
         }
       };
     });
@@ -3051,7 +3051,7 @@ async function handleApi(req, res, url) {
   if (url.pathname.startsWith('/api/asset/')) {
     const assetName = decodeURIComponent(url.pathname.slice('/api/asset/'.length)).trim();
     if (!assetName || assetName.length > 128) {
-      return sendJson(res, 400, { error: 'Invalid Yerbas asset name.' });
+      return sendJson(res, 400, { error: 'Invalid 42-coin asset name.' });
     }
 
     const requestedHolderPage = apiInt(url.searchParams.get('page'), 1, 1, 1000000);
@@ -3063,7 +3063,7 @@ async function handleApi(req, res, url) {
 
     const metadata = metadataResult.status === 'fulfilled' ? metadataResult.value : null;
     if (!metadata || typeof metadata !== 'object') {
-      return sendJson(res, 404, { error: 'Yerbas asset was not found.' });
+      return sendJson(res, 404, { error: '42-coin asset was not found.' });
     }
 
     const directory = directoryResult.status === 'fulfilled' && directoryResult.value && typeof directoryResult.value === 'object'
@@ -3103,7 +3103,7 @@ async function handleApi(req, res, url) {
   if (url.pathname.startsWith('/api/address/')) {
     const address = decodeURIComponent(url.pathname.slice('/api/address/'.length)).trim();
     if (!address || address.length > 128) {
-      return sendJson(res, 400, { error: 'Invalid Yerbas address.' });
+      return sendJson(res, 400, { error: 'Invalid 42-coin address.' });
     }
 
     const requestedPage = Number(url.searchParams.get('page') || 1);
@@ -3124,7 +3124,7 @@ async function handleApi(req, res, url) {
     });
 
     if (!result.data?.isValid) {
-      return sendJson(res, 404, { error: 'Invalid Yerbas address.' });
+      return sendJson(res, 404, { error: 'Invalid 42-coin address.' });
     }
 
     try {
@@ -3142,7 +3142,7 @@ async function handleApi(req, res, url) {
   if (url.pathname === '/api/search') {
     const query = url.searchParams.get('q') || '';
     const classified = classifySearchInput(query);
-    if (classified.kind === 'empty') return sendJson(res, 400, { error: 'Enter a block height, block hash, transaction ID, or Yerbas address.' });
+    if (classified.kind === 'empty') return sendJson(res, 400, { error: 'Enter a block height, block hash, transaction ID, or 42-coin address.' });
 
     if (classified.kind === 'height') {
       await rpc.call('getblockhash', [classified.value]);
@@ -3188,7 +3188,7 @@ async function handleApi(req, res, url) {
       // Not an asset. Fall through to the normal not-found response.
     }
 
-    return sendJson(res, 404, { error: 'No block, transaction, Yerbas address, or asset matched that search.' });
+    return sendJson(res, 404, { error: 'No block, transaction, 42-coin address, or asset matched that search.' });
   }
 
   return sendJson(res, 404, { error: 'API route not found.' });
@@ -3301,8 +3301,8 @@ async function requestHandler(req, res) {
 
 const server = http.createServer(requestHandler);
 server.listen(config.port, config.host, () => {
-  console.log('Yerbas Explorer Light listening on http://' + config.host + ':' + config.port);
-  console.log('Yerbas RPC target: ' + config.rpc.protocol + '://' + config.rpc.host + ':' + config.rpc.port);
+  console.log('42-coin Explorer Light listening on http://' + config.host + ':' + config.port);
+  console.log('42-coin RPC target: ' + config.rpc.protocol + '://' + config.rpc.host + ':' + config.rpc.port);
   console.log('Database: disabled (RPC-only mode)');
   console.log('AI gateway: ' + (config.ai.enabled ? 'enabled (read-only)' : 'disabled'));
   console.log('Market history: ' + config.markets.historyFile);

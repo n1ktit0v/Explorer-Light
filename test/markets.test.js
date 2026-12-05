@@ -31,8 +31,8 @@ test('market values remain explicitly external to Yerbas consensus', async () =>
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 
   assert.ok(app.includes('not consensus data'));
-  assert.ok(server.includes('Yerbas Core UTXO-set total amount × NestEx last price'));
-  assert.ok(server.includes('Yerbas Core UTXO-set total amount × Gatevia YERB/DOGE × Gatevia DOGE/USDT'));
+  assert.ok(server.includes('42-coin Core UTXO-set total amount × NestEx last price'));
+  assert.ok(server.includes('42-coin Core UTXO-set total amount × Gatevia YERB/DOGE × Gatevia DOGE/USDT'));
 });
 
 
@@ -93,7 +93,7 @@ test('markets page exposes a cross-exchange reference and resilient Gatevia trad
   assert.ok(server.includes("conversion = 'YERB/DOGE × DOGE/USDT'"));
   assert.ok(server.includes('marketCapUsdt'));
   assert.ok(server.includes('supplyYerb * priceUsdt'));
-  assert.ok(app.includes("'AVG YERB USDT'"));
+  assert.ok(app.includes("'AVG 42 USDT'"));
   assert.ok(app.includes("'MARKET CAP'"));
   assert.ok(app.includes("'reference price × Core supply'"));
   assert.ok(app.includes('TIME / ID'));

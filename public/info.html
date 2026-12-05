@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Yerbas Explorer Light public API documentation">
+  <meta name="description" content="42-coin Explorer Light public API documentation">
   <meta name="theme-color" content="#030907">
-  <title>Public API · Yerbas Explorer</title>
+  <title>Public API · 42-coin Explorer</title>
   <link rel="icon" type="image/png" href="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c">
   <link rel="apple-touch-icon" href="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c">
   <link rel="stylesheet" href="/styles.css?v=20260920-blocktx41">
@@ -15,12 +15,12 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="Yerbas Explorer Light home">
+      <a class="brand" href="/" aria-label="42-coin Explorer Light home">
         <span class="brand-mark" aria-hidden="true">
           <img src="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="" width="44" height="44">
         </span>
         <span class="brand-copy">
-          <strong>YERBAS</strong>
+          <strong>42-COIN</strong>
           <small>PUBLIC API</small>
         </span>
       </a>
@@ -42,9 +42,9 @@
   <main class="shell api-docs">
     <section class="detail-hero api-docs-hero">
       <div class="detail-kicker">PUBLIC · READ ONLY · RPC FIRST</div>
-      <h2>Yerbas Public API</h2>
+      <h2>42-coin Public API</h2>
       <div class="detail-hash">
-        Public blockchain data directly from Yerbas Core and native indexes.
+        Public blockchain data directly from 42-coin Core and native indexes.
         No explorer database and no wallet/private-key access.
       </div>
       <div class="detail-actions">
@@ -56,7 +56,7 @@
 
     <section class="api-note">
       <strong>Recommended:</strong> use <code>/api/v1/...</code> for new integrations.
-      Legacy <code>/api/get...</code> and <code>/ext/...</code> routes are provided for migration from the older explorer where the result can be produced faithfully from Yerbas Core.
+      Legacy <code>/api/get...</code> and <code>/ext/...</code> routes are provided for migration from the older explorer where the result can be produced faithfully from 42-coin Core.
     </section>
 
     <section class="panel">
@@ -82,9 +82,9 @@
         <article class="api-row"><div><code>GET /api/v1/emission?height=</code><p>Block subsidy/emission details; defaults to the current tip.</p></div><a href="/api/v1/emission">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/smartnodes?status=ENABLED&amp;page=1&amp;count=50&amp;collateral=&amp;q=</code><p>Live deterministic smartnode directory merged from Core smartnodelist and ProTx data. Defaults to active/ENABLED nodes.</p></div><a href="/api/v1/smartnodes?status=ENABLED&count=25">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/network-map?view=smartnodes</code><p>Approximate geolocated Smartnodes or connected peers for the public network map.</p></div><a href="/api/v1/network-map?view=smartnodes">Try</a></article>
-        <article class="api-row"><div><code>GET /api/v1/network/peers</code><p>Current peer connections reported by this Yerbas Core node.</p></div><a href="/api/v1/network/peers">Try</a></article>
+        <article class="api-row"><div><code>GET /api/v1/network/peers</code><p>Current peer connections reported by this 42-coin Core node.</p></div><a href="/api/v1/network/peers">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/market-price</code><p>Normalized live NestEx YERB/USDT price, 24h range/volume, bid/ask, and market-cap estimate.</p></div><a href="/api/v1/market-price">Try</a></article>
-        <article class="api-row"><div><code>GET /api/v1/markets</code><p>Configured Yerbas market feeds with normalized ticker and valuation data.</p></div><a href="/api/v1/markets">Try</a></article>
+        <article class="api-row"><div><code>GET /api/v1/markets</code><p>Configured 42-coin market feeds with normalized ticker and valuation data.</p></div><a href="/api/v1/markets">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/market/nestex/YERB/USDT</code><p>NestEx YERB/USDT ticker, order book, recent trades, liquidity, and Core-based market-cap estimate.</p></div><a href="/api/v1/market/nestex/YERB/USDT">Try</a></article>
       </div>
     </section>
@@ -122,7 +122,7 @@
         <article class="api-row"><div><code>GET /ext/getaddress/:address</code><p>Address/index information.</p></div><span>path parameter</span></article>
         <article class="api-row"><div><code>GET /ext/getaddresstxs/:address/:start/:length</code><p>Indexed transaction IDs for an address. Length is capped at 100.</p></div><span>path parameters</span></article>
         <article class="api-row"><div><code>GET /ext/gettx/:txid</code><p>Decoded transaction.</p></div><span>path parameter</span></article>
-        <article class="api-row"><div><code>GET /ext/getbalance/:address</code><p>Current address balance as YERB.</p></div><span>path parameter</span></article>
+        <article class="api-row"><div><code>GET /ext/getbalance/:address</code><p>Current address balance as 42.</p></div><span>path parameter</span></article>
         <article class="api-row"><div><code>GET /ext/getnetworkpeers</code><p>Current peers only. Explorer-Light does not maintain a 24-hour peer/geolocation database.</p></div><a href="/ext/getnetworkpeers">Try</a></article>
         <article class="api-row"><div><code>GET /ext/getbasicstats</code><p>Block count, supply, live NestEx YERB/USDT price, and smartnode total.</p></div><a href="/ext/getbasicstats">Try</a></article>
         <article class="api-row"><div><code>GET /ext/getsummary</code><p>Difficulty, supply, hash rate, connections, block count, and smartnode counts.</p></div><a href="/ext/getsummary">Try</a></article>
@@ -157,12 +157,12 @@
     <div class="footer-brand">
       <span class="footer-mark"><img src="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="" width="44" height="44"></span>
       <span>
-        <strong>Yerbas Explorer Light</strong>
+        <strong>42-coin Explorer Light</strong>
         <small>Public API · Core data only</small>
       </span>
     </div>
     <div class="footer-meta">
-      <span>© 2026 YERBAS</span>
+      <span>© 2026 42-COIN</span>
       <a href="https://github.com/The-Yerbas-Endeavor/Explorer-Light" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
       <a href="/">EXPLORER</a>
       <a href="/assets">ASSETS</a>
@@ -171,6 +171,6 @@
       <a href="/api/v1">API JSON</a>
     </div>
   </footer>
-<section><h2>Richest addresses</h2><p><a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native YERB balances, snapshot height/hash, update time, and stale flag. Includes immature rewards and locked collateral; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.</p></section>
+<section><h2>Richest addresses</h2><p><a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native 42 balances, snapshot height/hash, update time, and stale flag. Includes immature rewards and locked collateral; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.</p></section>
 </body>
 </html>

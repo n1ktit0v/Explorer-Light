@@ -26,7 +26,7 @@ export class YerbasRpc {
       return fs.readFileSync(this.options.cookieFile, 'utf8').trim();
     } catch {
       throw new RpcError(
-        'Yerbas RPC credentials are missing. Set RPC_USER/RPC_PASSWORD or make the RPC cookie readable at ' + this.options.cookieFile + '.'
+        '42-coin RPC credentials are missing. Set RPC_USER/RPC_PASSWORD or make the RPC cookie readable at ' + this.options.cookieFile + '.'
       );
     }
   }
@@ -50,20 +50,20 @@ export class YerbasRpc {
       // Core returns JSON-RPC errors with HTTP 500/404; retain their code and message.
       let reply;
       try { reply = await response.json(); } catch {
-        throw new RpcError('Yerbas RPC returned an invalid response (HTTP ' + response.status + ').', { status: response.status });
+        throw new RpcError('42-coin RPC returned an invalid response (HTTP ' + response.status + ').', { status: response.status });
       }
       if (!response.ok && !(reply && (reply.error || Array.isArray(reply)))) {
-        throw new RpcError('Yerbas RPC returned HTTP ' + response.status + '.', { status: response.status });
+        throw new RpcError('42-coin RPC returned HTTP ' + response.status + '.', { status: response.status });
       }
 
-      if (!reply || typeof reply !== 'object') throw new RpcError('Invalid Yerbas RPC response.');
+      if (!reply || typeof reply !== 'object') throw new RpcError('Invalid 42-coin RPC response.');
       return reply;
     } catch (error) {
       if (error?.name === 'AbortError') {
-        throw new RpcError('Yerbas RPC request timed out after ' + this.options.timeoutMs + ' ms.');
+        throw new RpcError('42-coin RPC request timed out after ' + this.options.timeoutMs + ' ms.');
       }
       if (error instanceof RpcError) throw error;
-      throw new RpcError('Unable to reach Yerbas RPC at ' + this.url + ': ' + error.message);
+      throw new RpcError('Unable to reach 42-coin RPC at ' + this.url + ': ' + error.message);
     } finally {
       clearTimeout(timer);
     }
@@ -72,9 +72,9 @@ export class YerbasRpc {
   async call(method, params = []) {
     const id = this.nextId++;
     const reply = await this.post({ jsonrpc: '1.0', id, method, params });
-    if (reply.id !== id) throw new RpcError('Mismatched Yerbas RPC response ID.', { method });
+    if (reply.id !== id) throw new RpcError('Mismatched 42-coin RPC response ID.', { method });
     if (reply.error) {
-      throw new RpcError(reply.error.message || 'Yerbas RPC error.', {
+      throw new RpcError(reply.error.message || '42-coin RPC error.', {
         code: reply.error.code,
         method
       });
@@ -93,14 +93,14 @@ export class YerbasRpc {
     }));
     const ids = entries.map((entry) => entry.id);
     const reply = await this.post(entries);
-    if (!Array.isArray(reply)) throw new RpcError('Invalid Yerbas RPC batch response.');
+    if (!Array.isArray(reply)) throw new RpcError('Invalid 42-coin RPC batch response.');
     const byId = new Map(reply.map((item) => [item.id, item]));
 
     return ids.map((id, index) => {
       const item = byId.get(id);
-      if (!item) throw new RpcError('Missing Yerbas RPC batch response for ' + calls[index].method + '.');
+      if (!item) throw new RpcError('Missing 42-coin RPC batch response for ' + calls[index].method + '.');
       if (item.error) {
-        throw new RpcError(item.error.message || 'Yerbas RPC error.', {
+        throw new RpcError(item.error.message || '42-coin RPC error.', {
           code: item.error.code,
           method: calls[index].method
         });

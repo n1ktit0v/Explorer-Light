@@ -35,8 +35,8 @@ test('Original home restores the classic Yerbas explorer hierarchy using live RP
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(app.includes('async function renderOriginalHome()'));
-  assert.ok(app.includes("document.title = 'Yerbas Block Explorer'"));
-  assert.ok(app.includes('A listing of all verified Yerbas transactions'));
+  assert.ok(app.includes("document.title = '42-coin Block Explorer'"));
+  assert.ok(app.includes('A listing of all verified 42-coin transactions'));
   assert.ok(app.includes('Latest Transactions'));
   assert.ok(app.includes("api('/ext/getsummary')"));
   assert.ok(app.includes("api('/api/transactions?limit=500&blocks=' + pageSize + '&offsetBlocks=' + blockOffset)"));
