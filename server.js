@@ -2118,6 +2118,21 @@ async function btcUsdtPrice() {
   }).catch(() => null);
 }
 
+// When the external BTC/USDT rate is unavailable, derive it from the
+// NoFinex 42/USDT and 42/BTC pair prices (BTC/USDT = usdtPrice / btcPrice).
+function impliedBtcUsdt(markets) {
+  const usdt = (markets || []).find(m => m?.exchange === 'nofinex' && m?.quote === 'USDT' && m?.available !== false);
+  const btc = (markets || []).find(m => m?.exchange === 'nofinex' && m?.quote === 'BTC' && m?.available !== false);
+  const usdtPrice = marketNumber(usdt?.ticker?.last);
+  const btcPrice = marketNumber(btc?.ticker?.last);
+  if (!(usdtPrice > 0) || !(btcPrice > 0)) return null;
+  return usdtPrice / btcPrice;
+}
+
+async function resolveBtcUsdt(markets) {
+  return (await btcUsdtPrice()) || impliedBtcUsdt(markets);
+}
+
 async function coreSupplyYerb() {
   try {
     const supply = await cached('core-supply-yerb', 60000, () => supplyData());
@@ -2883,13 +2898,13 @@ async function handleApi(req, res, url) {
       ...market,
       valuation: { ...(market.valuation || {}), supplyYerb }
     }));
-    return sendJson(res, 200, marketReferenceSummary(rows, await btcUsdtPrice()));
+    return sendJson(res, 200, marketReferenceSummary(rows, await resolveBtcUsdt(summaries)));
   }
 
   if (url.pathname === '/api/markets') {
     const summaries = await currentMarketSummaries(true);
     const supplyYerb = await coreSupplyYerb();
-    const btcUsdt = await btcUsdtPrice();
+    const btcUsdt = await resolveBtcUsdt(summaries);
     const marketRows = await Promise.all(summaries.map(async market => ({
       ...market,
       valuation: { ...(market.valuation || {}), supplyYerb },

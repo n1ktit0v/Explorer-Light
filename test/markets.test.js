@@ -409,6 +409,8 @@ test('reference average converts BTC-quoted pairs through the BTC/USDT rate and 
   assert.ok(server.includes("const BTC_QUOTED = new Set(['BTC', 'BTCB', 'WBNB']);"));
   assert.ok(server.includes("marketReferenceSummary(marketRows, btcUsdt)"));
   assert.ok(server.includes("priceUsdt: last * btcUsdt"));
+  assert.ok(server.includes('function impliedBtcUsdt(markets)'));
+  assert.ok(server.includes('return (await btcUsdtPrice()) || impliedBtcUsdt(markets);'));
   assert.ok(app.includes("' ' + esc(quote) + ' / 42</span>'"));
   assert.ok(app.includes("quote !== 'USDT'"));
 });
