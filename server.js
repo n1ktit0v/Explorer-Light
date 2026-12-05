@@ -4,7 +4,6 @@ import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
 import { enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
 import { normalizeTransactionAddresses } from './src/falcon.js';
-import { referenceBackfill } from './src/reference-backfill.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
 import { isIP } from 'node:net';
@@ -1086,74 +1085,6 @@ function marketNumber(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function nestexUrl(relativePath) {
-  const base = config.markets.nestexApiBase.endsWith('/')
-    ? config.markets.nestexApiBase
-    : config.markets.nestexApiBase + '/';
-  return new URL(String(relativePath).replace(/^\/+/, ''), base);
-}
-
-async function marketFetchJson(relativePath, cacheKey) {
-  if (!config.markets.enabled) {
-    throw new Error('Market data is disabled by server configuration.');
-  }
-
-  return cached('market:nestex:' + cacheKey, config.markets.cacheMs, async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), config.markets.timeoutMs);
-    try {
-      const url = nestexUrl(relativePath);
-      const response = await fetch(url, {
-        headers: {
-          accept: 'application/json',
-          'user-agent': '42-coin-Explorer-Light/1.0'
-        },
-        signal: controller.signal
-      });
-      if (!response.ok) {
-        throw new Error('NestEx market source returned HTTP ' + response.status + '.');
-      }
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  });
-}
-
-function gateviaUrl(relativePath) {
-  const base = config.markets.gateviaApiBase.endsWith('/')
-    ? config.markets.gateviaApiBase
-    : config.markets.gateviaApiBase + '/';
-  return new URL(String(relativePath).replace(/^\/+/, ''), base);
-}
-
-async function gateviaMarketFetchJson(relativePath, cacheKey) {
-  if (!config.markets.enabled) {
-    throw new Error('Market data is disabled by server configuration.');
-  }
-
-  return cached('market:gatevia:' + cacheKey, config.markets.cacheMs, async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), config.markets.timeoutMs);
-    try {
-      const url = gateviaUrl(relativePath);
-      const response = await fetch(url, {
-        headers: {
-          accept: 'application/json',
-          'user-agent': '42-coin-Explorer-Light/1.0'
-        },
-        signal: controller.signal
-      });
-      if (!response.ok) {
-        throw new Error('Gatevia market source returned HTTP ' + response.status + '.');
-      }
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  });
-}
-
 function normalizeOrderSide(value, side) {
   let entries = [];
   if (Array.isArray(value)) {
@@ -1267,9 +1198,7 @@ async function loadMarketHistoryState() {
 
 async function persistedMarketHistoryEntries(exchange) {
   const state = await loadMarketHistoryState();
-  const rows = exchange === 'yerb-reference-five' || exchange === 'yerb-reference-four'
-    ? referenceBackfill(state.markets, exchange)
-    : (Array.isArray(state.markets?.[exchange]) ? state.markets[exchange] : []);
+  const rows = Array.isArray(state.markets?.[exchange]) ? state.markets[exchange] : [];
 
   return rows
     .map((row) => ({
@@ -1313,15 +1242,9 @@ function recordMarketHistorySnapshot(markets, now = Math.floor(Date.now() / 1000
       let changed = false;
 
       const observations = [...(Array.isArray(markets) ? markets : [])];
-      const referenceExchanges = ['nestex', 'gatevia', 'neoxex', 'filodex'];
-      for (const [key, exchanges] of [
-        ['yerb-reference-four', referenceExchanges],
-        ['yerb-reference-five', [...referenceExchanges, 'spotex']]
-      ]) {
-        const reference = marketReferenceSummary(observations.filter(market => exchanges.includes(market?.exchange)));
-        if (exchanges.every(exchange => reference.sources.some(source => source.exchange === exchange))) {
-          observations.push({ exchange: key, quote: 'USDT', ticker: { last: reference.priceUsdt }, sources: reference.sources });
-        }
+      const reference = marketReferenceSummary(observations.filter(market => market?.exchange === 'nofinex'));
+      if (reference.sourceCount > 0) {
+        observations.push({ exchange: 'nofinex-42-reference', quote: 'USDT', ticker: { last: reference.priceUsdt }, sources: reference.sources });
       }
 
       for (const market of observations) {
@@ -1522,278 +1445,25 @@ function marketHistory7d(entries, currentPrice, quote, source) {
   };
 }
 
-async function nestexMarketHistoryEntries7d() {
-  return cached(
-    'market:nestex:history7d:YERB_USDT',
-    Math.max(config.markets.cacheMs, MARKET_HISTORY_CACHE_MS),
-    async () => {
-      const window = marketHistoryWindow();
-      const entries = [];
-      const seen = new Set();
-      let previousSignature = null;
+const NOFINEX_PAIRS = [
+  { base: '42', quote: 'USDT', tickerId: '42_USDT', marketParam: '42_usdt', tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html' },
+  { base: '42', quote: 'BTC', tickerId: '42_BTC', marketParam: '42_btc', tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html' }
+];
 
-      for (let page = 1; page <= 6; page += 1) {
-        const payload = await marketFetchJson(
-          'cg/tradebook/YERB_USDT?page=' + page,
-          'tradebook:YERB_USDT:history:' + page
-        );
-        const trades = normalizeTrades(payload)
-          .map((trade) => ({
-            id: trade.id,
-            timestamp: marketEpochSeconds(trade.timestamp),
-            price: marketNumber(trade.price)
-          }))
-          .filter((trade) =>
-            trade.timestamp !== null
-            && trade.price !== null
-            && trade.price > 0
-          );
-
-        if (!trades.length) break;
-
-        const signature = [
-          trades.length,
-          trades[0]?.id ?? '',
-          trades[0]?.timestamp ?? '',
-          trades[trades.length - 1]?.id ?? '',
-          trades[trades.length - 1]?.timestamp ?? ''
-        ].join(':');
-
-        if (previousSignature && signature === previousSignature) break;
-        previousSignature = signature;
-
-        for (const trade of trades) {
-          const key = [
-            trade.id ?? '',
-            trade.timestamp,
-            trade.price
-          ].join(':');
-          if (seen.has(key)) continue;
-          seen.add(key);
-          entries.push({
-            timestamp: trade.timestamp,
-            price: trade.price
-          });
-        }
-
-        const oldest = Math.min(...trades.map((trade) => trade.timestamp));
-        if (oldest <= window.fetchFrom) break;
-
-        const currentPage = marketNumber(payload?.page);
-        const totalPages = marketNumber(
-          payload?.total_pages
-          ?? payload?.totalPages
-          ?? payload?.pages
-        );
-        if (currentPage !== null && totalPages !== null && currentPage >= totalPages) break;
-      }
-
-      const localEntries = await persistedMarketHistoryEntries('nestex');
-      return entries.concat(localEntries);
-    }
-  );
+function nofinexPairFor(tickerId) {
+  return NOFINEX_PAIRS.find(pair => pair.tickerId === tickerId) || NOFINEX_PAIRS[0];
 }
 
-async function gateviaMarketHistoryEntries7d() {
-  return cached(
-    'market:gatevia:history7d:YERB_DOGE',
-    Math.max(config.markets.cacheMs, MARKET_HISTORY_CACHE_MS),
-    async () => {
-      const window = marketHistoryWindow();
-      const payload = await gateviaMarketFetchJson(
-        'public/markets/YERB_DOGE/k-line?period=1440&time_from='
-          + window.fetchFrom
-          + '&time_to='
-          + window.now,
-        'k-line:YERB_DOGE:1440:' + window.start
-      );
-      const rows = Array.isArray(payload)
-        ? payload
-        : (Array.isArray(payload?.data) ? payload.data : []);
-
-      const exchangeEntries = rows
-        .map((row) => ({
-          timestamp: marketEpochSeconds(Array.isArray(row) ? row[0] : row?.timestamp),
-          price: marketNumber(Array.isArray(row) ? row[4] : (row?.close ?? row?.last))
-        }))
-        .filter((entry) =>
-          entry.timestamp !== null
-          && entry.price !== null
-          && entry.price > 0
-        );
-
-      const localEntries = await persistedMarketHistoryEntries('gatevia');
-      return exchangeEntries.concat(localEntries);
-    }
-  );
-}
-
-async function gateviaUsdtHistory() {
-  const saved = await persistedMarketHistoryEntries('gatevia');
-  const references = [
-    ...await persistedMarketHistoryEntries('yerb-reference-four'),
-    ...await persistedMarketHistoryEntries('yerb-reference-five')
-  ];
-  let trades = [];
-  try {
-    const payload = await cached('market:gatevia:doge-usdt:conversion-trades', MARKET_HISTORY_CACHE_MS,
-      () => gateviaMarketFetchJson('public/markets/DOGE_USDT/trades?limit=1000&order_by=desc', 'conversion-trades:DOGE_USDT'));
-    const rows = Array.isArray(payload) ? payload : (payload?.data || []);
-    trades = rows.map(row => ({ timestamp: marketEpochSeconds(row.ts ?? row.timestamp), price: marketNumber(row.price) }))
-      .filter(row => row.timestamp > 0 && row.price > 0).sort((a, b) => a.timestamp - b.timestamp);
-  } catch { /* Saved conversion observations remain available. */ }
-  const entries = new Map();
-  let tradeIndex = -1;
-  for (const point of saved.sort((a, b) => a.timestamp - b.timestamp)) {
-    while (tradeIndex + 1 < trades.length && trades[tradeIndex + 1].timestamp <= point.timestamp) tradeIndex++;
-    const rate = trades[tradeIndex]?.price;
-    if (rate > 0) entries.set(point.timestamp, {
-      timestamp: point.timestamp, price: point.price * rate,
-      sources: [{ nativeLast: point.price, nativeQuote: 'DOGE', quoteUsdt: rate }]
-    });
-  }
-  for (const point of references) {
-    const source = point.sources?.find(source => source.exchange === 'gatevia');
-    if (source?.priceUsdt > 0 && source.quoteUsdt > 0) entries.set(point.timestamp, {
-      timestamp: point.timestamp, price: source.priceUsdt, sources: [source]
-    });
-  }
-  const points = [...entries.values()].sort((a, b) => a.timestamp - b.timestamp);
+function nofinexMarketListing(pair) {
   return {
-    '24h': { ...referenceHistoryWindow(points, 24), quote: 'USDT' },
-    '7d': marketHistory7d(points, null, 'USDT', 'Historical Gatevia conversions'),
-    '30d': { ...referenceHistoryWindow(points, 30 * 24), quote: 'USDT' }
-  };
-}
-
-async function fourExchangeHistory(markets) {
-  const saved = await persistedMarketHistoryEntries('yerb-reference-four');
-  const window = marketHistoryWindow();
-  let conversion = [];
-  try {
-    const payload = await cached('market:gatevia:doge-usdt:reference-history', MARKET_HISTORY_CACHE_MS, () =>
-      gateviaMarketFetchJson('public/markets/DOGE_USDT/k-line?period=1440&time_from=' +
-        window.start + '&time_to=' + window.now, 'k-line:DOGE_USDT:1440:' + window.start));
-    conversion = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
-  } catch { /* Keep the directly observed four-exchange averages. */ }
-  const dogeByDay = new Map(conversion.map(row => [
-    marketDayStart(marketEpochSeconds(Array.isArray(row) ? row[0] : row?.timestamp)),
-    marketNumber(Array.isArray(row) ? row[4] : row?.close)
-  ]));
-  const exchangeNames = new Map([['nestex', 'NestEx'], ['gatevia', 'Gatevia'], ['neoxex', 'NeoxEX'], ['filodex', 'FiloDex']]);
-  const historyByExchange = [...exchangeNames.keys()].map(exchange =>
-    new Map((markets.find(market => market.exchange === exchange)?.history7d?.points || [])
-      .filter(point => point.observed && point.price > 0).map(point => [point.timestamp, point.price])));
-  const backfill = [];
-  for (let day = window.start; day < window.today; day += MARKET_HISTORY_DAY_SECONDS) {
-    if (saved.some(row => marketDayStart(row.timestamp) === day)) continue;
-    const prices = historyByExchange.map(history => history.get(day));
-    const doge = dogeByDay.get(day);
-    if (!(doge > 0) || !prices.every(price => price > 0)) continue;
-    const sources = [...exchangeNames].map(([exchange, exchangeName], index) => {
-      const nativeLast = prices[index];
-      return exchange === 'gatevia'
-        ? { exchange, exchangeName, nativeLast, nativeQuote: 'DOGE', quoteUsdt: doge, priceUsdt: nativeLast * doge }
-        : { exchange, exchangeName, nativeLast, nativeQuote: 'USDT', priceUsdt: nativeLast };
-    });
-    backfill.push({
-      timestamp: day + MARKET_HISTORY_DAY_SECONDS - 1,
-      price: sources.reduce((sum, source) => sum + source.priceUsdt, 0) / sources.length,
-      sources
-    });
-  }
-  return marketHistory7d([...backfill, ...saved], null, 'USDT', 'Four-exchange daily history and snapshots');
-}
-
-async function gateviaMarketSummary(includeDetails = true) {
-  const tickerId = 'YERB_DOGE';
-  const [tickerResult, dogeUsdtResult, supply, orderbookResult, historyEntries] = await Promise.all([
-    gateviaMarketFetchJson('public/markets/' + tickerId + '/tickers', 'ticker:' + tickerId).catch(() => null),
-    gateviaMarketFetchJson('public/markets/DOGE_USDT/tickers', 'ticker:DOGE_USDT').catch(() => null),
-    supplyData().catch(() => null),
-    includeDetails ? gateviaMarketFetchJson('public/markets/' + tickerId + '/depth?limit=5', 'depth:' + tickerId + ':5').catch(() => null) : null,
-    includeDetails ? gateviaMarketHistoryEntries7d().catch(() => []) : []
-  ]);
-
-  const ticker = tickerResult?.ticker && typeof tickerResult.ticker === 'object'
-    ? tickerResult.ticker
-    : (tickerResult || {});
-  const dogeTicker = dogeUsdtResult?.ticker && typeof dogeUsdtResult.ticker === 'object'
-    ? dogeUsdtResult.ticker
-    : (dogeUsdtResult || {});
-
-  const last = marketNumber(ticker.last ?? ticker.last_price);
-  const open = marketNumber(ticker.open);
-  const bids = normalizeOrderSide(orderbookResult?.bids, 'bid');
-  const asks = normalizeOrderSide(orderbookResult?.asks, 'ask');
-  const bid = marketNumber(ticker.buy ?? ticker.bid) ?? bids[0]?.price ?? null;
-  const ask = marketNumber(ticker.sell ?? ticker.ask) ?? asks[0]?.price ?? null;
-  const spread = bid !== null && ask !== null ? ask - bid : null;
-  const midpoint = bid !== null && ask !== null ? (bid + ask) / 2 : null;
-  const reportedSpreadPct = marketPercentNumber(ticker.spread);
-  const change24hPct = marketPercentNumber(ticker.price_change_percent)
-    ?? (open && last !== null ? ((last - open) / open) * 100 : null);
-  const dogeUsdt = marketNumber(dogeTicker.last ?? dogeTicker.last_price);
-  const lastUsdt = last !== null && dogeUsdt !== null ? last * dogeUsdt : null;
-  const supplyYerb = marketNumber(supply?.totalAmountYerb);
-  const available = last !== null;
-
-  return {
-    exchange: 'gatevia',
-    exchangeName: 'Gatevia',
-    pair: 'YERB/DOGE',
-    tickerId,
-    base: 'YERB',
-    quote: 'DOGE',
-    tradeUrl: 'https://gatevia.io/exchange/YERB_DOGE',
-    source: 'https://api.gatevia.io/public/markets/YERB_DOGE/tickers',
-    available,
-    status: available ? 'live-api' : 'api-unavailable',
-    asOf: marketTimestamp(tickerResult?.at ?? ticker.at) || Date.now(),
-    ticker: {
-      last,
-      old24h: open,
-      change24hPct,
-      bid,
-      ask,
-      spread,
-      spreadPct: midpoint && spread !== null ? (spread / midpoint) * 100 : reportedSpreadPct,
-      high: marketNumber(ticker.high),
-      low: marketNumber(ticker.low),
-      baseVolume: marketNumber(ticker.amount ?? ticker.base_volume),
-      quoteVolume: marketNumber(ticker.volume ?? ticker.quote_volume),
-      decimals: null,
-      liquidityUsdt: null,
-      lastUsdt,
-      quoteUsdt: dogeUsdt
-    },
-    valuation: {
-      supplyYerb,
-      marketCapUsdt: supplyYerb !== null && lastUsdt !== null ? supplyYerb * lastUsdt : null,
-      basis: lastUsdt !== null
-        ? '42-coin Core UTXO-set total amount × Gatevia YERB/DOGE × Gatevia DOGE/USDT'
-        : null
-    },
-    history7d: marketHistory7d(
-      historyEntries,
-      last,
-      'DOGE',
-      'Gatevia daily k-line'
-    ),
-    liquidity: null
-  };
-}
-
-function spotexMarketListing() {
-  return {
-    exchange: 'spotex',
-    exchangeName: 'SpotEx',
-    pair: 'YERB/USDT',
-    tickerId: 'YERB-USDT',
-    base: 'YERB',
-    quote: 'USDT',
-    tradeUrl: 'https://spotex.trade/trade/YERB-USDT',
-    source: 'https://spotex.trade/docs/api',
+    exchange: 'nofinex',
+    exchangeName: 'NoFinex',
+    pair: pair.base + '/' + pair.quote,
+    tickerId: pair.tickerId,
+    base: pair.base,
+    quote: pair.quote,
+    tradeUrl: pair.tradeUrl,
+    source: config.markets.nofinexApiBase,
     available: false,
     status: 'external-live-market',
     asOf: Date.now(),
@@ -1819,113 +1489,14 @@ function spotexMarketListing() {
     },
     history7d: null,
     liquidity: null,
-    apiDocsUrl: 'https://spotex.trade/docs/api'
+    apiDocsUrl: 'https://www.nofinex.com/docs/api'
   };
 }
 
-const spotexApi = 'https://spotex.trade/api/public/v1/';
-
-async function spotexFetch(route) {
-  const response = await fetch(spotexApi + route, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(config.markets.timeoutMs)
-  });
-  return response.ok ? response.json() : null;
-}
-
-async function spotexMarketSummary() {
-  const listing = spotexMarketListing();
-  if (!config.markets.enabled) return listing;
-  return cached('market:spotex:YERB-USDT', config.markets.cacheMs, async () => {
-    try {
-      const row = await spotexFetch('ticker/24hr?symbol=YERB-USDT');
-      const numeric = value => (typeof value === 'number' || (typeof value === 'string' && value.trim()))
-        ? marketNumber(value) : null;
-      const positive = value => numeric(value) > 0 ? numeric(value) : null;
-      const last = positive(row?.lastPrice);
-      if (row?.symbol !== listing.tickerId || last === null) return listing;
-      return {
-        ...listing,
-        available: true,
-        status: 'live-api',
-        asOf: positive(row.updatedAt) ?? Date.now(),
-        ticker: {
-          ...listing.ticker,
-          last,
-          change24hPct: numeric(row.changePercent24h),
-          high: positive(row.high24h),
-          low: positive(row.low24h),
-          baseVolume: numeric(row.baseVolume24h),
-          quoteVolume: numeric(row.quoteVolume24h)
-        }
-      };
-    } catch { return listing; }
-  });
-}
-
-async function spotexMarketHistory(last) {
-  if (!config.markets.enabled) return null;
-  const candles = await cached('market:spotex:candles:YERB-USDT', MARKET_HISTORY_CACHE_MS, async () => {
-    try {
-      const rows = await spotexFetch('klines?symbol=YERB-USDT&interval=1h&limit=200');
-      const window = marketHistoryWindow();
-      return (Array.isArray(rows) ? rows.slice(-200) : [])
-        .filter(row => Array.isArray(row) && Number(row[5]) > 0)
-        .map(row => ({ timestamp: marketEpochSeconds(row[0]), price: marketNumber(row[4]) }))
-        .filter(row => row.timestamp >= window.fetchFrom && row.timestamp <= window.now && row.price > 0)
-        .sort((a, b) => a.timestamp - b.timestamp);
-    } catch { return []; }
-  });
-  let saved = [];
-  try { saved = await persistedMarketHistoryEntries('spotex'); } catch { /* Candles remain usable. */ }
-  const earlier = candles.length ? saved.filter(row => row.timestamp < candles[0].timestamp) : saved;
-  return marketHistory7d([...earlier, ...candles], last, 'USDT',
-    candles.length ? (earlier.length ? 'SpotEx hourly candles and explorer snapshots' : 'SpotEx hourly candle closes') : 'Explorer snapshots');
-}
-
-function finexboxMarketListing() {
-  return {
-    exchange: 'finexbox',
-    exchangeName: 'FinexBox',
-    pair: 'YERB/USDT',
-    tickerId: 'YERB_USDT',
-    base: 'YERB',
-    quote: 'USDT',
-    tradeUrl: 'https://www.finexbox.com/market/pair/yerb-usdt.html',
-    source: config.markets.finexboxApiBase,
-    available: false,
-    status: 'external-live-market',
-    asOf: Date.now(),
-    ticker: {
-      last: null,
-      old24h: null,
-      change24hPct: null,
-      bid: null,
-      ask: null,
-      spread: null,
-      spreadPct: null,
-      high: null,
-      low: null,
-      baseVolume: null,
-      quoteVolume: null,
-      decimals: null,
-      liquidityUsdt: null
-    },
-    valuation: {
-      supplyYerb: null,
-      marketCapUsdt: null,
-      basis: null
-    },
-    history7d: null,
-    liquidity: null,
-    apiDocsUrl: 'https://www.finexbox.com/docs/api'
-  };
-}
-
-async function finexboxFetch(route) {
-  const base = config.markets.finexboxApiBase.endsWith('/')
-    ? config.markets.finexboxApiBase.slice(0, -1)
-    : config.markets.finexboxApiBase;
+async function nofinexFetch(route) {
+  const base = config.markets.nofinexApiBase.endsWith('/')
+    ? config.markets.nofinexApiBase.slice(0, -1)
+    : config.markets.nofinexApiBase;
   const response = await fetch(base + '/' + route, {
     headers: { accept: 'application/json' },
     signal: AbortSignal.timeout(config.markets.timeoutMs)
@@ -1933,12 +1504,12 @@ async function finexboxFetch(route) {
   return response.ok ? response.json() : null;
 }
 
-async function finexboxMarketSummary() {
-  const listing = finexboxMarketListing();
+async function nofinexMarketSummary(pair) {
+  const listing = nofinexMarketListing(pair);
   if (!config.markets.enabled) return listing;
-  return cached('market:finexbox:YERB_USDT', config.markets.cacheMs, async () => {
+  return cached('market:nofinex:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
-      const body = await finexboxFetch('ticker?market=yerb_usdt');
+      const body = await nofinexFetch('ticker?market=' + pair.marketParam);
       const result = body?.result;
       const numeric = value => (typeof value === 'number' || (typeof value === 'string' && value.trim()))
         ? marketNumber(value) : null;
@@ -1965,12 +1536,12 @@ async function finexboxMarketSummary() {
   });
 }
 
-async function finexboxMarketHistory(last) {
+async function nofinexMarketHistory(pair, last) {
   if (!config.markets.enabled) return null;
-  const candles = await cached('market:finexbox:candles:YERB_USDT', MARKET_HISTORY_CACHE_MS, async () => {
+  const candles = await cached('market:nofinex:candles:' + pair.tickerId, MARKET_HISTORY_CACHE_MS, async () => {
     try {
       const window = marketHistoryWindow();
-      const rows = await finexboxFetch('market/yerb_usdt/k-line?time_from=' + window.fetchFrom
+      const rows = await nofinexFetch('market/' + pair.marketParam + '/k-line?time_from=' + window.fetchFrom
         + '&time_to=' + window.now + '&period=1440');
       return (Array.isArray(rows) ? rows : [])
         .filter(row => Array.isArray(row) && marketEpochSeconds(row[0]) > 0 && marketNumber(row[4]) > 0)
@@ -1980,17 +1551,17 @@ async function finexboxMarketHistory(last) {
     } catch { return []; }
   });
   let saved = [];
-  try { saved = await persistedMarketHistoryEntries('finexbox'); } catch { /* Candles remain usable. */ }
+  try { saved = await persistedMarketHistoryEntries('nofinex-' + pair.tickerId); } catch { /* Candles remain usable. */ }
   const earlier = candles.length ? saved.filter(row => row.timestamp < candles[0].timestamp) : saved;
-  return marketHistory7d([...earlier, ...candles], last, 'USDT',
-    candles.length ? 'FinexBox daily candle closes' : 'Explorer snapshots');
+  return marketHistory7d([...earlier, ...candles], last, pair.quote,
+    candles.length ? 'NoFinex daily candle closes' : 'Explorer snapshots');
 }
 
-async function finexboxMarketDetail() {
+async function nofinexMarketDetail(pair) {
   const [summary, ordersResult, tradesResult] = await Promise.all([
-    finexboxMarketSummary(),
-    finexboxFetch('orders?market=yerb_usdt&count=100').catch(() => null),
-    finexboxFetch('history?market=yerb_usdt&count=100').catch(() => null)
+    nofinexMarketSummary(pair),
+    nofinexFetch('orders?market=' + pair.marketParam + '&count=100').catch(() => null),
+    nofinexFetch('history?market=' + pair.marketParam + '&count=100').catch(() => null)
   ]);
   const bids = normalizeOrderSide(ordersResult?.bids, 'bid').slice(0, 50);
   const asks = normalizeOrderSide(ordersResult?.asks, 'ask').slice(0, 50);
@@ -2002,184 +1573,22 @@ async function finexboxMarketDetail() {
   };
 }
 
-async function neoxexMarketSummary() {
-  const listing = {
-    ...spotexMarketListing(),
-    exchange: 'neoxex',
-    exchangeName: 'NeoxEX',
-    tickerId: 'YERB_USDT',
-    tradeUrl: 'https://neoxa.exchange/trade/YERB_USDT',
-    source: 'https://neoxa.exchange/api/exchange/ticker/YERB_USDT',
-    apiDocsUrl: 'https://neoxa.exchange/api-docs'
-  };
-  if (!config.markets.enabled) return listing;
-  return cached('market:neoxex:YERB_USDT', config.markets.cacheMs, async () => {
-    try {
-      const response = await fetch(listing.source, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(config.markets.timeoutMs)
-      });
-      if (!response.ok) return listing;
-      const data = await response.json();
-      const ticker = data?.ticker;
-      const numeric = value => typeof value === 'number' || (typeof value === 'string' && value.trim())
-        ? marketNumber(value) : null;
-      const positive = value => numeric(value) > 0 ? numeric(value) : null;
-      const volume = value => numeric(value) >= 0 ? numeric(value) : null;
-      const last = positive(ticker?.lastPrice);
-      if (data?.success !== true || data.pair !== listing.tickerId || last === null) return listing;
-      return {
-        ...listing,
-        available: true,
-        status: 'live-api',
-        asOf: positive(ticker.computedAt) ?? Date.now(),
-        ticker: {
-          ...listing.ticker,
-          last,
-          change24hPct: numeric(ticker.changePercent),
-          high: positive(ticker.high24h),
-          low: positive(ticker.low24h),
-          bid: positive(ticker.bestBid),
-          ask: positive(ticker.bestAsk),
-          spread: volume(ticker.spread),
-          baseVolume: volume(ticker.volume24h),
-          quoteVolume: volume(ticker.quoteVolume24h)
-        }
-      };
-    } catch {
-      return listing;
-    }
-  });
-}
-
-async function neoxexMarketHistory(last) {
-  if (!config.markets.enabled) return null;
-  const candles = await cached('market:neoxex:candles:YERB_USDT', MARKET_HISTORY_CACHE_MS, async () => {
-    try {
-      const response = await fetch('https://neoxa.exchange/api/exchange/candles/YERB_USDT?interval=1h&limit=168', {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(config.markets.timeoutMs)
-      });
-      if (!response.ok) return [];
-      const data = await response.json();
-      if (data?.success !== true || data.pair !== 'YERB_USDT' || data.interval !== '1h' || !Array.isArray(data.candles)) return [];
-      return data.candles.slice(-168)
-        .filter(row => Number(row?.volume) > 0 && marketEpochSeconds(row?.time) > 0 && marketNumber(row?.close) > 0)
-        .map(row => ({ timestamp: row.time, price: row.close }));
-    } catch { return []; }
-  });
-  if (candles.length >= 2) return marketHistory7d(candles, last, 'USDT', 'NeoxEX hourly candle closes');
-  let saved = [];
-  try { saved = await persistedMarketHistoryEntries('neoxex'); } catch { /* The ticker still works without local history. */ }
-  return marketHistory7d(candles.length && !saved.length ? candles : saved, last, 'USDT',
-    candles.length && !saved.length ? 'NeoxEX hourly candle closes' : 'Explorer snapshots');
-}
-
-async function filodexMarketSummary() {
-  const tradeUrl = 'https://filodex.xyz/trade/YERB_USDT';
-  const listing = {
-    ...spotexMarketListing(),
-    exchange: 'filodex',
-    exchangeName: 'FiloDex',
-    tickerId: 'YERB_USDT',
-    tradeUrl,
-    source: 'https://api.filodex.xyz/cmc/summary',
-    apiDocsUrl: null
-  };
-  if (!config.markets.enabled) return listing;
-  return cached('market:filodex:YERB_USDT', config.markets.cacheMs, async () => {
-    try {
-      const response = await fetch(listing.source, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(config.markets.timeoutMs)
-      });
-      if (!response.ok) return listing;
-      const data = await response.json();
-      const row = Array.isArray(data) && data.find(market => market?.trading_pairs === listing.tickerId
-        && market.base_currency === listing.base && market.quote_currency === listing.quote);
-      const numeric = value => (typeof value === 'number' || (typeof value === 'string' && value.trim()))
-        ? marketNumber(value) : null;
-      const positive = value => numeric(value) > 0 ? numeric(value) : null;
-      const volume = value => numeric(value) >= 0 ? numeric(value) : null;
-      const last = positive(row?.last_price);
-      if (last === null) return listing;
-      return {
-        ...listing,
-        available: true,
-        status: 'live-api',
-        asOf: Date.now(),
-        ticker: {
-          ...listing.ticker,
-          last,
-          change24hPct: numeric(row.price_change_percent_24h),
-          bid: positive(row.highest_bid),
-          ask: positive(row.lowest_ask),
-          high: positive(row.highest_price_24h),
-          low: positive(row.lowest_price_24h),
-          baseVolume: volume(row.base_volume),
-          quoteVolume: volume(row.quote_volume)
-        }
-      };
-    } catch {
-      return listing;
-    }
-  });
-}
-
-async function filodexMarketHistory(last) {
-  if (!config.markets.enabled) return null;
-  const trades = await cached('market:filodex:trades:YERB_USDT', MARKET_HISTORY_CACHE_MS, async () => {
-    try {
-      const response = await fetch('https://api.filodex.xyz/cmc/trades?market_pair=YERB_USDT', {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(config.markets.timeoutMs)
-      });
-      if (!response.ok) return [];
-      const data = await response.json();
-      if (!Array.isArray(data)) return [];
-      const window = marketHistoryWindow();
-      return data.slice(0, 100)
-        .map(row => ({ timestamp: marketEpochSeconds(row?.timestamp), price: marketNumber(row?.price) }))
-        .filter(row => row.timestamp >= window.fetchFrom && row.timestamp <= window.now && row.price > 0)
-        .sort((a, b) => a.timestamp - b.timestamp);
-    } catch { return []; }
-  });
-
-  let saved = [];
-  try { saved = await persistedMarketHistoryEntries('filodex'); } catch { /* Exchange trades can still be displayed. */ }
-  if (!trades.length) return marketHistory7d(saved, last, 'USDT', 'Explorer snapshots');
-  const earlier = saved.filter(row => row.timestamp < trades[0].timestamp);
-  return marketHistory7d([...earlier, ...trades], last, 'USDT',
-    earlier.length ? 'FiloDex trades and explorer snapshots' : 'FiloDex recent trades');
-}
-
 function marketReferenceSummary(markets) {
   const sources = [];
 
   for (const market of markets || []) {
     if (!market || market.available === false) continue;
-
-    let priceUsdt = null;
-    let conversion = 'direct';
-
-    if (market.base === 'YERB' && market.quote === 'USDT') {
-      priceUsdt = marketNumber(market.ticker?.last);
-    } else if (market.exchange === 'gatevia') {
-      priceUsdt = marketNumber(market.ticker?.lastUsdt);
-      conversion = 'YERB/DOGE × DOGE/USDT';
-    }
-
+    if (market.base !== '42' || market.quote !== 'USDT') continue;
+    const priceUsdt = marketNumber(market.ticker?.last);
     if (priceUsdt === null || priceUsdt <= 0) continue;
-
     sources.push({
       exchange: market.exchange,
       exchangeName: market.exchangeName,
       pair: market.pair,
       priceUsdt,
-      nativeLast: marketNumber(market.ticker?.last),
-      nativeQuote: market.quote,
-      ...(market.exchange === 'gatevia' ? { quoteUsdt: market.ticker.quoteUsdt } : {}),
-      conversion
+      nativeLast: priceUsdt,
+      nativeQuote: 'USDT',
+      conversion: 'direct'
     });
   }
 
@@ -2200,9 +1609,9 @@ function marketReferenceSummary(markets) {
     : null;
 
   return {
-    base: 'YERB',
+    base: '42',
     quote: 'USDT',
-    method: 'simple mean of live exchange prices',
+    method: 'live exchange price',
     priceUsdt,
     marketCapUsdt,
     supplyYerb,
@@ -2214,167 +1623,16 @@ function marketReferenceSummary(markets) {
   };
 }
 
-async function nestexMarketSummary(includeDetails = true) {
-  const tickerId = 'YERB_USDT';
-  const [ticker, supply, liquidityResult, historyEntries] = await Promise.all([
-    marketFetchJson('cg/tickers/' + tickerId, 'ticker:' + tickerId),
-    supplyData().catch(() => null),
-    includeDetails ? marketFetchJson('v1/liquidity/YERB', 'liquidity:YERB').catch(() => null) : null,
-    includeDetails ? nestexMarketHistoryEntries7d().catch(() => []) : []
-  ]);
-
-  const last = marketNumber(ticker?.last_price);
-  const old24h = marketNumber(ticker?.oldltp24h);
-  const bid = marketNumber(ticker?.bid);
-  const ask = marketNumber(ticker?.ask);
-  const supplyYerb = marketNumber(supply?.totalAmountYerb);
-  const change24hPct = old24h && last !== null
-    ? ((last - old24h) / old24h) * 100
-    : null;
-  const spread = bid !== null && ask !== null ? ask - bid : null;
-  const midpoint = bid !== null && ask !== null ? (bid + ask) / 2 : null;
-  const liquidity = liquidityResult?.data && typeof liquidityResult.data === 'object'
-    ? liquidityResult.data
-    : null;
-
-  return {
-    exchange: 'nestex',
-    exchangeName: 'NestEx',
-    pair: 'YERB/USDT',
-    tickerId,
-    base: 'YERB',
-    quote: 'USDT',
-    tradeUrl: 'https://trade.nestex.one/spot/YERB_USDT',
-    source: 'https://api.nestex.one',
-    asOf: Date.now(),
-    ticker: {
-      last,
-      old24h,
-      change24hPct,
-      bid,
-      ask,
-      spread,
-      spreadPct: midpoint && spread !== null ? (spread / midpoint) * 100 : null,
-      high: marketNumber(ticker?.high),
-      low: marketNumber(ticker?.low),
-      baseVolume: marketNumber(ticker?.base_volume),
-      quoteVolume: marketNumber(ticker?.target_volume),
-      decimals: marketNumber(ticker?.decimals),
-      liquidityUsdt: marketNumber(ticker?.liquidity)
-    },
-    valuation: {
-      supplyYerb,
-      marketCapUsdt: supplyYerb !== null && last !== null ? supplyYerb * last : null,
-      basis: '42-coin Core UTXO-set total amount × NestEx last price'
-    },
-    history7d: marketHistory7d(
-      historyEntries,
-      last,
-      'USDT',
-      'NestEx public tradebook'
-    ),
-    liquidity: liquidity ? {
-      score: marketNumber(liquidity.score),
-      totalUsdt: marketNumber(liquidity.total),
-      pooledYerb: marketNumber(liquidity.pooledCoin),
-      pooledUsdt: marketNumber(liquidity.pooledUsdt),
-      growthPct: marketNumber(liquidity.growth),
-      dumpFee: liquidity.dump === true || String(liquidity.dump).toLowerCase() === 'true',
-      leaderboard: Array.isArray(liquidity.leaderboard)
-        ? liquidity.leaderboard.map(marketNumber).filter((value) => value !== null)
-        : []
-    } : null
-  };
-}
-
-async function nestexMarketDetail() {
-  const [summary, orderbookResult, tradebookResult] = await Promise.all([
-    nestexMarketSummary(),
-    marketFetchJson('cg/orderbook/YERB_USDT?depth=100', 'orderbook:YERB_USDT:100').catch(() => null),
-    marketFetchJson('cg/tradebook/YERB_USDT?page=1', 'tradebook:YERB_USDT:1').catch(() => null)
-  ]);
-
-  const bids = normalizeOrderSide(orderbookResult?.bids, 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(orderbookResult?.asks, 'ask').slice(0, 50);
-  const trades = normalizeTrades(tradebookResult).slice(0, 100);
-
-  return {
-    ...summary,
-    orderbook: orderbookResult ? {
-      timestamp: marketNumber(orderbookResult.timestamp),
-      bids,
-      asks
-    } : null,
-    trades: tradebookResult ? {
-      page: marketNumber(tradebookResult.page) || 1,
-      items: trades
-    } : null
-  };
-}
-
-async function gateviaMarketDetail() {
-  const tickerId = 'YERB_DOGE';
-  const [summary, orderbookResult, tradesResult] = await Promise.all([
-    gateviaMarketSummary(),
-    gateviaMarketFetchJson('public/markets/' + tickerId + '/depth?limit=100', 'depth:' + tickerId + ':100').catch(() => null),
-    gateviaMarketFetchJson('public/markets/' + tickerId + '/trades?limit=100&order_by=desc', 'trades:' + tickerId + ':100').catch(() => null)
-  ]);
-
-  const bids = normalizeOrderSide(orderbookResult?.bids, 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(orderbookResult?.asks, 'ask').slice(0, 50);
-  const trades = normalizeTrades(tradesResult).slice(0, 100);
-
-  return {
-    ...summary,
-    orderbook: orderbookResult ? {
-      timestamp: marketTimestamp(orderbookResult.timestamp ?? orderbookResult.at) || Date.now(),
-      bids,
-      asks
-    } : null,
-    trades: tradesResult ? {
-      page: 1,
-      items: trades
-    } : null
-  };
-}
-
 async function currentMarketSummaries(includeDetails) {
-  const results = await Promise.allSettled([
-    nestexMarketSummary(includeDetails),
-    gateviaMarketSummary(includeDetails),
-    neoxexMarketSummary(),
-    filodexMarketSummary(),
-    spotexMarketSummary(),
-    finexboxMarketSummary()
-  ]);
-  return results.map((result, index) => {
-    if (result.status === 'fulfilled') return result.value;
-    if (index !== 0) throw result.reason;
-    return {
-      ...spotexMarketListing(),
-      exchange: 'nestex',
-      exchangeName: 'NestEx',
-      tickerId: 'YERB_USDT',
-      tradeUrl: 'https://trade.nestex.one/spot/YERB_USDT',
-      source: 'https://api.nestex.one',
-      apiDocsUrl: null,
-      status: 'unavailable'
-    };
-  });
+  const results = await Promise.allSettled(NOFINEX_PAIRS.map(pair => nofinexMarketSummary(pair)));
+  return results.map((result, index) =>
+    result.status === 'fulfilled' ? result.value : nofinexMarketListing(NOFINEX_PAIRS[index]));
 }
 
 async function snapshotMarketHistoryFromFeeds() {
   if (!config.markets.enabled) return;
 
-  const results = await Promise.allSettled([
-    nestexMarketSummary(),
-    gateviaMarketSummary(),
-    neoxexMarketSummary(),
-    filodexMarketSummary(),
-    spotexMarketSummary(),
-    finexboxMarketSummary()
-  ]);
-
+  const results = await Promise.allSettled(NOFINEX_PAIRS.map(pair => nofinexMarketSummary(pair)));
   const markets = results
     .filter((result) => result.status === 'fulfilled')
     .map((result) => result.value);
@@ -2659,7 +1917,7 @@ async function handlePublicApi(req, res, url) {
         peers: '/api/v1/network/peers',
         marketPrice: '/api/v1/market-price',
         markets: '/api/v1/markets',
-        market: '/api/v1/market/nestex/YERB/USDT'
+        market: '/api/v1/market/nofinex/42/USDT'
       }
     });
   }
@@ -2693,7 +1951,7 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/v1/market-price') {
-    const market = await nestexMarketSummary();
+    const market = await nofinexMarketSummary(NOFINEX_PAIRS[0]);
     return sendJson(res, 200, {
       available: true,
       exchange: market.exchange,
@@ -2826,7 +2084,7 @@ async function handlePublicApi(req, res, url) {
       rpc.call('getblockchaininfo'),
       supplyData(),
       rpc.call('smartnode', ['count']).catch(() => null),
-      nestexMarketSummary().catch(() => null)
+      nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
     ]);
     const total = typeof count === 'object' && count !== null ? (count.total ?? null) : count;
     return sendJson(res, 200, {
@@ -2845,7 +2103,7 @@ async function handlePublicApi(req, res, url) {
       supplyData(),
       rpc.call('getnetworkhashps').catch(() => null),
       rpc.call('smartnode', ['count']).catch(() => null),
-      nestexMarketSummary().catch(() => null)
+      nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
     ]);
     const total = typeof count === 'object' && count !== null ? (count.total ?? null) : count;
     const enabled = typeof count === 'object' && count !== null ? (count.enabled ?? null) : null;
@@ -2868,7 +2126,7 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/ext/getcurrentprice') {
-    const market = await nestexMarketSummary();
+    const market = await nofinexMarketSummary(NOFINEX_PAIRS[0]);
     return sendJson(res, 200, {
       available: true,
       exchange: market.exchangeName,
@@ -2930,15 +2188,14 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/markets') {
-    const [nestex, gatevia, neoxex, filodex, spotex, finexbox] = await currentMarketSummaries(true);
-    const [history7d, filoHistory, spotHistory, finexHistory] = await Promise.all([
-      neoxexMarketHistory(neoxex.ticker.last), filodexMarketHistory(filodex.ticker.last),
-      spotexMarketHistory(spotex.ticker.last), finexboxMarketHistory(finexbox.ticker.last)
-    ]);
-    const marketRows = [nestex, gatevia, { ...spotex, history7d: spotHistory }, { ...neoxex, history7d }, { ...filodex, history7d: filoHistory }, { ...finexbox, history7d: finexHistory }];
+    const summaries = await currentMarketSummaries(true);
+    const marketRows = await Promise.all(summaries.map(async market => ({
+      ...market,
+      history7d: await nofinexMarketHistory(nofinexPairFor(market.tickerId), market.ticker.last)
+    })));
     const reference = marketReferenceSummary(marketRows);
     const markets = marketRows.map(market => {
-      if (!['spotex', 'neoxex', 'filodex', 'finexbox'].includes(market.exchange) || !market.available) return market;
+      if (!market.available) return market;
       const last = marketNumber(market.ticker?.last);
       if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
       return {
@@ -2951,44 +2208,35 @@ async function handleApi(req, res, url) {
       };
     });
     await recordMarketHistorySnapshot(markets);
-    const referenceEntries = await persistedMarketHistoryEntries('yerb-reference-five');
-    const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Five-exchange reference snapshots');
+    const referenceEntries = await persistedMarketHistoryEntries('nofinex-42-reference');
+    const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'NoFinex 42/USDT reference snapshots');
     return sendJson(res, 200, {
       referenceHistory7d,
-      gateviaUsdtHistory: await gateviaUsdtHistory(),
       exchangeHistoryRanges: Object.fromEntries(await Promise.all(markets.map(async market => {
-        const saved = await persistedMarketHistoryEntries(market.exchange);
+        const saved = await persistedMarketHistoryEntries('nofinex-' + market.tickerId);
         const recent = (market.history7d?.sparkPoints || []).filter(point => point.observed === true);
         const now = Math.floor(Date.now() / 1000);
         const entries = [...new Map([...saved, ...recent]
           .map(point => [point.timestamp, point])).values()];
-        return [market.exchange, {
+        return [market.tickerId, {
           '24h': referenceHistoryWindow(entries, 24, now),
           '30d': referenceHistoryWindow(entries, 30 * 24, now)
         }];
       }))),
       referenceHistory24h: referenceHistoryWindow(referenceEntries, 24),
       referenceHistory30d: referenceHistoryWindow(referenceEntries, 30 * 24),
-      referenceHistoryFour7d: referenceHistory7d.observedDays < 7 ? await fourExchangeHistory(markets) : null,
       generatedAt: new Date().toISOString(),
       reference,
       markets
     });
   }
 
-  if (url.pathname === '/api/market/nestex/YERB/USDT'
-    || url.pathname === '/api/market/nestex/YERB_USDT') {
-    return sendJson(res, 200, await nestexMarketDetail());
-  }
-
-  if (url.pathname === '/api/market/gatevia/YERB/DOGE'
-    || url.pathname === '/api/market/gatevia/YERB_DOGE') {
-    return sendJson(res, 200, await gateviaMarketDetail());
-  }
-
-  if (url.pathname === '/api/market/finexbox/YERB/USDT'
-    || url.pathname === '/api/market/finexbox/YERB_USDT') {
-    return sendJson(res, 200, await finexboxMarketDetail());
+  if (url.pathname.startsWith('/api/market/nofinex/')) {
+    const parts = decodeURIComponent(url.pathname.slice('/api/market/nofinex/'.length)).split('/');
+    const pair = NOFINEX_PAIRS.find(candidate =>
+      candidate.base === parts[0] && (candidate.quote === parts[1] || candidate.tickerId === parts.join('_')));
+    if (!pair) return sendJson(res, 404, { error: 'Unknown NoFinex market pair.' });
+    return sendJson(res, 200, await nofinexMarketDetail(pair));
   }
 
   if (url.pathname === '/api/blocks') {
@@ -3343,11 +2591,6 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'public,
 async function requestHandler(req, res) {
   try {
     const url = new URL(req.url || '/', 'http://localhost');
-
-    if (['GET', 'HEAD'].includes(req.method || '') && url.pathname === '/markets/gatevia/YERB/DOGE') {
-      res.writeHead(302, securityHeaders({ location: 'https://gatevia.io/exchange/YERB_DOGE', 'cache-control': 'no-cache' }));
-      return res.end();
-    }
 
 
     if (isAiPath(url.pathname)) {

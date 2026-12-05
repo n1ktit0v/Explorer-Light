@@ -527,13 +527,8 @@ async function renderMarkets() {
     const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
       ? ''
       : (Number(ticker.change24hPct) >= 0 ? 'market-up' : 'market-down');
-    const internalDetail = market.exchange === 'nestex';
-    const detailHref = internalDetail
-      ? '/markets/' + encodeURIComponent(market.exchange) + '/YERB/' + encodeURIComponent(market.quote || 'USDT')
-      : market.tradeUrl;
-    const detailExternal = internalDetail
-      ? ''
-      : ' target="_blank" rel="noopener noreferrer"';
+    const detailHref = '/markets/' + encodeURIComponent(market.exchange) + '/' + encodeURIComponent(market.base || '42') + '/' + encodeURIComponent(market.quote || 'USDT');
+    const detailExternal = '';
     const quoteLabel = 'VOL ' + esc(market.quote || 'QUOTE');
     const sourceLabel = hasLiveData
       ? 'LIVE API'
@@ -547,7 +542,7 @@ async function renderMarkets() {
       '<span><small>VOL 42</small>' + number(ticker.baseVolume, 2) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + marketMoney(ticker.quoteVolume) + '</span>' +
       marketValuationCell(market, hasLiveData) +
-      '<span class="market-spark-slot" data-market-id="' + esc(market.exchange) + '"></span>' +
+      '<span class="market-spark-slot" data-market-id="' + esc(market.tickerId || market.exchange) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +
     '</div>';
   }).join('');
@@ -576,9 +571,8 @@ async function renderMarkets() {
     referenceHistory.innerHTML = referencePriceChart(ranges[range], range === '7d' ? data.referenceHistoryFour7d : null, range);
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
-      const market = data.markets.find(row => row.exchange === slot.dataset.marketId);
-      const history = market.exchange === 'gatevia' ? data.gateviaUsdtHistory?.[range]
-        : range === '7d' ? market.history7d : data.exchangeHistoryRanges?.[market.exchange]?.[range];
+      const market = data.markets.find(row => (row.tickerId || row.exchange) === slot.dataset.marketId);
+      const history = range === '7d' ? market.history7d : data.exchangeHistoryRanges?.[market.tickerId || market.exchange]?.[range];
       slot.innerHTML = marketSparkline(history, market.quote, market.exchangeName, range);
     }
     bindMarketSparklines(app, range);
@@ -751,22 +745,21 @@ function bindReferenceChart(root) {
 
 }
 
-async function renderMarketDetail(exchange = 'nestex') {
+async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT') {
   const exchangeId = String(exchange || '').toLowerCase();
-  const isNestex = exchangeId === 'nestex';
-  const isGatevia = exchangeId === 'gatevia';
+  const baseSymbol = String(base || '42').toUpperCase();
+  const quoteSymbol = String(quote || 'USDT').toUpperCase();
 
-  if (!isNestex && !isGatevia) {
+  if (exchangeId !== 'nofinex') {
     throw new Error('Unknown market exchange.');
   }
 
-  const exchangeName = isGatevia ? 'Gatevia' : 'NestEx';
-  const quote = isGatevia ? 'DOGE' : 'USDT';
-  const pair = '42/' + quote;
-  document.title = exchangeName + ' ' + pair + ' · 42-coin Explorer';
+  const exchangeName = 'NoFinex';
+  const pair = baseSymbol + '/' + quoteSymbol;
+  document.title = exchangeName + ' ' + pair + ' \u00b7 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');
 
-  const market = await api('/api/market/' + exchangeId + '/YERB/' + quote);
+  const market = await api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol) + '/' + encodeURIComponent(quoteSymbol));
   setRpcState('online', 'Core online');
 
   const ticker = market.ticker || {};
@@ -853,12 +846,12 @@ async function renderMarketDetail(exchange = 'nestex') {
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
         '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
-        '<div class="orderbook-list">' + (bidRows || '<div class="ledger-empty">' + (isGatevia ? 'Gatevia public API did not return bid levels.' : 'Order book unavailable.') + '</div>') + '</div>' +
+        '<div class="orderbook-list">' + (bidRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
       '</div>' +
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Sell orders', number(asks.length) + ' levels loaded') +
         '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
-        '<div class="orderbook-list">' + (askRows || '<div class="ledger-empty">' + (isGatevia ? 'Gatevia public API did not return ask levels.' : 'Order book unavailable.') + '</div>') + '</div>' +
+        '<div class="orderbook-list">' + (askRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
       '</div>' +
     '</section>' +
     '<section class="ledger-section">' +
@@ -2822,7 +2815,7 @@ async function route(background = false) {
     }
 
     if (parts[0] === 'markets' && parts.length >= 2) {
-      return await renderMarketDetail(parts[1]);
+      return await renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT');
     }
 
     if (parts[0] === 'markets') {
