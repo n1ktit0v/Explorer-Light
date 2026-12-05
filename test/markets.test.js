@@ -9,7 +9,7 @@ test('NoFinex market feeds (42/USDT, 42/BTC) are server-side, cached, and normal
   assert.ok(server.includes("exchange: 'nofinex'"));
   assert.ok(server.includes("exchangeName: 'NoFinex'"));
   assert.ok(server.includes("tickerId: '42_USDT', currencyId: 710, currencyTradeId: 166, tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html'"));
-  assert.ok(server.includes("tickerId: '42_BTC', currencyId: 710, currencyTradeId: null, tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html'"));
+  assert.ok(server.includes("tickerId: '42_BTC', currencyId: 710, currencyTradeId: 30, tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html'"));
   assert.ok(server.includes("nofinexPost('/Orders/history.html'"));
   assert.ok(server.includes("trade_add_time: '0'"));
   assert.ok(server.includes('row?.trade_time ?? row?.add_time'));

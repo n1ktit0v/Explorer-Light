@@ -1448,7 +1448,7 @@ function marketHistory7d(entries, currentPrice, quote, source) {
 
 const NOFINEX_PAIRS = [
   { base: '42', quote: 'USDT', tickerId: '42_USDT', currencyId: 710, currencyTradeId: 166, tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html' },
-  { base: '42', quote: 'BTC', tickerId: '42_BTC', currencyId: 710, currencyTradeId: null, tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html' }
+  { base: '42', quote: 'BTC', tickerId: '42_BTC', currencyId: 710, currencyTradeId: 30, tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html' }
 ];
 
 function nofinexPairFor(tickerId) {
