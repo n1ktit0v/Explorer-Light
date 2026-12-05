@@ -960,8 +960,7 @@ IPFS_PREVIEW_GATEWAYS=https://ipfs.io,https://ipfs.filebase.io,https://gateway.p
 
 # Live public market data. Exchange calls are server-side and cached.
 MARKETS_ENABLED=true
-NESTEX_API_BASE=https://api.nestex.one
-GATEVIA_API_BASE=https://api.gatevia.io
+NOFINEX_API_BASE=https://xapi.nofinex.com/v1
 MARKETS_CACHE_MS=30000
 MARKETS_TIMEOUT_MS=10000
 MARKETS_HISTORY_FILE=/var/lib/yerbas-explorer-light/market-history.json
