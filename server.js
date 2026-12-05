@@ -3312,8 +3312,8 @@ server.listen(config.port, config.host, () => {
     if (historyRunning) return;
     historyRunning = true;
     try {
-      const [chain, hashrate] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps')]);
-      if (!chain.initialblockdownload) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate) });
+      const [chain, hashrate] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null)]);
+      if (!chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate) });
     } catch (error) { console.warn('Network history sample unavailable:', error.message); }
     finally { historyRunning = false; }
   };
