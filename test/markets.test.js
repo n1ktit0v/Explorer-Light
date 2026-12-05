@@ -5,7 +5,7 @@ import test from 'node:test';
 test('NoFinex market feeds (42/USDT, 42/BTC) are server-side, cached, and normalized', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
-  assert.ok(config.includes("nofinexApiBase: process.env.NOFINEX_API_BASE || 'https://xapi.nofinex.com/v1'"));
+  assert.ok(config.includes("nofinexApiBase: process.env.NOFINEX_API_BASE || 'https://xapi.finexbox.com/v1'"));
   assert.ok(server.includes("exchange: 'nofinex'"));
   assert.ok(server.includes("exchangeName: 'NoFinex'"));
   assert.ok(server.includes("tickerId: '42_USDT', marketParam: '42_usdt', tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html'"));
@@ -107,8 +107,8 @@ test('NoFinex order book and trades use the public orders/history endpoints', as
 
   assert.ok(server.includes("nofinexFetch('orders?market=' + pair.marketParam + '&count=100')"));
   assert.ok(server.includes("nofinexFetch('history?market=' + pair.marketParam + '&count=100')"));
-  assert.ok(server.includes('normalizeOrderSide(ordersResult?.bids'));
-  assert.ok(server.includes('normalizeTrades(tradesResult)'));
+  assert.ok(server.includes("normalizeOrderSide(book?.bids ?? toLevels(book?.buy)"));
+  assert.ok(server.includes('normalizeTrades(tradeRows)'));
 });
 
 
@@ -118,7 +118,7 @@ test('market matrix exposes cached seven-day price sparklines', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
 
   assert.ok(server.includes('MARKET_HISTORY_DAYS = 7'));
-  assert.ok(server.includes("'/k-line?time_from='"));
+  assert.ok(server.includes("'chart?market=' + pair.marketParam + '&period=1440'"));
   assert.ok(server.includes("'NoFinex daily candle closes'"));
   assert.ok(server.includes('history7d: await nofinexMarketHistory('));
   assert.ok(server.includes('marketSparkPoints'));
@@ -338,6 +338,6 @@ test('NoFinex is the only configured exchange and its API base is configurable',
     assert.ok(!server.toLowerCase().includes(gone), gone + ' still referenced in server.js');
   }
   assert.ok(config.includes('NOFINEX_API_BASE'));
-  assert.ok(env.includes('NOFINEX_API_BASE=https://xapi.nofinex.com/v1'));
+  assert.ok(env.includes('NOFINEX_API_BASE=https://xapi.finexbox.com/v1'));
   assert.ok(server.includes("market: '/api/v1/market/nofinex/42/USDT'"));
 });

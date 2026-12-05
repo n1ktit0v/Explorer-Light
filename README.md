@@ -282,7 +282,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`CACHE_MS\` | \`5000\` | In-memory live-data cache |
 | \`IPFS_PREVIEW_GATEWAYS\` | \`https://ipfs.io,https://ipfs.filebase.io,https://gateway.pinata.cloud\` | Sequential public gateway fallback pool for same-origin IPFS image previews |
 | \`MARKETS_ENABLED\` | \`true\` | Enable external exchange market feeds |
-| \`NOFINEX_API_BASE\` | \`https://xapi.nofinex.com/v1\` | NoFinex public API base (42/USDT, 42/BTC) |
+| \`NOFINEX_API_BASE\` | \`https://xapi.finexbox.com/v1\` | NoFinex public API base (42/USDT, 42/BTC) |
 | \`MARKETS_CACHE_MS\` | \`30000\` | External market response cache |
 | \`MARKETS_TIMEOUT_MS\` | \`10000\` | External market request timeout |
 | \`MARKETS_HISTORY_FILE\` | \`/var/lib/yerbas-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |

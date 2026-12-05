@@ -1132,7 +1132,7 @@ function normalizeTrades(payload) {
     const amount = marketNumber(trade?.quantity ?? trade?.amount ?? trade?.volume);
     return {
       id: trade?.trade_id ?? trade?.id ?? null,
-      side: String(trade?.side ?? trade?.taker_type ?? trade?.takerType ?? '').toUpperCase() || null,
+      side: String(trade?.side ?? trade?.taker_type ?? trade?.takerType ?? trade?.type ?? '').toUpperCase() || null,
       price,
       amount,
       total: price !== null && amount !== null ? price * amount : null,
@@ -1519,7 +1519,7 @@ async function nofinexMarketSummary(pair) {
         ? marketNumber(value) : null;
       const positive = value => numeric(value) > 0 ? numeric(value) : null;
       const volume = value => numeric(value) >= 0 ? numeric(value) : null;
-      const last = positive(result?.last);
+      const last = positive(result?.price ?? result?.last);
       if (result == null || last === null) return listing;
       return {
         ...listing,
@@ -1548,11 +1548,13 @@ async function nofinexMarketHistory(pair, last) {
   const candles = await cached('market:nofinex:candles:' + pair.tickerId, MARKET_HISTORY_CACHE_MS, async () => {
     try {
       const window = marketHistoryWindow();
-      const rows = await nofinexFetch('market/' + pair.marketParam + '/k-line?time_from=' + window.fetchFrom
-        + '&time_to=' + window.now + '&period=1440');
-      return (Array.isArray(rows) ? rows : [])
-        .filter(row => Array.isArray(row) && marketEpochSeconds(row[0]) > 0 && marketNumber(row[4]) > 0)
-        .map(row => ({ timestamp: marketEpochSeconds(row[0]), price: marketNumber(row[4]) }))
+      const body = await nofinexFetch('chart?market=' + pair.marketParam + '&period=1440');
+      const rows = Array.isArray(body?.result) ? body.result : (Array.isArray(body) ? body : []);
+      return rows
+        .map(row => Array.isArray(row)
+          ? { timestamp: marketEpochSeconds(row[0]), price: marketNumber(row[4] ?? row[1]) }
+          : { timestamp: marketEpochSeconds(row?.timestamp ?? row?.time), price: marketNumber(row?.close ?? row?.price) })
+        .filter(row => row.timestamp > 0 && row.price > 0)
         .filter(row => row.timestamp >= window.fetchFrom && row.timestamp <= window.now)
         .sort((a, b) => a.timestamp - b.timestamp);
     } catch { return []; }
@@ -1565,18 +1567,22 @@ async function nofinexMarketHistory(pair, last) {
 }
 
 async function nofinexMarketDetail(pair) {
-  const [summary, ordersResult, tradesResult] = await Promise.all([
+  const [summary, ordersBody, tradesBody] = await Promise.all([
     nofinexMarketSummary(pair),
     nofinexFetch('orders?market=' + pair.marketParam + '&count=100').catch(() => null),
     nofinexFetch('history?market=' + pair.marketParam + '&count=100').catch(() => null)
   ]);
-  const bids = normalizeOrderSide(ordersResult?.bids, 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(ordersResult?.asks, 'ask').slice(0, 50);
-  const trades = normalizeTrades(tradesResult).slice(0, 100);
+  const book = ordersBody?.result ?? ordersBody;
+  const toLevels = side => (Array.isArray(side) ? side : []).map(level =>
+    Array.isArray(level) ? level : [level?.price, level?.amount ?? level?.quantity]);
+  const bids = normalizeOrderSide(book?.bids ?? toLevels(book?.buy), 'bid').slice(0, 50);
+  const asks = normalizeOrderSide(book?.asks ?? toLevels(book?.sell), 'ask').slice(0, 50);
+  const tradeRows = Array.isArray(tradesBody?.result) ? tradesBody.result : (Array.isArray(tradesBody) ? tradesBody : []);
+  const trades = normalizeTrades(tradeRows).slice(0, 100);
   return {
     ...summary,
-    orderbook: ordersResult ? { timestamp: Date.now(), bids, asks } : null,
-    trades: Array.isArray(tradesResult) ? { page: 1, items: trades } : null
+    orderbook: book ? { timestamp: Date.now(), bids, asks } : null,
+    trades: tradeRows.length ? { page: 1, items: trades } : null
   };
 }
 
