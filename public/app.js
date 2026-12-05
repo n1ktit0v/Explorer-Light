@@ -542,7 +542,7 @@ async function renderMarkets() {
       '<span><small>VOL 42</small>' + number(ticker.baseVolume, 2) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + marketMoney(ticker.quoteVolume) + '</span>' +
       marketValuationCell(market, hasLiveData) +
-      '<span class="market-spark-slot" data-market-id="' + esc(market.tickerId || market.exchange) + '"></span>' +
+      '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +
     '</div>';
   }).join('');
@@ -571,8 +571,8 @@ async function renderMarkets() {
     referenceHistory.innerHTML = referencePriceChart(ranges[range], range === '7d' ? data.referenceHistoryFour7d : null, range);
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
-      const market = data.markets.find(row => (row.tickerId || row.exchange) === slot.dataset.marketId);
-      const history = range === '7d' ? market.history7d : data.exchangeHistoryRanges?.[market.tickerId || market.exchange]?.[range];
+      const market = data.markets.find(row => (row.exchange + '-' + (row.tickerId || row.pair || row.exchange)) === slot.dataset.marketId);
+      const history = range === '7d' ? market.history7d : data.exchangeHistoryRanges?.[market.exchange + '-' + (market.tickerId || market.pair || market.exchange)]?.[range];
       slot.innerHTML = marketSparkline(history, market.quote, market.exchangeName, range);
     }
     bindMarketSparklines(app, range);
@@ -750,11 +750,11 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const baseSymbol = String(base || '42').toUpperCase();
   const quoteSymbol = String(quote || 'USDT').toUpperCase();
 
-  if (exchangeId !== 'nofinex') {
+  if (exchangeId !== 'nofinex' && exchangeId !== 'altquick') {
     throw new Error('Unknown market exchange.');
   }
 
-  const exchangeName = 'NoFinex';
+  const exchangeName = exchangeId === 'altquick' ? 'AltQuick' : 'NoFinex';
   const pair = baseSymbol + '/' + quoteSymbol;
   document.title = exchangeName + ' ' + pair + ' \u00b7 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');

@@ -94,6 +94,7 @@ export const config = Object.freeze({
     nestexApiBase: process.env.NESTEX_API_BASE || 'https://api.nestex.one',
     gateviaApiBase: process.env.GATEVIA_API_BASE || 'https://api.gatevia.io',
     nofinexApiBase: process.env.NOFINEX_API_BASE || 'https://www.nofinex.com',
+    altquickApiBase: process.env.ALTQUICK_API_BASE || 'https://altquick.com',
     cacheMs: intEnv('MARKETS_CACHE_MS', 30000, 5000, 300000),
     timeoutMs: intEnv('MARKETS_TIMEOUT_MS', 10000, 1000, 30000),
     historyFile: process.env.MARKETS_HISTORY_FILE || defaultMarketHistoryFile(),

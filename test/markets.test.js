@@ -18,13 +18,27 @@ test('NoFinex market feeds (42/USDT, 42/BTC) are server-side, cached, and normal
   assert.ok(server.includes('marketCapUsdt'));
 });
 
+test('AltQuick market feed (BTC_42) is server-side, cached, and normalized', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("altquickApiBase: process.env.ALTQUICK_API_BASE || 'https://altquick.com'"));
+  assert.ok(server.includes("exchange: 'altquick'"));
+  assert.ok(server.includes("exchangeName: 'AltQuick'"));
+  assert.ok(server.includes("market: 'BTC_42', tradeUrl: 'https://altquick.com/market/42-coin-bitcoin/'"));
+  assert.ok(server.includes("altquickGet('/api/v1/ticker/24hr?market=' + pair.market)"));
+  assert.ok(server.includes("altquickGet('/api/v1/trades?market=' + pair.market + '&limit=500')"));
+  assert.ok(server.includes("altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100')"));
+  assert.ok(server.includes("cached('market:altquick:' + pair.tickerId"));
+  assert.ok(server.includes("feed.exchange === 'altquick' ? altquickMarketSummary(feed.pair) : nofinexMarketSummary(feed.pair)"));
+});
+
 test('market browser and API routes are exposed', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 
   assert.ok(server.includes("'/api/markets'"));
-  assert.ok(server.includes("url.pathname.startsWith('/api/market/nofinex/')"));
+  assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
   assert.ok(server.includes("url.pathname === '/markets'"));
   assert.ok(server.includes("url.pathname.startsWith('/markets/')"));
   assert.ok(app.includes('async function renderMarkets()'));
@@ -67,11 +81,15 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
-  assert.ok(server.includes("url.pathname.startsWith('/api/market/nofinex/')"));
-  assert.ok(server.includes("NOFINEX_PAIRS.find(candidate =>"));
-  assert.ok(server.includes("return sendJson(res, 404, { error: 'Unknown NoFinex market pair.' });"));
+  assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
+  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick'"));
+  assert.ok(server.includes("return sendJson(res, 404, { error: 'Unknown market exchange.' });"));
+  assert.ok(server.includes('marketDetailFor(exchangeId, parts[1], parts[2])'));
   assert.ok(server.includes('nofinexMarketDetail(pair)'));
+  assert.ok(server.includes('altquickMarketDetail(pair)'));
   assert.ok(app.includes("async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT')"));
+  assert.ok(app.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick'"));
+  assert.ok(app.includes("exchangeId === 'altquick' ? 'AltQuick' : 'NoFinex'"));
   assert.ok(app.includes("api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol)"));
   assert.ok(app.includes("renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT')"));
   assert.ok(app.includes("'API OFFLINE'"));
@@ -99,7 +117,7 @@ test('market detail URLs are served through the Explorer SPA shell', async () =>
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 
   assert.ok(server.includes("url.pathname.startsWith('/markets/')"));
-  assert.ok(server.includes("url.pathname.startsWith('/api/market/nofinex/')"));
+  assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
 });
 
 
@@ -121,7 +139,7 @@ test('market matrix exposes cached seven-day price sparklines', async () => {
   assert.ok(server.includes('MARKET_HISTORY_DAYS = 7'));
   assert.ok(server.includes("persistedMarketHistoryEntries('nofinex-' + pair.tickerId)"));
   assert.ok(server.includes("'Explorer snapshots'"));
-  assert.ok(server.includes('history7d: await nofinexMarketHistory('));
+  assert.ok(server.includes('history7d: await marketHistoryFor('));
   assert.ok(server.includes('marketSparkPoints'));
   assert.ok(server.includes('sparkPoints'));
   assert.ok(server.includes('sparkObservations'));
@@ -301,7 +319,7 @@ test('NoFinex lists both 42 pairs and degrades to a trade link when the API is o
   assert.ok(server.includes("tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html'"));
   assert.ok(server.includes("available: false"));
   assert.ok(server.includes("status: 'external-live-market'"));
-  assert.ok(server.includes('nofinexMarketListing(NOFINEX_PAIRS[index])'));
+  assert.ok(server.includes('marketListingFor(MARKET_FEEDS[index])'));
   assert.ok(app.includes("'TRADE LINK'"));
 });
 

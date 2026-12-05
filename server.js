@@ -1136,7 +1136,7 @@ function normalizeTrades(payload) {
       price,
       amount,
       total: price !== null && amount !== null ? price * amount : null,
-      timestamp: marketTimestamp(
+      timestamp: marketEpochSeconds(
         trade?.trade_time
         ?? trade?.timestamp
         ?? trade?.created_at
@@ -1619,6 +1619,182 @@ async function nofinexMarketDetail(pair) {
   };
 }
 
+const ALTQUICK_PAIRS = [
+  { base: '42', quote: 'BTC', tickerId: '42_BTC', market: 'BTC_42', tradeUrl: 'https://altquick.com/market/42-coin-bitcoin/' }
+];
+
+function altquickPairFor(tickerId) {
+  return ALTQUICK_PAIRS.find(pair => pair.tickerId === tickerId) || ALTQUICK_PAIRS[0];
+}
+
+function altquickMarketListing(pair) {
+  return {
+    exchange: 'altquick',
+    exchangeName: 'AltQuick',
+    pair: pair.base + '/' + pair.quote,
+    tickerId: pair.tickerId,
+    base: pair.base,
+    quote: pair.quote,
+    tradeUrl: pair.tradeUrl,
+    source: config.markets.altquickApiBase,
+    available: false,
+    status: 'external-live-market',
+    asOf: Date.now(),
+    ticker: {
+      last: null,
+      old24h: null,
+      change24hPct: null,
+      bid: null,
+      ask: null,
+      spread: null,
+      spreadPct: null,
+      high: null,
+      low: null,
+      baseVolume: null,
+      quoteVolume: null,
+      decimals: null,
+      liquidityUsdt: null
+    },
+    valuation: {
+      supplyYerb: null,
+      marketCapUsdt: null,
+      basis: null
+    },
+    history7d: null,
+    liquidity: null,
+    apiDocsUrl: 'https://github.com/AltQuick-com/api'
+  };
+}
+
+async function altquickGet(path) {
+  const base = config.markets.altquickApiBase.endsWith('/')
+    ? config.markets.altquickApiBase.slice(0, -1)
+    : config.markets.altquickApiBase;
+  const response = await fetch(base + path, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(config.markets.timeoutMs)
+  });
+  if (!response.ok) {
+    console.warn('AltQuick API returned HTTP ' + response.status + ' for ' + path);
+    return null;
+  }
+  return response.json();
+}
+
+async function altquickMarketSummary(pair) {
+  const listing = altquickMarketListing(pair);
+  if (!config.markets.enabled) return listing;
+  return cached('market:altquick:' + pair.tickerId, config.markets.cacheMs, async () => {
+    try {
+      const [ticker, tradesBody] = await Promise.all([
+        altquickGet('/api/v1/ticker/24hr?market=' + pair.market).catch(() => null),
+        altquickGet('/api/v1/trades?market=' + pair.market + '&limit=500').catch(() => null)
+      ]);
+      const trades = (Array.isArray(tradesBody) ? tradesBody : [])
+        .map(row => ({ price: marketNumber(row?.price), amount: marketNumber(row?.quantity), timestamp: marketEpochSeconds(row?.timestamp) }))
+        .filter(row => row.price !== null && row.price > 0 && row.timestamp > 0)
+        .sort((a, b) => b.timestamp - a.timestamp);
+      const last = trades.length ? trades[0].price : marketNumber(ticker?.lastPrice);
+      if (!(last > 0)) return listing;
+      const dayAgo = Math.floor(Date.now() / 1000) - MARKET_HISTORY_DAY_SECONDS;
+      const lastDay = trades.filter(row => row.timestamp >= dayAgo);
+      const window = lastDay.length ? lastDay : trades;
+      const prices = window.map(row => row.price);
+      const high = Math.max(...prices);
+      const low = Math.min(...prices);
+      const volume = window.reduce((sum, row) => sum + row.amount, 0);
+      const oldest = window[window.length - 1];
+      const change24hPct = oldest && oldest.price > 0
+        ? ((last - oldest.price) / oldest.price) * 100
+        : marketNumber(ticker?.priceChangePercent);
+      const bid = marketNumber(ticker?.bidPrice);
+      const ask = marketNumber(ticker?.askPrice);
+      const spread = bid > 0 && ask > 0 ? ask - bid : null;
+      return {
+        ...listing,
+        available: true,
+        status: 'live-api',
+        asOf: Date.now(),
+        ticker: {
+          ...listing.ticker,
+          last,
+          old24h: oldest?.price ?? null,
+          change24hPct,
+          bid: bid > 0 ? bid : null,
+          ask: ask > 0 ? ask : null,
+          spread,
+          spreadPct: spread !== null && bid > 0 ? (spread / bid) * 100 : null,
+          high,
+          low,
+          baseVolume: volume > 0 ? volume : null,
+          quoteVolume: volume > 0 ? last * volume : null
+        }
+      };
+    } catch (error) {
+      console.warn('AltQuick ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      return listing;
+    }
+  });
+}
+
+async function altquickMarketHistory(pair, last) {
+  if (!config.markets.enabled) return null;
+  let saved = [];
+  try { saved = await persistedMarketHistoryEntries('altquick-' + pair.tickerId); } catch { /* Snapshots only. */ }
+  return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
+}
+
+async function altquickMarketDetail(pair) {
+  const summary = await altquickMarketSummary(pair);
+  const [depth, tradesBody] = await Promise.all([
+    altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100').catch(() => null),
+    altquickGet('/api/v1/trades?market=' + pair.market + '&limit=100').catch(() => null)
+  ]);
+  const bids = normalizeOrderSide(Array.isArray(depth?.bids) ? depth.bids : [], 'bid').slice(0, 50);
+  const asks = normalizeOrderSide(Array.isArray(depth?.asks) ? depth.asks : [], 'ask').slice(0, 50);
+  const trades = normalizeTrades(Array.isArray(tradesBody) ? tradesBody : [])
+    .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+    .slice(0, 100);
+  return {
+    ...summary,
+    orderbook: depth ? { timestamp: Date.now(), bids, asks } : null,
+    trades: trades.length ? { page: 1, items: trades } : null
+  };
+}
+
+const MARKET_FEEDS = [
+  ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
+  ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair }))
+];
+
+function marketSummaryFor(feed) {
+  return feed.exchange === 'altquick' ? altquickMarketSummary(feed.pair) : nofinexMarketSummary(feed.pair);
+}
+
+function marketListingFor(feed) {
+  return feed.exchange === 'altquick' ? altquickMarketListing(feed.pair) : nofinexMarketListing(feed.pair);
+}
+
+function marketHistoryFor(market, last) {
+  if (market?.exchange === 'altquick') return altquickMarketHistory(altquickPairFor(market.tickerId), last);
+  return nofinexMarketHistory(nofinexPairFor(market.tickerId), last);
+}
+
+function marketStoreKey(market) {
+  return String(market?.exchange || 'market') + '-' + String(market?.tickerId || market?.pair || 'unknown');
+}
+
+function marketDetailFor(exchangeId, base, quote) {
+  if (exchangeId === 'altquick') {
+    const pair = ALTQUICK_PAIRS.find(candidate =>
+      candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
+    return pair ? altquickMarketDetail(pair) : null;
+  }
+  const pair = NOFINEX_PAIRS.find(candidate =>
+    candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
+  return pair ? nofinexMarketDetail(pair) : null;
+}
+
 function marketReferenceSummary(markets) {
   const sources = [];
 
@@ -1670,15 +1846,15 @@ function marketReferenceSummary(markets) {
 }
 
 async function currentMarketSummaries(includeDetails) {
-  const results = await Promise.allSettled(NOFINEX_PAIRS.map(pair => nofinexMarketSummary(pair)));
+  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryFor(feed)));
   return results.map((result, index) =>
-    result.status === 'fulfilled' ? result.value : nofinexMarketListing(NOFINEX_PAIRS[index]));
+    result.status === 'fulfilled' ? result.value : marketListingFor(MARKET_FEEDS[index]));
 }
 
 async function snapshotMarketHistoryFromFeeds() {
   if (!config.markets.enabled) return;
 
-  const results = await Promise.allSettled(NOFINEX_PAIRS.map(pair => nofinexMarketSummary(pair)));
+  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryFor(feed)));
   const markets = results
     .filter((result) => result.status === 'fulfilled')
     .map((result) => result.value);
@@ -2237,7 +2413,7 @@ async function handleApi(req, res, url) {
     const summaries = await currentMarketSummaries(true);
     const marketRows = await Promise.all(summaries.map(async market => ({
       ...market,
-      history7d: await nofinexMarketHistory(nofinexPairFor(market.tickerId), market.ticker.last)
+      history7d: await marketHistoryFor(market, market.ticker.last)
     })));
     const reference = marketReferenceSummary(marketRows);
     const markets = marketRows.map(market => {
@@ -2259,12 +2435,12 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, {
       referenceHistory7d,
       exchangeHistoryRanges: Object.fromEntries(await Promise.all(markets.map(async market => {
-        const saved = await persistedMarketHistoryEntries('nofinex-' + market.tickerId);
+        const saved = await persistedMarketHistoryEntries(marketStoreKey(market));
         const recent = (market.history7d?.sparkPoints || []).filter(point => point.observed === true);
         const now = Math.floor(Date.now() / 1000);
         const entries = [...new Map([...saved, ...recent]
           .map(point => [point.timestamp, point])).values()];
-        return [market.tickerId, {
+        return [marketStoreKey(market), {
           '24h': referenceHistoryWindow(entries, 24, now),
           '30d': referenceHistoryWindow(entries, 30 * 24, now)
         }];
@@ -2277,12 +2453,15 @@ async function handleApi(req, res, url) {
     });
   }
 
-  if (url.pathname.startsWith('/api/market/nofinex/')) {
-    const parts = decodeURIComponent(url.pathname.slice('/api/market/nofinex/'.length)).split('/');
-    const pair = NOFINEX_PAIRS.find(candidate =>
-      candidate.base === parts[0] && (candidate.quote === parts[1] || candidate.tickerId === parts.join('_')));
-    if (!pair) return sendJson(res, 404, { error: 'Unknown NoFinex market pair.' });
-    return sendJson(res, 200, await nofinexMarketDetail(pair));
+  if (url.pathname.startsWith('/api/market/')) {
+    const parts = decodeURIComponent(url.pathname.slice('/api/market/'.length)).split('/');
+    const exchangeId = String(parts[0] || '').toLowerCase();
+    if (exchangeId !== 'nofinex' && exchangeId !== 'altquick') {
+      return sendJson(res, 404, { error: 'Unknown market exchange.' });
+    }
+    const detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
+    if (!detail) return sendJson(res, 404, { error: 'Unknown ' + exchangeId + ' market pair.' });
+    return sendJson(res, 200, detail);
   }
 
   if (url.pathname === '/api/blocks') {
