@@ -103,6 +103,7 @@ export const config = Object.freeze({
     dexscreenerApiBase: process.env.DEXSCREENER_API_BASE || 'https://api.dexscreener.com',
     raydiumApiBase: process.env.RAYDIUM_API_BASE || 'https://api-v3.raydium.io',
     xbtsApiBase: process.env.XBTS_API_BASE || 'https://api.xbts.io',
+    coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3',
     cacheMs: intEnv('MARKETS_CACHE_MS', 30000, 5000, 300000),
     timeoutMs: intEnv('MARKETS_TIMEOUT_MS', 10000, 1000, 30000),
     historyFile: process.env.MARKETS_HISTORY_FILE || defaultMarketHistoryFile(),

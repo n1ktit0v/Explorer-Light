@@ -417,11 +417,13 @@ function marketValuationCell(market, hasLiveData) {
   const ticker = market.ticker || {};
   const formatRate = value => number(value, 16);
   const id = 'valuation-' + esc(market.exchange);
-  const priceLines = market.quote === 'DOGE'
-    ? '<span>Last price: ' + esc(formatRate(ticker.last)) + ' DOGE / 42</span>' +
-      '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / DOGE</span>' +
-      '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>'
-    : '<span>Last price: ' + esc(formatRate(ticker.last)) + ' USDT / 42</span>';
+  const quote = String(market.quote || 'USDT').toUpperCase();
+  let priceLines = '<span>Last price: ' + esc(formatRate(ticker.last)) + ' ' + esc(quote) + ' / 42</span>';
+  if (ticker.lastUsdt != null && ticker.quoteUsdt > 0 && quote !== 'USDT') {
+    priceLines +=
+      '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / ' + esc(quote) + '</span>' +
+      '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>';
+  }
   return '<span class="market-valuation"><small>VALUATION</small>' +
     '<button type="button" class="market-valuation-trigger" aria-label="' +
     esc(market.exchangeName + ' valuation: ' + marketMoney(marketCapUsdt) + ' USDT') +
@@ -433,10 +435,11 @@ function marketValuationCell(market, hasLiveData) {
 }
 
 function averageSourcePrices(source) {
+  const quote = String(source.nativeQuote || 'USDT').toUpperCase();
   return {
     price: number(source.priceUsdt, 16) + ' USDT / 42',
-    conversion: source.nativeQuote === 'DOGE' && source.quoteUsdt > 0
-      ? number(source.nativeLast, 16) + ' DOGE / 42 × ' + number(source.quoteUsdt, 16) + ' USDT / DOGE' + (source.reconstructed ? ' (rate reconstructed)' : '')
+    conversion: quote !== 'USDT' && source.quoteUsdt > 0
+      ? number(source.nativeLast, 16) + ' ' + quote + ' / 42 × ' + number(source.quoteUsdt, 16) + ' USDT / ' + quote + (source.reconstructed ? ' (rate reconstructed)' : '')
       : ''
   };
 }
@@ -462,7 +465,7 @@ function marketCapValue(reference, showUnit = true) {
   if (marketCapUsdt == null) return '—';
   const value = marketMoney(marketCapUsdt) + (showUnit ? ' USDT' : '');
   const exchanges = (sources || []).map(source => source.exchangeName +
-    (source.nativeQuote === 'DOGE' ? ' (converted to USDT)' : '')).join(', ');
+    (source.nativeQuote && String(source.nativeQuote).toUpperCase() !== 'USDT' ? ' (converted to USDT)' : '')).join(', ');
   return '<span class="market-valuation market-cap-valuation">' +
     '<button type="button" class="market-valuation-trigger" aria-label="Market cap: ' +
     esc(marketMoney(marketCapUsdt)) + ' USDT" aria-describedby="market-cap-tooltip">' + esc(value) + '</button>' +

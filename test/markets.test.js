@@ -399,3 +399,16 @@ test('market reference marketcap uses the Core UTXO-set supply', async () => {
   assert.ok(server.includes("cached('core-supply-yerb', 60000, () => supplyData())"));
   assert.ok(server.includes('valuation: { ...(market.valuation || {}), supplyYerb }'));
 });
+
+test('reference average converts BTC-quoted pairs through the BTC/USDT rate and tooltips use the real quote', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3'"));
+  assert.ok(server.includes("const BTC_QUOTED = new Set(['BTC', 'BTCB', 'WBNB']);"));
+  assert.ok(server.includes("marketReferenceSummary(marketRows, btcUsdt)"));
+  assert.ok(server.includes("priceUsdt: last * btcUsdt"));
+  assert.ok(app.includes("' ' + esc(quote) + ' / 42</span>'"));
+  assert.ok(app.includes("quote !== 'USDT'"));
+});
