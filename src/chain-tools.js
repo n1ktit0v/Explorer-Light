@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { scriptAddresses } from './falcon.js';
-import { callVerbose } from './rpc.js';
+import { batchVerbose, callVerbose } from './rpc.js';
 
 export function toDuffs(value) {
   const text = String(value);

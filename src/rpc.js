@@ -23,6 +23,25 @@ export async function callVerbose(rpc, method, id, verbosity) {
   }
 }
 
+// Same verbosity-type tolerance for batched calls: if the wallet rejects the
+// batch over an int/bool verbosity mismatch, retry once with flipped types.
+export async function batchVerbose(rpc, calls) {
+  try {
+    return await rpc.batch(calls);
+  } catch (error) {
+    if (error instanceof RpcError && /value is type \w+, expected (bool|int)/.test(error.message)) {
+      return rpc.batch(calls.map((entry) => {
+        if ((entry.method === 'getblock' || entry.method === 'getrawtransaction') && Array.isArray(entry.params) && entry.params.length === 2) {
+          const verbosity = entry.params[1];
+          return { ...entry, params: [entry.params[0], typeof verbosity === 'boolean' ? (verbosity ? 1 : 0) : Boolean(verbosity)] };
+        }
+        return entry;
+      }));
+    }
+    throw error;
+  }
+}
+
 export class YerbasRpc {
   constructor(options) {
     this.options = options;

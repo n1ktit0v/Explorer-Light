@@ -19,7 +19,7 @@ import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
 import { ImageCache } from './src/image-cache.js';
 import { config } from './src/config.js';
-import { callVerbose, RpcError, YerbasRpc } from './src/rpc.js';
+import { batchVerbose, callVerbose, RpcError, YerbasRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -584,7 +584,7 @@ async function recentBlocks(limit, offset = 0) {
   const start = tip - safeOffset;
   const heights = Array.from({ length: Math.min(limit, start + 1) }, (_, i) => start - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-  const blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+  const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
 
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
@@ -615,10 +615,10 @@ async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
     { length: Math.min(blockLimit, startHeight + 1) },
     (_, index) => startHeight - index
   );
-  const hashes = await rpc.batch(
+  const hashes = await batchVerbose(rpc,
     heights.map((height) => ({ method: 'getblockhash', params: [height] }))
   );
-  const blocks = await rpc.batch(
+  const blocks = await batchVerbose(rpc,
     hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] }))
   );
 
@@ -2367,7 +2367,7 @@ async function smartnodeRegisteredTimes(items) {
 
   try {
     const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-    const blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+    const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
     return new Map(heights.map((height, index) => [height, blocks[index]?.time ?? null]));
   } catch {
     return new Map();

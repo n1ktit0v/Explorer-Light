@@ -1,5 +1,5 @@
 import { fromDuffs } from './chain-tools.js';
-import { callVerbose, RpcError } from './rpc.js';
+import { batchVerbose, callVerbose, RpcError } from './rpc.js';
 
 export const AI_API_VERSION = '0.1.0';
 export const AI_PROTOCOL = 'yerbas-ai-tools';
@@ -304,7 +304,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       const tip = await rpc.call('getblockcount');
       const heights = Array.from({ length: Math.min(limit, tip + 1) }, (_, index) => tip - index);
       const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-      const blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+      const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
 
       return blocks.map((block, index) => ({
         height: block.height ?? heights[index],

@@ -44,3 +44,16 @@ test('callVerbose retries with the alternate verbosity type on wallet type misma
   const failing = { call: async () => { throw new RpcError('boom', { code: -8 }); } };
   await assert.rejects(callVerbose(failing, 'getblock', 'hash', 1), /boom/);
 });
+test('batchVerbose retries a failed batch with flipped verbosity types', async () => {
+  const { batchVerbose } = await import('../src/rpc.js');
+  const calls = [{ method: 'getblockhash', params: [1] }, { method: 'getblock', params: ['h', 1] }];
+  const seen = [];
+  const strict = { batch: async (entries) => {
+    seen.push(entries.map(e => e.params?.[1]));
+    if (entries.some(e => e.method === 'getblock' && typeof e.params[1] === 'number')) throw new RpcError('value is type int, expected bool', { code: -1, method: 'getblock' });
+    return entries.map(e => (e.method === 'getblockhash' ? 'h' : { ok: e.params[1] }));
+  } };
+  const out = await batchVerbose(strict, calls);
+  assert.deepEqual(out, ['h', { ok: true }]);
+  assert.deepEqual(seen, [[undefined, 1], [undefined, true]]);
+});
