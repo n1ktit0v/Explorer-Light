@@ -2099,6 +2099,16 @@ function marketDetailFor(exchangeId, base, quote) {
   return pair ? nofinexMarketDetail(pair) : null;
 }
 
+async function coreSupplyYerb() {
+  try {
+    const supply = await cached('core-supply-yerb', 60000, () => supplyData());
+    const value = marketNumber(supply?.totalAmountYerb);
+    return value !== null && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 function marketReferenceSummary(markets) {
   const sources = [];
 
@@ -2834,13 +2844,21 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/market-reference') {
-    return sendJson(res, 200, marketReferenceSummary(await currentMarketSummaries(false)));
+    const summaries = await currentMarketSummaries(false);
+    const supplyYerb = await coreSupplyYerb();
+    const rows = supplyYerb === null ? summaries : summaries.map(market => ({
+      ...market,
+      valuation: { ...(market.valuation || {}), supplyYerb }
+    }));
+    return sendJson(res, 200, marketReferenceSummary(rows));
   }
 
   if (url.pathname === '/api/markets') {
     const summaries = await currentMarketSummaries(true);
+    const supplyYerb = await coreSupplyYerb();
     const marketRows = await Promise.all(summaries.map(async market => ({
       ...market,
+      valuation: { ...(market.valuation || {}), supplyYerb },
       history7d: await marketHistoryFor(market, market.ticker.last)
     })));
     const reference = marketReferenceSummary(marketRows);

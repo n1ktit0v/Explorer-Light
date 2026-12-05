@@ -392,3 +392,10 @@ test('NoFinex is the only configured exchange and its API base is configurable',
   assert.ok(env.includes('NOFINEX_API_BASE=https://www.nofinex.com'));
   assert.ok(server.includes("market: '/api/v1/market/nofinex/42/USDT'"));
 });
+
+test('market reference marketcap uses the Core UTXO-set supply', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('async function coreSupplyYerb()'));
+  assert.ok(server.includes("cached('core-supply-yerb', 60000, () => supplyData())"));
+  assert.ok(server.includes('valuation: { ...(market.valuation || {}), supplyYerb }'));
+});
