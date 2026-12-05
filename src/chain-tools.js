@@ -1,5 +1,48 @@
 import { config } from './config.js';
 import { scriptAddresses } from './falcon.js';
+import { RpcError } from './rpc.js';
+
+async function callWithFallback(rpc, method, fallback) {
+  try {
+    return await rpc.call(method);
+  } catch (error) {
+    if (error instanceof RpcError && error.code === -32601) return fallback();
+    throw error;
+  }
+}
+
+// Chains like 42-coin expose the legacy getinfo surface instead of getblockchaininfo.
+export function chainInfo(rpc) {
+  return callWithFallback(rpc, 'getblockchaininfo', async () => {
+    const info = await rpc.call('getinfo');
+    return {
+      chain: info.testnet ? 'test' : 'main',
+      blocks: info.blocks,
+      headers: info.headers ?? info.blocks,
+      bestblockhash: info.bestblockhash ?? null,
+      difficulty: info.difficulty,
+      verificationprogress: 1,
+      initialblockdownload: Boolean(info.initialblockdownload)
+    };
+  });
+}
+
+export function networkInfo(rpc) {
+  return callWithFallback(rpc, 'getnetworkinfo', async () => {
+    const info = await rpc.call('getinfo');
+    return {
+      version: info.version,
+      subversion: info.subversion,
+      protocolversion: info.protocolversion,
+      connections: info.connections,
+      relayfee: info.paytxfee ?? null
+    };
+  });
+}
+
+export function mempoolInfo(rpc) {
+  return callWithFallback(rpc, 'getmempoolinfo', () => ({ size: 0, bytes: 0, usage: 0 }));
+}
 
 export function toDuffs(value) {
   const text = String(value);
