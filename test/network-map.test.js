@@ -19,6 +19,11 @@ test('network map hides the smartnodes tab and the status legend', async () => {
   assert.ok(!mapView.includes('href="/node-map?view=smartnodes"'));
   assert.ok(!mapView.includes('class="map-legend"'));
   assert.ok(!mapView.includes('map-legend-item'));
+  assert.ok(!mapView.includes('network-map-tabs'));
+  assert.ok(!mapView.includes("['Offline', stats.offline, 'offline']"));
+  assert.ok(!mapView.includes("['PoSe banned', stats.poseBanned, 'pose-banned']"));
+  assert.ok(mapView.includes('View currently connected network peers around the world.'));
+  assert.ok(!mapView.includes('registered Smartnodes around the world'));
 });
 
 test('network map pins counter-scale against map zoom', async () => {

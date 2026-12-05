@@ -2177,9 +2177,7 @@ async function renderNetworkMap() {
   const statDefinitions = [
     ['Total nodes', stats.totalNodes, 'all'],
     ['Countries', stats.countries, 'countries'],
-    [view === 'peers' ? 'Peer IPs' : 'Active', stats.reachable, 'reachable'],
-    ['Offline', stats.offline, 'offline'],
-    ['PoSe banned', stats.poseBanned, 'pose-banned'],
+    ['Reachable', stats.reachable, 'reachable'],
     ['Mapped', stats.plotted, 'plotted'],
     ['No location', allItems.filter(item => !networkMapHasGeo(item)).length, 'unlocated']
   ];
@@ -2195,12 +2193,8 @@ async function renderNetworkMap() {
     '<section class="detail-hero network-map-hero">' +
       '<div class="detail-kicker">42-coin peer geography / approximate IP locations</div>' +
       '<h2>42-coin Network Map</h2>' +
-      '<div class="detail-hash">View currently connected network peers and registered Smartnodes around the world.</div>' +
+      '<div class="detail-hash">View currently connected network peers around the world.</div>' +
       '<div class="detail-actions"><a class="text-link" href="/">← Back to live chain</a></div>' +
-    '</section>' +
-
-    '<section class="network-map-tabs">' +
-      '<a class="active" href="/node-map?view=peers">Network Nodes</a>' +
     '</section>' +
 
     '<section class="network-map-stats">' + statCards + '</section>' +
