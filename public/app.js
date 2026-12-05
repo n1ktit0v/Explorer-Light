@@ -1493,7 +1493,7 @@ async function renderAddress(address) {
           '<span class="ledger-open">↗</span>' +
         '</a>'
       ).join('')
-    : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent outputs unavailable.') + '</div>';
+    : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent output list needs Core addressindex; the balance above equals their total.') + '</div>';
 
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'

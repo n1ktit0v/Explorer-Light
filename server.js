@@ -2286,6 +2286,28 @@ async function externalAddressIndex(address, offset, limit) {
       if (!Number.isFinite(parsed) || parsed < 0) return null;
       try { return String(toDuffs(parsed)); } catch { return null; }
     };
+    const coinToYerb = value => {
+      const duffs = coinToDuffs(value);
+      return duffs !== null ? fromDuffs(BigInt(duffs)) : null;
+    };
+    const externalRows = new Map(txRows.map(row => [row?.txid, row]));
+    const localDetails = await localAddressTxDetails(address, txids);
+    const transactions = localDetails.map(detail => {
+      const row = externalRows.get(detail.txid);
+      if (detail.available || !row) return detail;
+      const sent = coinToYerb(row.sent);
+      const received = coinToYerb(row.received);
+      const amount = received !== null && Number(received) > 0 ? received : sent;
+      return {
+        ...detail,
+        available: true,
+        time: row.timestamp ?? detail.time ?? null,
+        direction: Number(row.sent || 0) > 0 && Number(row.received || 0) === 0 ? 'sent'
+          : Number(row.received || 0) > 0 && Number(row.sent || 0) === 0 ? 'received'
+          : 'unchanged',
+        amountYerb: amount ?? '0.00000000'
+      };
+    });
     const balanceDuffs = coinToDuffs(info.balance);
     const receivedDuffs = coinToDuffs(info.received);
     return {
@@ -2296,7 +2318,7 @@ async function externalAddressIndex(address, offset, limit) {
         receivedYerb: receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null,
         source: 'eIquidus address index (explorer.42-coin.org)'
       } : null,
-      transactions: await localAddressTxDetails(address, txids),
+      transactions,
       txids,
       txidsReturned: txids.length,
       txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0),
