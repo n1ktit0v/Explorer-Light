@@ -750,11 +750,11 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const baseSymbol = String(base || '42').toUpperCase();
   const quoteSymbol = String(quote || 'USDT').toUpperCase();
 
-  if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap') {
+  if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium') {
     throw new Error('Unknown market exchange.');
   }
 
-  const exchangeName = exchangeId === 'altquick' ? 'AltQuick' : exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)' : 'NoFinex';
+  const exchangeName = exchangeId === 'altquick' ? 'AltQuick' : exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)' : exchangeId === 'raydium' ? 'Raydium (Solana)' : 'NoFinex';
   const pair = baseSymbol + '/' + quoteSymbol;
   document.title = exchangeName + ' ' + pair + ' \u00b7 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');

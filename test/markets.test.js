@@ -46,6 +46,19 @@ test('PancakeSwap BSC feeds (42/WBNB, 42/BTCB) are server-side, cached, and norm
   assert.ok(server.includes('pancakeswapMarketSummary(feed.pair)'));
 });
 
+test('Raydium Solana feed (42/WSOL pool) is server-side, cached, and normalized', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("raydiumApiBase: process.env.RAYDIUM_API_BASE || 'https://api-v3.raydium.io'"));
+  assert.ok(server.includes("exchange: 'raydium'"));
+  assert.ok(server.includes("exchangeName: 'Raydium (Solana)'"));
+  assert.ok(server.includes("RAYDIUM_POOL_42_WSOL = 'EeEBBN5WGr8JHPvNdxVUx2yXegh6GYyhyLNMzScRrfxL'"));
+  assert.ok(server.includes("tickerId: '42_WSOL', poolId: RAYDIUM_POOL_42_WSOL"));
+  assert.ok(server.includes("raydiumGet('/pools/info/ids?ids=' + poolId)"));
+  assert.ok(server.includes("cached('market:raydium:' + pair.tickerId"));
+  assert.ok(server.includes('raydiumMarketSummary(feed.pair)'));
+});
+
 test('market browser and API routes are exposed', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
@@ -96,14 +109,15 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
-  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap'"));
+  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium'"));
   assert.ok(server.includes("return sendJson(res, 404, { error: 'Unknown market exchange.' });"));
   assert.ok(server.includes('marketDetailFor(exchangeId, parts[1], parts[2])'));
   assert.ok(server.includes('nofinexMarketDetail(pair)'));
   assert.ok(server.includes('altquickMarketDetail(pair)'));
   assert.ok(app.includes("async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT')"));
-  assert.ok(app.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap'"));
+  assert.ok(app.includes("exchangeId !== 'raydium'"));
   assert.ok(app.includes("exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)'"));
+  assert.ok(app.includes("exchangeId === 'raydium' ? 'Raydium (Solana)'"));
   assert.ok(app.includes("api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol)"));
   assert.ok(app.includes("renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT')"));
   assert.ok(app.includes("'API OFFLINE'"));
