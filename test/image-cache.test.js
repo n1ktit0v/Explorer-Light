@@ -20,11 +20,3 @@ test('image cache enforces byte budget, expiry and least recently used eviction'
   assert.equal(cache.bytes, 4);
 });
 
-test('browser IPFS URLs preserve the two reported on-chain CIDs', () => {
-  const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const context = vm.createContext({});
-  vm.runInContext(source.slice(source.indexOf('function browserIpfsUrl('), source.indexOf('function initializeAssetPreview(')), context);
-  assert.equal(context.browserIpfsUrl('QmXLQDDQytNd4THUzgQgWdpXMBU5UXTqSgXv41uHUdyGtx'), 'https://bafybeiefvdfax2nn7c5mtsclp62hqrucoucezp3mm5vvk7jygsxjopnpye.ipfs.inbrowser.link/');
-  assert.equal(context.browserIpfsUrl('QmbVUC8MYghmpCAyf8cc7xrgDjMvaPXUh6Z6b7nHDHSSHT'), 'https://bafybeigdnjca5rlshwgmsf5sb7iyd2dk4vxwqaf4u5o4hsbxugudmzfjey.ipfs.inbrowser.link/');
-  assert.equal(context.browserIpfsUrl('bafybeiefvdfax2nn7c5mtsclp62hqrucoucezp3mm5vvk7jygsxjopnpye'), 'https://bafybeiefvdfax2nn7c5mtsclp62hqrucoucezp3mm5vvk7jygsxjopnpye.ipfs.inbrowser.link/');
-});

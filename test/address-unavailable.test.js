@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-const render = source.slice(source.indexOf('async function renderAddress(address)'), source.indexOf('\n\nfunction assetType'));
+const render = source.slice(source.indexOf('async function renderAddress(address)'), source.indexOf('\n\nfunction smartnodeListHref'));
 async function page(data) {
   const app = { innerHTML: '' };
   const context = vm.createContext({ app, URLSearchParams, location: { search: '', hash: '' }, document: {},
@@ -15,13 +15,12 @@ async function page(data) {
   return app.innerHTML;
 }
 test('unavailable address data is distinct from verified zero balances and empty indexes', async () => {
-  const unavailable = await page({ address: 'address', history: { balance: null }, assets: { available: false } });
+  const unavailable = await page({ address: 'address', history: { balance: null } });
   assert.match(unavailable, /BALANCE: Unavailable/);
   assert.match(unavailable, /RECEIVED: Unavailable/);
-  assert.match(unavailable, /ASSETS: Unavailable/);
   assert.match(unavailable, /Unspent outputs unavailable/);
   assert.doesNotMatch(unavailable, /0\.00000000 42|No unspent outputs/);
-  const empty = await page({ address: 'address', history: { balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' }, txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0 }, assets: { available: true, balances: {} } });
+  const empty = await page({ address: 'address', history: { balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' }, txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0 } });
   assert.match(empty, /BALANCE: 0\.00000000 42/);
   assert.match(empty, /No unspent outputs/);
 });

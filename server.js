@@ -670,87 +670,6 @@ async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
   };
 }
 
-function assetKind(name) {
-  if (name.endsWith('!')) return 'Owner';
-  if (name.startsWith('$')) return 'Restricted';
-  if (name.startsWith('#')) return 'Qualifier';
-  if (name.includes('#')) return 'Unique';
-  if (name.includes('/')) return 'Sub-asset';
-  return 'Root';
-}
-
-function assetMetadataRef(metadata = {}) {
-  const ipfs = metadata.ipfs_hash || null;
-  const txid = metadata.txid_hash || metadata.txid || null;
-  if (ipfs) return { type: 'ipfs', value: ipfs };
-  if (txid) return { type: 'txid', value: txid };
-  return null;
-}
-
-async function loadAssetDirectory() {
-  return cached('assets:directory:all', 60000, async () => {
-    const assets = await rpc.call('listassets', ['*', true, 50000, 0]);
-    if (typeof assets === 'string') {
-      throw new RpcError(assets.replace(/^_/, ''), { method: 'listassets' });
-    }
-
-    return Object.entries(assets || {}).map(([name, metadata]) => ({
-      name,
-      type: assetKind(name),
-      metadataRef: assetMetadataRef(metadata),
-      ...metadata
-    }));
-  });
-}
-
-async function loadHolderCounts(names) {
-  if (!names.length) return [];
-  const calls = names.map((name) => ({
-    method: 'listaddressesbyasset',
-    params: [name, true]
-  }));
-
-  try {
-    return await rpc.batch(calls);
-  } catch {
-    const values = [];
-    for (const name of names) {
-      try {
-        values.push(await rpc.call('listaddressesbyasset', [name, true]));
-      } catch {
-        values.push(null);
-      }
-    }
-    return values;
-  }
-}
-
-async function loadAssetIndexStats() {
-  return cached('assets:index-stats', 300000, async () => {
-    const assets = await loadAssetDirectory();
-    const holderCounts = [];
-    const chunkSize = 50;
-
-    for (let offset = 0; offset < assets.length; offset += chunkSize) {
-      const chunk = assets.slice(offset, offset + chunkSize);
-      const counts = await loadHolderCounts(chunk.map((asset) => asset.name));
-      holderCounts.push(...counts);
-    }
-
-    const indexedHolders = holderCounts.reduce((sum, value) => {
-      const count = Number(value);
-      return sum + (Number.isFinite(count) ? count : 0);
-    }, 0);
-
-    return {
-      ready: true,
-      indexedAssets: assets.length,
-      indexedHolders,
-      generatedAt: new Date().toISOString()
-    };
-  });
-}
-
 async function handleAi(req, res, url) {
   if (!config.ai.enabled) {
     return sendJson(res, 404, { error: 'Not found.' });
@@ -2538,9 +2457,6 @@ async function handlePublicApi(req, res, url) {
         transaction: '/api/v1/tx/:txid',
         address: '/api/v1/address/:address',
         richlist: '/api/v1/richlist',
-        assets: '/api/v1/assets?q=&page=1&count=25&type=&metadata=&reissuable=',
-        assetStats: '/api/v1/assets/stats',
-        asset: '/api/v1/asset/:asset-name',
         supply: '/api/v1/supply',
         emission: '/api/v1/emission?height=',
         smartnodes: '/api/v1/smartnodes?status=ENABLED&page=1&count=50&collateral=&q=&sort=pay-age-asc',
@@ -2987,127 +2903,6 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, await smartnodeDirectory(url));
   }
 
-  if (url.pathname === '/api/assets/stats') {
-    return sendJson(res, 200, await loadAssetIndexStats());
-  }
-
-  if (url.pathname === '/api/assets') {
-    const rawQuery = (url.searchParams.get('q') || '').trim();
-    if (rawQuery.length > 128) {
-      return sendJson(res, 400, { error: 'Asset search is too long.' });
-    }
-
-    const page = apiInt(url.searchParams.get('page'), 1, 1, 1000000);
-    const count = apiInt(url.searchParams.get('count'), 25, 1, 100);
-    const type = (url.searchParams.get('type') || '').trim();
-    const metadata = (url.searchParams.get('metadata') || '').trim().toLowerCase();
-    const reissuable = (url.searchParams.get('reissuable') || '').trim().toLowerCase();
-    const sort = (url.searchParams.get('sort') || 'name').trim().toLowerCase();
-
-    let items = await loadAssetDirectory();
-
-    if (rawQuery) {
-      const needle = rawQuery.toLowerCase();
-      items = items.filter((asset) => asset.name.toLowerCase().includes(needle));
-    }
-
-    if (type) {
-      items = items.filter((asset) => asset.type.toLowerCase() === type.toLowerCase());
-    }
-
-    if (metadata === 'yes') items = items.filter((asset) => Boolean(asset.metadataRef));
-    if (metadata === 'no') items = items.filter((asset) => !asset.metadataRef);
-
-    if (reissuable === 'yes') items = items.filter((asset) => Number(asset.reissuable) === 1);
-    if (reissuable === 'no') items = items.filter((asset) => Number(asset.reissuable) !== 1);
-
-    items = [...items].sort((a, b) => {
-      if (sort === 'supply-desc') return Number(b.amount || 0) - Number(a.amount || 0);
-      if (sort === 'supply-asc') return Number(a.amount || 0) - Number(b.amount || 0);
-      if (sort === 'holders-desc') return 0;
-      return a.name.localeCompare(b.name);
-    });
-
-    const total = items.length;
-    const totalPages = Math.max(1, Math.ceil(total / count));
-    const safePage = Math.min(page, totalPages);
-    const start = (safePage - 1) * count;
-    const pageItems = items.slice(start, start + count);
-    const holderCounts = await loadHolderCounts(pageItems.map((asset) => asset.name));
-
-    const enriched = pageItems.map((asset, index) => ({
-      ...asset,
-      holders: Number.isFinite(Number(holderCounts[index])) ? Number(holderCounts[index]) : null
-    }));
-
-    if (sort === 'holders-desc') {
-      enriched.sort((a, b) => Number(b.holders || 0) - Number(a.holders || 0));
-    }
-
-    return sendJson(res, 200, {
-      query: rawQuery,
-      filters: { type, metadata, reissuable, sort },
-      count,
-      page: safePage,
-      total,
-      totalPages,
-      returned: enriched.length,
-      items: enriched
-    });
-  }
-
-  if (url.pathname.startsWith('/api/asset/')) {
-    const assetName = decodeURIComponent(url.pathname.slice('/api/asset/'.length)).trim();
-    if (!assetName || assetName.length > 128) {
-      return sendJson(res, 400, { error: 'Invalid 42-coin asset name.' });
-    }
-
-    const requestedHolderPage = apiInt(url.searchParams.get('page'), 1, 1, 1000000);
-    const [metadataResult, directoryResult, holderCountResult] = await Promise.allSettled([
-      rpc.call('getassetdata', [assetName]),
-      rpc.call('listassets', [assetName, true, 1, 0]),
-      rpc.call('listaddressesbyasset', [assetName, true])
-    ]);
-
-    const metadata = metadataResult.status === 'fulfilled' ? metadataResult.value : null;
-    if (!metadata || typeof metadata !== 'object') {
-      return sendJson(res, 404, { error: '42-coin asset was not found.' });
-    }
-
-    const directory = directoryResult.status === 'fulfilled' && directoryResult.value && typeof directoryResult.value === 'object'
-      ? directoryResult.value[assetName] || Object.values(directoryResult.value)[0] || null
-      : null;
-
-    const holderCount = holderCountResult.status === 'fulfilled' && Number.isFinite(Number(holderCountResult.value))
-      ? Number(holderCountResult.value)
-      : null;
-
-    const holderPages = Math.max(1, Math.ceil((holderCount || 0) / 100));
-    const holderPage = Math.min(requestedHolderPage, holderPages);
-    const holdersResult = await Promise.allSettled([rpc.call('listaddressesbyasset', [assetName, false, 100, (holderPage - 1) * 100])]);
-    const holderValue = holdersResult[0].status === 'fulfilled' ? holdersResult[0].value : null;
-    const holdersAvailable = holderValue && typeof holderValue === 'object' && !Array.isArray(holderValue);
-    const holders = holdersAvailable
-      ? Object.entries(holderValue).map(([address, balance]) => ({ address, balance }))
-      : [];
-
-    return sendJson(res, 200, {
-      name: metadata.name || assetName,
-      metadata,
-      issuance: directory ? {
-        blockHeight: directory.block_height ?? null,
-        blockHash: directory.blockhash ?? null
-      } : null,
-      holders: {
-        available: holdersAvailable,
-        total: holderCount, page: holderPage, totalPages: holderPages, limit: 100,
-        returned: holders.length,
-        items: holders,
-        unavailableReason: typeof holderValue === 'string' ? holderValue.replace(/^_/, '') : null
-      }
-    });
-  }
-
   if (url.pathname.startsWith('/api/address/')) {
     const address = decodeURIComponent(url.pathname.slice('/api/address/'.length)).trim();
     if (!address || address.length > 128) {
@@ -3184,22 +2979,10 @@ async function handleApi(req, res, url) {
         });
       }
     } catch {
-      // Older nodes may not expose validateaddress. Continue to asset lookup.
+      // Older nodes may not expose validateaddress.
     }
 
-    try {
-      const asset = await rpc.call('getassetdata', [classified.value]);
-      if (asset && typeof asset === 'object' && asset.name) {
-        return sendJson(res, 200, {
-          type: 'asset',
-          target: asset.name
-        });
-      }
-    } catch {
-      // Not an asset. Fall through to the normal not-found response.
-    }
-
-    return sendJson(res, 404, { error: 'No block, transaction, 42-coin address, or asset matched that search.' });
+    return sendJson(res, 404, { error: 'No block, transaction, or 42-coin address matched that search.' });
   }
 
   return sendJson(res, 404, { error: 'API route not found.' });
@@ -3271,8 +3054,6 @@ async function requestHandler(req, res) {
       || url.pathname.startsWith('/block/')
       || url.pathname.startsWith('/tx/')
       || url.pathname.startsWith('/address/')
-      || url.pathname === '/assets'
-      || url.pathname.startsWith('/asset/')
       || url.pathname === '/smartnodes'
       || url.pathname === '/masternodes'
       || url.pathname === '/node-map'

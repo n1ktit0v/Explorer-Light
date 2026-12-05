@@ -32,7 +32,6 @@ test('publishes the planned read-only AI tool surface', () => {
     'get_emission',
     'get_smartnodes',
     'get_smartnodes_by_collateral',
-    'get_asset',
     'get_market_price'
   ]);
 });
@@ -180,7 +179,7 @@ test('configured high-volume address guard skips lifetime scans but retains curr
   const previous = process.env.ADDRESS_UTXO_ONLY;
   process.env.ADDRESS_UTXO_ONLY = address;
   try {
-    const gateway = createAiGateway({ rpc: fakeRpc({ validateaddress: { isvalid: true }, getaddressutxos: [{ satoshis: 400000000 }], listassetbalancesbyaddress: {} }) });
+    const gateway = createAiGateway({ rpc: fakeRpc({ validateaddress: { isvalid: true }, getaddressutxos: [{ satoshis: 400000000 }], }) });
     const result = await gateway.invoke('get_address', { address });
     assert.equal(result.data.history.balance.balanceYerb, '4.00000000');
     assert.equal(result.data.history.txidsAvailable, false);
@@ -195,7 +194,7 @@ test('saved lifetime received is exposed without a lifetime RPC lookup', async (
   const previous = process.env.ADDRESS_UTXO_ONLY;
   process.env.ADDRESS_UTXO_ONLY = address;
   try {
-    const gateway = createAiGateway({ rpc: fakeRpc({ validateaddress: { isvalid: true }, getaddressutxos: [{ satoshis: 400000000 }], listassetbalancesbyaddress: {} }),
+    const gateway = createAiGateway({ rpc: fakeRpc({ validateaddress: { isvalid: true }, getaddressutxos: [{ satoshis: 400000000 }], }),
       lifetimeReceived: async () => ({ receivedDuffs: '746402338289568', receivedYerb: '7464023.38289568', height: 1148912, updatedAt: '2026-10-27T02:00:00Z' }) });
     const { data } = await gateway.invoke('get_address', { address });
     assert.equal(data.history.balance.receivedYerb, '7464023.38289568');

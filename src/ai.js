@@ -211,18 +211,6 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
     }
   },
   {
-    name: 'get_asset',
-    description: 'Return public Yerbas asset metadata from the Core asset registry.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        asset_id: { type: 'string', minLength: 1, maxLength: 64 }
-      },
-      required: ['asset_id'],
-      additionalProperties: false
-    }
-  },
-  {
     name: 'get_market_price',
     description: 'Return market price data from an administrator-configured read-only JSON endpoint, when configured.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
@@ -406,11 +394,10 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
     const utxoOnly = (process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).includes(address);
     const unavailableHistory = () => Promise.reject(new Error('Lifetime history temporarily disabled for this high-volume address; current balance uses confirmed UTXOs.'));
-    const [balanceResult, txidResult, utxoResult, assetResult] = await Promise.allSettled([
+    const [balanceResult, txidResult, utxoResult] = await Promise.allSettled([
       utxoOnly ? unavailableHistory() : rpc.call('getaddressbalance', [{ addresses: [address] }]),
       utxoOnly ? unavailableHistory() : rpc.call('getaddresstxids', [addressParams]),
-      rpc.call('getaddressutxos', [{ addresses: [address] }]),
-      rpc.call('listassetbalancesbyaddress', [address, false, 500, 0])
+      rpc.call('getaddressutxos', [{ addresses: [address] }])
     ]);
 
     const indexed = [balanceResult, txidResult, utxoResult].some((result) => result.status === 'fulfilled');
@@ -435,13 +422,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     if (utxoOnly) {
       try { receivedSnapshot = await lifetimeReceived(address); } catch { /* Preserve a verified current balance if the checkpoint is unavailable. */ }
     }
-    let assetBalances = null;
-    let assetIndexAvailable = false;
-    if (assetResult.status === 'fulfilled' && typeof assetResult.value !== 'string') {
-      assetBalances = assetResult.value;
-      assetIndexAvailable = true;
-    }
-
     return {
       address,
       isValid: true,
@@ -478,10 +458,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
                 ? balanceResult.reason
                 : (txidResult.status === 'rejected' ? txidResult.reason : utxoResult.reason)
             )
-      },
-      assets: {
-        available: assetIndexAvailable,
-        balances: assetBalances
       }
     };
   }
@@ -570,20 +546,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     });
   }
 
-  async function getAsset(args) {
-    const assetId = stringArg(args.asset_id, 'asset_id', 64);
-    return cache('ai:asset:' + assetId, 30000, async () => {
-      const data = await rpc.call('getassetdata', [assetId]);
-      if (data === null || data === undefined) {
-        throw new AiToolError('Asset was not found.', { code: 'NOT_FOUND', status: 404 });
-      }
-      return {
-        assetId,
-        data
-      };
-    });
-  }
-
   async function getMarketPrice() {
     if (!marketPriceUrl) {
       return {
@@ -640,7 +602,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     get_emission: getEmission,
     get_smartnodes: getSmartnodes,
     get_smartnodes_by_collateral: getSmartnodesByCollateral,
-    get_asset: getAsset,
     get_market_price: getMarketPrice
   };
 
@@ -689,8 +650,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       marketPriceConfigured: Boolean(marketPriceUrl),
       nativeCoreIndexes: {
         txindex: 'recommended for arbitrary historical TXID lookup',
-        addressindex: 'recommended for address balances, txids, and UTXOs',
-        assetindex: 'recommended for address asset balances and holder-style queries'
+        addressindex: 'recommended for address balances, txids, and UTXOs'
       },
       prohibitedCapabilities: PROHIBITED_CAPABILITIES,
       future: {

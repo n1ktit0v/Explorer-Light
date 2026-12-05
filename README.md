@@ -30,7 +30,6 @@ For the full explorer/AI feature set:
 server=1
 txindex=1
 addressindex=1
-assetindex=1
 spentindex=1
 timestampindex=1
 rpcbind=127.0.0.1
@@ -41,7 +40,6 @@ These are **Yerbas Core indexes**, not Explorer Light databases.
 
 - \`txindex=1\` supports arbitrary historical transaction lookup.
 - \`addressindex=1\` supports address balance, transaction IDs, UTXOs, and deltas.
-- \`assetindex=1\` supports address asset balances and holder-style asset queries.
 
 Changing index settings on an existing node can require a Core reindex.
 
@@ -100,7 +98,7 @@ The default installation performs the **entire explorer-node bootstrap and host 
 - Creates the dedicated `yerbas` Core service user and `explorer-light` web service user.
 - Generates localhost-only Core RPC credentials.
 - Writes Core configuration to `/home/yerbas/.yerbascore/yerbas.conf`.
-- Enables `txindex=1`, `addressindex=1`, `assetindex=1`, `spentindex=1`, and `timestampindex=1`.
+- Enables `txindex=1`, `addressindex=1`, `spentindex=1`, and `timestampindex=1`.
 - Discovers the latest release from `The-Yerbas-Endeavor/YERB-Bootstrap`.
 - Downloads `bootstrap-index.zip` and `powcache.dat`.
 - Verifies both files against the SHA-256 digests published by GitHub Releases.
@@ -244,7 +242,6 @@ Current tools:
 - \`get_emission\`
 - \`get_smartnodes\`
 - \`get_smartnodes_by_collateral\`
-- \`get_asset\`
 - \`get_market_price\`
 
 The AI gateway contains no LLM dependency. An external AI or agent chooses among the published tools; Explorer Light executes only the fixed read-only allowlist.
@@ -314,7 +311,7 @@ Browser                        AI / agent / MCP adapter
                      |
            +---------+---------+
            |         |         |
-       blockchain txindex addressindex/assetindex
+       blockchain txindex addressindex
 \`\`\`
 
 Explorer Light database usage: **none**.
@@ -340,7 +337,6 @@ The included \`deploy/\` examples provide a local systemd service and nginx reve
 8. \`get_emission\` returns the Core block subsidy.
 9. \`get_smartnodes_by_collateral\` returns public Smartnode data without wallet metadata.
 10. With \`addressindex=1\`, \`get_address\` returns address history without an Explorer database.
-11. With \`assetindex=1\`, address asset balances become available.
 12. Unknown AI tool names such as \`sendrawtransaction\` are rejected.
 13. Stop \`yerbasd\` and confirm the explorer reports RPC unavailable without crashing.
 
@@ -400,14 +396,9 @@ web requests never scan chainstate. No explorer database or new Core index is
 required. See [docs/RICHLIST.md](docs/RICHLIST.md) for deployment and balance rules.
 
 
-### Address history and asset previews
+### Address history
 
 Address pages show 40 transactions and 30 unspent outputs per page, with separate page navigation. Transaction dates and confirmations come from Core block headers; amounts are the exact net native YERB change for the address (including change and fees), not the transaction's gross output value. If an index or header lookup fails, unavailable details are labelled rather than inferred. Page contents follow the live confirmed chain and can shift when new transactions arrive.
-
-Successful raster asset previews are cached in memory and persisted under `IPFS_IMAGE_CACHE_DIR` (default `/var/lib/yerbas-explorer-light/ipfs-images`). The disk cache is bounded to 512 MiB and evicts oldest stored files. Ensure that directory is writable by the service; `StateDirectory=yerbas-explorer-light` provides this under systemd. A disk-cache error does not prevent live previews.
-
-JSON metadata may reference an image through `image` or `image_url`. IPFS URLs, IPFS gateway URLs, and relative IPFS paths are resolved through the configured gateways; arbitrary external URLs are not fetched. Browser gateway links remain available when an embedded preview cannot load.
-
 
 ### Additional lightweight chain tools
 
@@ -416,6 +407,5 @@ JSON metadata may reference an image through `image` or `image_url`. IPFS URLs, 
 - `/rewards`: checks up to 2,000 recent blocks using Core's scheduled Smartnode winners and matching confirmed coinbase outputs. Totals cover only the displayed range, with at most 100 matching blocks. Another coinbase reward to the same address can be included; this is not a lifetime-earnings calculation.
 - Address QR codes are generated locally by the pinned `qrcode` package. Run `npm ci --omit=dev --ignore-scripts` after updating dependencies.
 - Transaction fees are calculated only when every previous output resolves and input value is at least output value. Coinbase and unavailable previous outputs are explicitly labelled. Resolution is capped at 200 inputs with a bounded previous-output cache.
-- Asset holders are paginated in Core's address order, 100 per page. This is not a balance ranking.
 
-New API routes mirror these pages: `/api/network-history?days=7`, `/api/peers`, `/api/movement?minimum=1000`, `/api/rewards/:address?blocks=1000`, `/api/qr/:address`, and `/api/asset/:name?page=2`.
+New API routes mirror these pages: `/api/network-history?days=7`, `/api/peers`, `/api/movement?minimum=1000`, `/api/rewards/:address?blocks=1000`, `/api/qr/:address`.

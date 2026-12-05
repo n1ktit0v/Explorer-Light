@@ -1375,7 +1375,7 @@ async function renderAddresses() {
       '<section class="address-lookup-panel">' +
         '<span class="address-lookup-eyebrow">42-COIN ADDRESS</span>' +
         '<h3>Open an address</h3>' +
-        '<p>Enter a 42-coin address to view balance, indexed transactions, UTXOs, and asset positions reported by Core.</p>' +
+        '<p>Enter a 42-coin address to view balance, indexed transactions, and UTXOs reported by Core.</p>' +
         '<form id="address-lookup-form" class="address-lookup-form">' +
           '<input id="address-lookup-input" autocomplete="off" spellcheck="false" placeholder="42-coin address" aria-label="42-coin address">' +
           '<button type="submit">OPEN ADDRESS ↗</button>' +
@@ -1467,21 +1467,6 @@ async function renderAddress(address) {
     ? addressPager(address, currentUtxoPage, utxoPages, 'utxo_page', currentPage, 'unspent') : '';
   const details = new Map((data.history?.transactions || []).map(row => [row.txid, row]));
   const utxos = Array.isArray(data.history?.utxos) ? data.history.utxos : [];
-  const assetBalances = data.assets?.available && data.assets?.balances && typeof data.assets.balances === 'object'
-    ? Object.entries(data.assets.balances)
-    : [];
-
-  const assetRows = assetBalances.length
-    ? assetBalances.map(([name, amount]) =>
-        '<a class="ledger-row asset-ledger-row" href="/asset/' + encodeURIComponent(name) + '">' +
-          '<span class="asset-inline-type">' + esc(assetType(name)) + '</span>' +
-          '<strong>' + esc(name) + '</strong>' +
-          '<span class="asset-inline-balance">' + esc(amount) + '</span>' +
-          '<span class="ledger-open">↗</span>' +
-        '</a>'
-      ).join('')
-    : '<div class="ledger-empty">' + (data.assets?.available ? 'No indexed asset balances.' : 'Asset balances unavailable.') + '</div>';
-
   const txRows = txids.length
     ? txids.map((txid, index) => {
       const detail = details.get(txid);
@@ -1527,14 +1512,9 @@ async function renderAddress(address) {
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 3) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : 'current' },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 3) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : 'indexed' },
-      { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' },
-      { label: 'ASSETS', value: data.assets?.available ? number(assetBalances.length) : 'Unavailable', note: 'positions' }
+      { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
     ]) + '</div>' +
     '<section class="split-ledger">' +
-      '<div class="ledger-pane">' +
-        railHeading('PORTFOLIO', 'Native assets', data.assets?.available ? number(assetBalances.length) + ' positions' : 'Unavailable') +
-        '<div class="ledger-list">' + assetRows + '</div>' +
-      '</div>' +
       '<div class="ledger-pane" id="unspent">' +
         railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
@@ -1551,308 +1531,6 @@ async function renderAddress(address) {
   if (['#activity', '#unspent'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
-
-function assetType(name) {
-  if (name.endsWith('!')) return 'Owner';
-  if (name.startsWith('$')) return 'Restricted';
-  if (name.startsWith('#')) return 'Qualifier';
-  if (name.includes('#')) return 'Unique';
-  if (name.includes('/')) return 'Sub-asset';
-  return 'Root';
-}
-function assetAmount(value, units = null) {
-  if (value === null || value === undefined || value === '') return '—';
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return String(value);
-
-  const digits = Number.isInteger(Number(units))
-    ? Math.min(8, Math.max(0, Number(units)))
-    : 8;
-
-  return parsed.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: digits
-  });
-}
-
-function assetMetadataLink(asset) {
-  const ref = asset?.metadataRef;
-  if (!ref?.value) return '<span class="muted">—</span>';
-
-  if (ref.type === 'ipfs') {
-    const href = 'https://ipfs.io/ipfs/' + encodeURIComponent(ref.value);
-    return '<a class="metadata-link" href="' + href + '" target="_blank" rel="noopener noreferrer">IPFS ↗</a>';
-  }
-
-  if (ref.type === 'txid' && /^[0-9a-fA-F]{64}$/.test(ref.value)) {
-    return '<a class="metadata-link" href="/tx/' + encodeURIComponent(ref.value) + '">TXID</a>';
-  }
-
-  return '<span class="mono">' + esc(ref.value) + '</span>';
-}
-
-function assetListHref(params, page) {
-  const next = new URLSearchParams();
-  const q = (params.get('q') || '').trim();
-  const type = params.get('type') || '';
-  const metadata = params.get('metadata') || '';
-  const reissuable = params.get('reissuable') || '';
-  const sort = params.get('sort') || 'name';
-
-  if (q) next.set('q', q);
-  if (type) next.set('type', type);
-  if (metadata) next.set('metadata', metadata);
-  if (reissuable) next.set('reissuable', reissuable);
-  if (sort && sort !== 'name') next.set('sort', sort);
-  if (page > 1) next.set('page', String(page));
-
-  const query = next.toString();
-  return '/assets' + (query ? '?' + query : '');
-}
-
-async function renderAssets() {
-  renderLoading('Reading 42-coin asset index');
-
-  const params = new URLSearchParams(location.search);
-  const query = (params.get('q') || '').trim();
-  const type = params.get('type') || '';
-  const metadata = params.get('metadata') || '';
-  const reissuable = params.get('reissuable') || '';
-  const sort = params.get('sort') || 'name';
-  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
-
-  const request = new URLSearchParams({
-    q: query,
-    type,
-    metadata,
-    reissuable,
-    sort,
-    page: String(page),
-    count: '25'
-  });
-
-  const data = await api('/api/assets?' + request.toString());
-  setRpcState('online', 'Core online');
-  document.title = 'Assets · 42-coin Explorer';
-
-  const rows = data.items.length
-    ? data.items.map((asset) =>
-        '<a class="asset-matrix-row" href="/asset/' + encodeURIComponent(asset.name) + '">' +
-          '<span class="asset-inline-type">' + esc(asset.type || assetType(asset.name)) + '</span>' +
-          '<strong>' + esc(asset.name) + '</strong>' +
-          '<span><small>SUPPLY</small>' + assetAmount(asset.amount, asset.units) + '</span>' +
-          '<span><small>HOLDERS</small>' + (asset.holders === null ? '—' : number(asset.holders)) + '</span>' +
-          '<span><small>UNITS</small>' + number(asset.units) + '</span>' +
-          '<span class="asset-state">' + (asset.metadataRef?.value ? 'META' : '—') + ' / ' + (Number(asset.reissuable) ? 'REISSUE' : 'FIXED') + '</span>' +
-          '<span class="ledger-open">↗</span>' +
-        '</a>'
-      ).join('')
-    : '<div class="ledger-empty">No assets matched these filters.</div>';
-
-  const pagination =
-    '<div class="rail-pagination">' +
-      (data.page > 1 ? '<a href="' + assetListHref(params, data.page - 1) + '">← PREV</a>' : '<span></span>') +
-      '<span>PAGE ' + number(data.page) + ' / ' + number(data.totalPages) + '</span>' +
-      (data.page < data.totalPages ? '<a href="' + assetListHref(params, data.page + 1) + '">NEXT →</a>' : '<span></span>') +
-    '</div>';
-
-  app.innerHTML =
-    ledgerHeader('ASSET INDEX', '42-coin assets', number(data.total) + ' matching assets', '<a href="/">LIVE CHAIN</a>') +
-    '<section id="asset-summary">' +
-      telemetryRail([
-        { label: 'INDEX', value: 'LIVE', note: 'assetindex' },
-        { label: 'ASSETS', value: number(data.total), note: 'current view' },
-        { label: 'HOLDERS', value: '…', note: 'aggregate' },
-        { label: 'SOURCE', value: 'CORE', note: 'direct RPC' }
-      ]) +
-    '</section>' +
-    '<form class="rail-filter" action="/assets" method="get" role="search">' +
-      '<input name="q" value="' + esc(query) + '" placeholder="Search asset names">' +
-      '<select name="type"><option value="">ALL TYPES</option>' +
-        ['Root','Sub-asset','Unique','Qualifier','Restricted','Owner'].map((value) =>
-          '<option value="' + value + '"' + (type === value ? ' selected' : '') + '>' + value.toUpperCase() + '</option>').join('') +
-      '</select>' +
-      '<select name="metadata"><option value="">ANY META</option><option value="yes"' + (metadata === 'yes' ? ' selected' : '') + '>HAS META</option><option value="no"' + (metadata === 'no' ? ' selected' : '') + '>NO META</option></select>' +
-      '<select name="reissuable"><option value="">ANY SUPPLY</option><option value="yes"' + (reissuable === 'yes' ? ' selected' : '') + '>REISSUABLE</option><option value="no"' + (reissuable === 'no' ? ' selected' : '') + '>FIXED</option></select>' +
-      '<select name="sort"><option value="name"' + (sort === 'name' ? ' selected' : '') + '>NAME</option><option value="supply-desc"' + (sort === 'supply-desc' ? ' selected' : '') + '>SUPPLY ↓</option><option value="supply-asc"' + (sort === 'supply-asc' ? ' selected' : '') + '>SUPPLY ↑</option></select>' +
-      '<button type="submit">FILTER</button>' +
-    '</form>' +
-    '<section class="ledger-section">' +
-      railHeading('ASSET MATRIX', 'On-chain catalog', number(data.items.length) + ' shown') +
-      '<div class="asset-matrix">' + rows + '</div>' +
-      pagination +
-    '</section>';
-
-  api('/api/assets/stats').then((stats) => {
-    const summary = document.querySelector('#asset-summary');
-    if (!summary) return;
-    summary.innerHTML = telemetryRail([
-      { label: 'INDEX', value: stats.ready ? 'LIVE' : 'CHECK', note: 'assetindex' },
-      { label: 'ASSETS', value: number(stats.indexedAssets), note: 'whole directory' },
-      { label: 'HOLDERS', value: number(stats.indexedHolders), note: 'relationships' },
-      { label: 'SOURCE', value: 'CORE', note: 'direct RPC' }
-    ]);
-  }).catch(() => {});
-}
-
-
-function browserIpfsUrl(cid) {
-  let canonical = String(cid || '');
-  if (/^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(canonical)) {
-    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-    let value = 0n;
-    for (const char of canonical) value = value * 58n + BigInt(alphabet.indexOf(char));
-    const hex = value.toString(16).padStart(68, '0');
-    const bytes = [1, 112, ...hex.match(/../g).map(byte => parseInt(byte, 16))];
-    const base32 = 'abcdefghijklmnopqrstuvwxyz234567';
-    let bits = 0, accumulator = 0, encoded = '';
-    for (const byte of bytes) {
-      accumulator = (accumulator << 8) | byte;
-      bits += 8;
-      while (bits >= 5) {
-        bits -= 5;
-        encoded += base32[(accumulator >>> bits) & 31];
-      }
-    }
-    if (bits) encoded += base32[(accumulator << (5 - bits)) & 31];
-    canonical = 'b' + encoded;
-  }
-  // Subdomain labels cannot exceed 63 characters.
-  if (/^b[a-z2-7]{10,62}$/.test(canonical)) {
-    return 'https://' + canonical + '.ipfs.inbrowser.link/';
-  }
-  return 'https://ipfs.io/ipfs/' + encodeURIComponent(canonical);
-}
-
-function initializeAssetPreview(url) {
-  const image = app.querySelector('.ipfs-image');
-  const status = app.querySelector('.ipfs-preview-status');
-  const retry = app.querySelector('.ipfs-preview-retry');
-  if (!image || !status || !retry) return;
-  const load = () => {
-    image.hidden = true;
-    status.hidden = false;
-    status.textContent = 'Loading image from IPFS… Large animations may take longer.';
-    retry.hidden = true;
-    image.src = url;
-  };
-  image.addEventListener('load', () => {
-    image.hidden = false;
-    status.hidden = true;
-    retry.hidden = true;
-  });
-  image.addEventListener('error', () => {
-    image.hidden = true;
-    status.hidden = false;
-    status.textContent = 'Preview unavailable. The gateways could not return a supported image. Try again or open the content in the browser gateway.';
-    retry.hidden = false;
-  });
-  retry.addEventListener('click', load);
-  load();
-}
-
-async function renderAsset(name) {
-  renderLoading('Reading asset data from 42-coin Core');
-
-  const holderPage = Math.max(1, Math.min(1000000, Number(new URLSearchParams(location.search).get('page')) || 1));
-  const data = await api('/api/asset/' + encodeURIComponent(name) + '?page=' + holderPage);
-  setRpcState('online', 'Core online');
-  document.title = data.name + ' · Asset · 42-coin Explorer';
-
-  const metadata = data.metadata || {};
-  const holders = data.holders?.items || [];
-  const supply = Number(metadata.amount || 0);
-  const maxBalance = Math.max(0.00000001, ...holders.map((holder) => Number(holder.balance || 0)));
-
-  const holderRows = holders.length
-    ? holders.map((holder, index) => {
-        const balance = Number(holder.balance || 0);
-        const ownership = supply > 0 ? (balance / supply) * 100 : 0;
-        const level = scaleLevel(balance, maxBalance);
-        return '<a class="holder-rail-row" href="/address/' + encodeURIComponent(holder.address) + '">' +
-          '<span class="ledger-index">' + String(((data.holders.page || 1) - 1) * 100 + index + 1).padStart(2, '0') + '</span>' +
-          '<code>' + esc(holder.address) + '</code>' +
-          '<strong>' + assetAmount(holder.balance, metadata.units) + '</strong>' +
-          '<span>' + ownership.toFixed(2) + '%</span>' +
-          '<i class="holder-microbar level-' + level + '"></i>' +
-        '</a>';
-      }).join('')
-    : '<div class="ledger-empty">' + esc(data.holders?.unavailableReason || 'No holder balances returned.') + '</div>';
-
-  const ipfsHash = metadata.ipfs_hash || null;
-  const txidHash = metadata.txid_hash || metadata.txid || null;
-  const metadataValue = ipfsHash || txidHash || null;
-  const metadataType = ipfsHash ? 'IPFS' : (txidHash ? 'TXID' : 'NONE');
-  const ipfsUrl = ipfsHash ? browserIpfsUrl(ipfsHash) : null;
-  const ipfsPreviewUrl = ipfsHash ? '/api/ipfs-preview/' + encodeURIComponent(ipfsHash) : null;
-  const metadataRefHtml = ipfsUrl
-    ? '<a class="asset-ipfs-ref" href="' + ipfsUrl + '" target="_blank" rel="noopener noreferrer">' +
-        '<code>' + esc(ipfsHash) + '</code><span>OPEN IPFS ↗</span>' +
-      '</a>'
-    : (txidHash && /^[0-9a-fA-F]{64}$/.test(txidHash)
-      ? '<a class="asset-ipfs-ref" href="/tx/' + encodeURIComponent(txidHash) + '">' +
-          '<code>' + esc(txidHash) + '</code><span>OPEN TX ↗</span>' +
-        '</a>'
-      : '<code>' + esc(metadataValue || '—') + '</code>');
-
-  const ipfsPreview = ipfsUrl
-    ? '<section class="ipfs-display">' +
-        '<div class="ipfs-display-head">' +
-          '<div><span>IPFS CONTENT</span><strong>Asset metadata preview</strong></div>' +
-          '<a href="' + ipfsUrl + '" target="_blank" rel="noopener noreferrer">OPEN IN BROWSER GATEWAY ↗</a>' +
-        '</div>' +
-        '<div class="ipfs-frame-shell ipfs-image-shell">' +
-          '<p class="ipfs-preview-status" role="status" aria-live="polite">Loading image from IPFS…</p>' +
-          '<img class="ipfs-image" hidden alt="' + esc(data.name) + ' IPFS asset content" decoding="async">' +
-          '<button class="ipfs-preview-retry" type="button" hidden>Try again</button>' +
-        '</div>' +
-        '<div class="ipfs-display-foot"><code>' + esc(ipfsHash) + '</code><span>IMAGE PREVIEW · IPFS CONTENT</span></div>' +
-      '</section>'
-    : '';
-
-  app.innerHTML =
-    ledgerHeader('ASSET', data.name, assetType(data.name), '<a href="/assets">ASSET INDEX</a><a href="/">LIVE CHAIN</a>') +
-    telemetryRail([
-      { label: 'SUPPLY', value: assetAmount(metadata.amount, metadata.units), note: 'issued' },
-      { label: 'UNITS', value: number(metadata.units), note: 'precision' },
-      { label: 'HOLDERS', value: data.holders?.total === null ? '—' : number(data.holders?.total), note: 'indexed' },
-      { label: 'REISSUABLE', value: Number(metadata.reissuable) ? 'YES' : 'NO', note: assetType(data.name) },
-      { label: 'METADATA', value: metadataType, note: metadataValue ? compactHash(metadataValue) : 'none' }
-    ]) +
-    '<section class="asset-facts-rail">' +
-      '<div><span>ISSUANCE BLOCK</span><strong>' + (data.issuance?.blockHeight !== null && data.issuance?.blockHeight !== undefined ? number(data.issuance.blockHeight) : '—') + '</strong></div>' +
-      '<div><span>VERIFIER</span><code>' + esc(metadata.verifier_string || '—') + '</code></div>' +
-      '<div><span>METADATA REF</span>' + metadataRefHtml + (metadataValue ? copyButton(metadataValue, 'metadata reference') : '') + '</div>' +
-    '</section>' +
-    ipfsPreview +
-    '<section class="ledger-section">' +
-      railHeading('OWNERSHIP RAIL', 'Asset holders', data.holders?.total === null ? 'availability unknown' : number(data.holders?.total) + ' total') +
-      '<p>Core address order · up to 100 holders per page.</p>' +
-      '<div class="holder-rail">' + holderRows + '</div>' +
-      '<nav class="rail-pagination" aria-label="Asset holder pages">' +
-      ((data.holders.page || 1) > 1 ? '<a href="/asset/' + encodeURIComponent(name) + '?page=' + (data.holders.page - 1) + '">← Prev</a>' : '<span></span>') +
-      '<span>Page ' + number(data.holders.page || 1) + ' / ' + number(data.holders.totalPages || 1) + '</span>' +
-      ((data.holders.page || 1) < data.holders.totalPages ? '<a href="/asset/' + encodeURIComponent(name) + '?page=' + (data.holders.page + 1) + '">Next →</a>' : '<span></span>') + '</nav>' +
-    '</section>';
-  if (ipfsPreviewUrl) initializeAssetPreview(ipfsPreviewUrl);
-}
-
-
-function shortService(value) {
-  return value || '—';
-}
-
-function compactMiddle(value, lead = 9, tail = 7) {
-  const text = String(value || '');
-  if (text.length <= lead + tail + 1) return text;
-  return text.slice(0, lead) + '…' + text.slice(-tail);
-}
-
-function smartnodeStatusClass(status) {
-  if (status === 'ENABLED') return 'status-enabled';
-  if (status === 'POSE_BANNED') return 'status-banned';
-  return 'status-unknown';
-}
 
 function smartnodeListHref(params, page) {
   const next = new URLSearchParams();
@@ -2619,13 +2297,11 @@ async function renderTransaction(txid) {
     const cards = rows.slice(start, start + pageSize).map((row, index) => {
       if (row.coinbase) return '<article class="tx-flow-card"><strong>Newly created coins</strong><p>Block reward and transaction fees</p></article>';
       const incoming = side === 'inputs';
-      const asset = row.scriptPubKey?.asset;
       const addresses = incoming ? (row.addresses || []) : (row.scriptPubKey?.addresses || (row.scriptPubKey?.address ? [row.scriptPubKey.address] : []));
       const amount = incoming ? (row.available ? number(row.amountYerb, 8) + ' 42' : 'Amount unavailable') : number(row.value, 8) + ' 42';
       const link = incoming ? '<a href="/tx/' + encodeURIComponent(row.txid) + '#output-' + row.vout + '">← Source · output ' + esc(row.vout) + '</a>' :
         (row.spentTxId ? '<a href="/tx/' + encodeURIComponent(row.spentTxId) + '#input-' + row.spentIndex + '">Follow spend →</a>' : '<span>Spend status unavailable</span>');
       return '<article class="tx-flow-card" id="' + (incoming ? 'input-' + (start + index) : 'output-' + row.n) + '" tabindex="-1"><strong>' + esc(amount) + '</strong><small>' + (incoming ? 'INPUT ' + (start + index) : 'OUTPUT ' + row.n) + '</small>' +
-        (asset ? '<p><a href="/asset/' + encodeURIComponent(asset.name) + '">' + esc(asset.name) + '</a> · ' + number(asset.amount, 8) + '</p>' : '') +
         '<div class="tx-flow-address">' + (addresses.length ? addresses.map(address => '<a href="/address/' + encodeURIComponent(address) + '">' + esc(address) + '</a>').join('<br>') : '<span>Script / address unavailable</span>') + '</div><div class="tx-follow">' + link + '</div></article>';
     }).join('');
     return (cards || '<p>No ' + side + ' in this transaction.</p>') + (rows.length > pageSize ? '<nav class="rail-pagination" aria-label="' + side + ' pages"><button data-flow="' + side + '" data-step="-1" ' + (!pages[side] ? 'disabled' : '') + '>Previous</button><span>' + (start + 1) + '–' + Math.min(start + pageSize, rows.length) + ' of ' + rows.length + '</span><button data-flow="' + side + '" data-step="1" ' + (start + pageSize >= rows.length ? 'disabled' : '') + '>Next</button></nav>' : '');
@@ -2742,7 +2418,7 @@ async function renderRewards() {
 async function route(background = false) {
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
-  const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses', asset: 'assets', rewards: 'smartnodes' })[section] || section;
+  const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses', rewards: 'smartnodes' })[section] || section;
   document.querySelectorAll('.header-link').forEach(link => {
     const target = new URL(link.href).pathname.split('/')[1];
     if (target === activeSection) link.setAttribute('aria-current', 'page');
@@ -2782,14 +2458,6 @@ async function route(background = false) {
       return await renderAddress(decodeURIComponent(parts.slice(1).join('/')));
     }
 
-    if (parts[0] === 'assets') {
-      return await renderAssets();
-    }
-
-    if (parts[0] === 'asset' && parts[1]) {
-      return await renderAsset(decodeURIComponent(parts.slice(1).join('/')));
-    }
-
     if (parts[0] === 'smartnodes' || parts[0] === 'masternodes') {
       return await renderSmartnodes();
     }
@@ -2826,7 +2494,7 @@ searchForm.addEventListener('submit', async (event) => {
 
   const query = searchInput.value.trim();
   if (!query) {
-    showNotice('Enter a block height, block hash, transaction ID, 42-coin address, or asset name.', 'error');
+    showNotice('Enter a block height, block hash, transaction ID, or 42-coin address.', 'error');
     return;
   }
 
@@ -2839,8 +2507,6 @@ searchForm.addEventListener('submit', async (event) => {
       location.href = '/tx/' + encodeURIComponent(result.target);
     } else if (result.type === 'address') {
       location.href = '/address/' + encodeURIComponent(result.target);
-    } else if (result.type === 'asset') {
-      location.href = '/asset/' + encodeURIComponent(result.target);
     }
   } catch (error) {
     showNotice(error.message, 'error');

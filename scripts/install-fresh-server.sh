@@ -600,7 +600,6 @@ disablewallet=1
 # These match the official bootstrap-index.zip snapshot.
 txindex=1
 addressindex=1
-assetindex=1
 spentindex=1
 timestampindex=1
 

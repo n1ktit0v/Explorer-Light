@@ -103,26 +103,6 @@ test('market values remain explicitly external to Yerbas consensus', async () =>
 });
 
 
-test('asset pages proxy IPFS image previews through the Explorer origin', async () => {
-  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-
-  assert.ok(app.includes("browserIpfsUrl(ipfsHash)"));
-  assert.ok(app.includes("'/api/ipfs-preview/' + encodeURIComponent(ipfsHash)"));
-  assert.ok(app.includes('OPEN IPFS ↗'));
-  assert.ok(app.includes('OPEN IN BROWSER GATEWAY ↗'));
-  assert.ok(app.includes('class="ipfs-image"'));
-  assert.ok(app.includes('IMAGE PREVIEW · IPFS CONTENT'));
-  assert.ok(!app.includes('class="ipfs-frame"'));
-  assert.ok(css.includes('.ipfs-image'));
-  assert.ok(css.includes('object-fit: contain'));
-  assert.ok(server.includes("path.startsWith('/api/ipfs-preview/')"));
-  assert.ok(server.includes('sendIpfsImagePreview'));
-  assert.ok(server.includes('IPFS_PREVIEW_MAX_BYTES'));
-  assert.ok(server.includes("'cross-origin-resource-policy': 'same-origin'"));
-  assert.ok(server.includes('safeImageContentType'));
-});
 
 
 test('NoFinex detail route serves order book and trades for both 42 pairs', async () => {
