@@ -342,3 +342,18 @@ test('New transaction index uses larger readable typography', async () => {
   assert.ok(css.includes('font-size: 10px'));
   assert.ok(css.includes('min-height: 58px'));
 });
+
+test('FinexBox market feed is server-side, cached, and normalized like the other exchanges', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("finexboxApiBase: process.env.FINEBOX_API_BASE || 'https://xapi.finexbox.com/v1'"));
+  assert.ok(server.includes("exchange: 'finexbox'"));
+  assert.ok(server.includes("'ticker?market=yerb_usdt'"));
+  assert.ok(server.includes("'orders?market=yerb_usdt&count=100'"));
+  assert.ok(server.includes("'history?market=yerb_usdt&count=100'"));
+  assert.ok(server.includes("'market/yerb_usdt/k-line?time_from='"));
+  assert.ok(server.includes("cached('market:finexbox:YERB_USDT'"));
+  assert.ok(server.includes("'/api/market/finexbox/YERB/USDT'"));
+  assert.ok(server.includes('finexboxMarketSummary()'));
+  assert.ok(server.includes('finexboxMarketDetail()'));
+});
