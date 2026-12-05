@@ -1501,7 +1501,11 @@ async function nofinexFetch(route) {
     headers: { accept: 'application/json' },
     signal: AbortSignal.timeout(config.markets.timeoutMs)
   });
-  return response.ok ? response.json() : null;
+  if (!response.ok) {
+    console.warn('NoFinex API returned HTTP ' + response.status + ' for ' + route);
+    return null;
+  }
+  return response.json();
 }
 
 async function nofinexMarketSummary(pair) {
@@ -1532,7 +1536,10 @@ async function nofinexMarketSummary(pair) {
           baseVolume: volume(result.volume)
         }
       };
-    } catch { return listing; }
+    } catch (error) {
+      console.warn('NoFinex ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      return listing;
+    }
   });
 }
 
