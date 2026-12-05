@@ -2144,7 +2144,7 @@ async function renderNetworkMap() {
   renderLoading('Locating 42-coin network nodes');
 
   const params = new URLSearchParams(location.search);
-  const view = params.get('view') === 'peers' ? 'peers' : 'smartnodes';
+  const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';
   const allowedFilters = new Set(['all', 'countries', 'reachable', 'offline', 'pose-banned', 'plotted', 'unlocated', 'online', 'slow', 'penalized']);
   let activeFilter = allowedFilters.has(params.get('filter')) ? params.get('filter') : 'all';
 

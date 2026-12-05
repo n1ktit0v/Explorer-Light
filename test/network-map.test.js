@@ -8,6 +8,11 @@ test('network map tolerates 42d builds without smartnodelist/protx RPC methods',
   assert.ok(server.includes("rpc.call('protx', ['list', 'registered', true]).catch(() => null)"));
 });
 
+test('network map defaults to the peers view when no view param is present', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';"));
+});
+
 test('network map pins counter-scale against map zoom', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
