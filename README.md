@@ -286,6 +286,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`ALTQUICK_API_BASE\` | \`https://altquick.com\` | AltQuick public API base (42/BTC) |
 | \`DEXSCREENER_API_BASE\` | \`https://api.dexscreener.com\` | DexScreener public API base (PancakeSwap BSC 42/WBNB, 42/BTCB) |
 | \`RAYDIUM_API_BASE\` | \`https://api-v3.raydium.io\` | Raydium public API v3 base (Solana 42/WSOL pool) |
+| \`XBTS_API_BASE\` | \`https://api.xbts.io\` | XBTS DEX public API base (XBTSX.42/XBTSX.BTC) |
 | \`MARKETS_CACHE_MS\` | \`30000\` | External market response cache |
 | \`MARKETS_TIMEOUT_MS\` | \`10000\` | External market request timeout |
 | \`MARKETS_HISTORY_FILE\` | \`/var/lib/yerbas-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |

@@ -59,6 +59,18 @@ test('Raydium Solana feed (42/WSOL pool) is server-side, cached, and normalized'
   assert.ok(server.includes('raydiumMarketSummary(feed.pair)'));
 });
 
+test('XBTS DEX feed (42_BTC pair) is server-side, cached, and normalized', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("xbtsApiBase: process.env.XBTS_API_BASE || 'https://api.xbts.io'"));
+  assert.ok(server.includes("exchange: 'xbts'"));
+  assert.ok(server.includes("exchangeName: 'XBTS DEX'"));
+  assert.ok(server.includes("apiPair: '42_btc', tradeUrl: 'https://ex.xbts.io/market/XBTSX.42_XBTSX.BTC'"));
+  assert.ok(server.includes("xbtsGet('/ticker/' + pair.apiPair)"));
+  assert.ok(server.includes("cached('market:xbts:' + pair.tickerId"));
+  assert.ok(server.includes('xbtsMarketSummary(feed.pair)'));
+});
+
 test('market browser and API routes are exposed', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
@@ -109,7 +121,7 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
-  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium'"));
+  assert.ok(server.includes("exchangeId !== 'raydium' && exchangeId !== 'xbts'"));
   assert.ok(server.includes("return sendJson(res, 404, { error: 'Unknown market exchange.' });"));
   assert.ok(server.includes('marketDetailFor(exchangeId, parts[1], parts[2])'));
   assert.ok(server.includes('nofinexMarketDetail(pair)'));
@@ -118,6 +130,7 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   assert.ok(app.includes("exchangeId !== 'raydium'"));
   assert.ok(app.includes("exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)'"));
   assert.ok(app.includes("exchangeId === 'raydium' ? 'Raydium (Solana)'"));
+  assert.ok(app.includes("exchangeId === 'xbts' ? 'XBTS DEX'"));
   assert.ok(app.includes("api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol)"));
   assert.ok(app.includes("renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT')"));
   assert.ok(app.includes("'API OFFLINE'"));

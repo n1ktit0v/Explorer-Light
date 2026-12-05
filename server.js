@@ -2002,17 +2002,135 @@ async function raydiumMarketDetail(pair) {
   return { ...summary, orderbook: null, trades: null };
 }
 
+const XBTS_PAIRS = [
+  { base: '42', quote: 'BTC', tickerId: '42_BTC', apiPair: '42_btc', tradeUrl: 'https://ex.xbts.io/market/XBTSX.42_XBTSX.BTC' }
+];
+
+function xbtsPairFor(tickerId) {
+  return XBTS_PAIRS.find(pair => pair.tickerId === tickerId) || XBTS_PAIRS[0];
+}
+
+function xbtsMarketListing(pair) {
+  return {
+    exchange: 'xbts',
+    exchangeName: 'XBTS DEX',
+    pair: pair.base + '/' + pair.quote,
+    tickerId: pair.tickerId,
+    base: pair.base,
+    quote: pair.quote,
+    tradeUrl: pair.tradeUrl,
+    source: config.markets.xbtsApiBase,
+    available: false,
+    status: 'external-live-market',
+    asOf: Date.now(),
+    ticker: {
+      last: null,
+      old24h: null,
+      change24hPct: null,
+      bid: null,
+      ask: null,
+      spread: null,
+      spreadPct: null,
+      high: null,
+      low: null,
+      baseVolume: null,
+      quoteVolume: null,
+      decimals: null,
+      liquidityUsdt: null
+    },
+    valuation: {
+      supplyYerb: null,
+      marketCapUsdt: null,
+      basis: null
+    },
+    history7d: null,
+    liquidity: null,
+    apiDocsUrl: 'https://market-api-v1.xbts.io/'
+  };
+}
+
+async function xbtsGet(path) {
+  const base = config.markets.xbtsApiBase.endsWith('/')
+    ? config.markets.xbtsApiBase.slice(0, -1)
+    : config.markets.xbtsApiBase;
+  const response = await fetch(base + path, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(config.markets.timeoutMs)
+  });
+  if (!response.ok) {
+    console.warn('XBTS API returned HTTP ' + response.status + ' for ' + path);
+    return null;
+  }
+  return response.json();
+}
+
+async function xbtsMarketSummary(pair) {
+  const listing = xbtsMarketListing(pair);
+  if (!config.markets.enabled) return listing;
+  return cached('market:xbts:' + pair.tickerId, config.markets.cacheMs, async () => {
+    try {
+      const body = await xbtsGet('/ticker/' + pair.apiPair).catch(() => null);
+      const ticker = body?.[pair.base + '_' + pair.quote] || body?.[pair.apiPair.toUpperCase()] || null;
+      const last = marketNumber(ticker?.last);
+      if (!(last > 0)) return listing;
+      const change24hPct = marketNumber(ticker?.percent_change);
+      const bid = marketNumber(ticker?.buy);
+      const ask = marketNumber(ticker?.sell);
+      const spread = bid > 0 && ask > 0 ? ask - bid : null;
+      const volume = marketNumber(ticker?.vol);
+      const volumeCur = marketNumber(ticker?.vol_cur);
+      return {
+        ...listing,
+        available: true,
+        status: 'live-api',
+        asOf: Date.now(),
+        ticker: {
+          ...listing.ticker,
+          last,
+          old24h: change24hPct !== null && change24hPct > -100 ? last / (1 + change24hPct / 100) : null,
+          change24hPct,
+          bid: bid > 0 ? bid : null,
+          ask: ask > 0 ? ask : null,
+          spread,
+          spreadPct: spread !== null && bid > 0 ? (spread / bid) * 100 : null,
+          high: marketNumber(ticker?.high) > 0 ? marketNumber(ticker?.high) : null,
+          low: marketNumber(ticker?.low) > 0 ? marketNumber(ticker?.low) : null,
+          baseVolume: volume > 0 ? volume : null,
+          quoteVolume: volumeCur > 0 ? volumeCur : null
+        }
+      };
+    } catch (error) {
+      console.warn('XBTS ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      return listing;
+    }
+  });
+}
+
+async function xbtsMarketHistory(pair, last) {
+  if (!config.markets.enabled) return null;
+  let saved = [];
+  try { saved = await persistedMarketHistoryEntries('xbts-' + pair.tickerId); } catch { /* Snapshots only. */ }
+  return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
+}
+
+async function xbtsMarketDetail(pair) {
+  const summary = await xbtsMarketSummary(pair);
+  return { ...summary, orderbook: null, trades: null };
+}
+
 const MARKET_FEEDS = [
   ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
   ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
   ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair })),
-  ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))
+  ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair })),
+  ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair }))
 ];
 
 function marketSummaryFor(feed) {
   if (feed.exchange === 'altquick') return altquickMarketSummary(feed.pair);
   if (feed.exchange === 'pancakeswap') return pancakeswapMarketSummary(feed.pair);
   if (feed.exchange === 'raydium') return raydiumMarketSummary(feed.pair);
+  if (feed.exchange === 'xbts') return xbtsMarketSummary(feed.pair);
   return nofinexMarketSummary(feed.pair);
 }
 
@@ -2020,6 +2138,7 @@ function marketListingFor(feed) {
   if (feed.exchange === 'altquick') return altquickMarketListing(feed.pair);
   if (feed.exchange === 'pancakeswap') return pancakeswapMarketListing(feed.pair);
   if (feed.exchange === 'raydium') return raydiumMarketListing(feed.pair);
+  if (feed.exchange === 'xbts') return xbtsMarketListing(feed.pair);
   return nofinexMarketListing(feed.pair);
 }
 
@@ -2027,6 +2146,7 @@ function marketHistoryFor(market, last) {
   if (market?.exchange === 'altquick') return altquickMarketHistory(altquickPairFor(market.tickerId), last);
   if (market?.exchange === 'pancakeswap') return pancakeswapMarketHistory(pancakeswapPairFor(market.tickerId), last);
   if (market?.exchange === 'raydium') return raydiumMarketHistory(raydiumPairFor(market.tickerId), last);
+  if (market?.exchange === 'xbts') return xbtsMarketHistory(xbtsPairFor(market.tickerId), last);
   return nofinexMarketHistory(nofinexPairFor(market.tickerId), last);
 }
 
@@ -2049,6 +2169,11 @@ function marketDetailFor(exchangeId, base, quote) {
     const pair = RAYDIUM_PAIRS.find(candidate =>
       candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
     return pair ? raydiumMarketDetail(pair) : null;
+  }
+  if (exchangeId === 'xbts') {
+    const pair = XBTS_PAIRS.find(candidate =>
+      candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
+    return pair ? xbtsMarketDetail(pair) : null;
   }
   const pair = NOFINEX_PAIRS.find(candidate =>
     candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
@@ -2716,7 +2841,7 @@ async function handleApi(req, res, url) {
   if (url.pathname.startsWith('/api/market/')) {
     const parts = decodeURIComponent(url.pathname.slice('/api/market/'.length)).split('/');
     const exchangeId = String(parts[0] || '').toLowerCase();
-    if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium') {
+    if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium' && exchangeId !== 'xbts') {
       return sendJson(res, 404, { error: 'Unknown market exchange.' });
     }
     const detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
