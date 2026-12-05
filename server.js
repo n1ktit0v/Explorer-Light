@@ -1446,8 +1446,8 @@ function marketHistory7d(entries, currentPrice, quote, source) {
 }
 
 const NOFINEX_PAIRS = [
-  { base: '42', quote: 'USDT', tickerId: '42_USDT', marketParam: '42_usdt', tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html' },
-  { base: '42', quote: 'BTC', tickerId: '42_BTC', marketParam: '42_btc', tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html' }
+  { base: '42', quote: 'USDT', tickerId: '42_USDT', currencyId: 710, currencyTradeId: 166, tradeUrl: 'https://www.nofinex.com/market/pair/42-USDT.html' },
+  { base: '42', quote: 'BTC', tickerId: '42_BTC', currencyId: 710, currencyTradeId: null, tradeUrl: 'https://www.nofinex.com/market/pair/42-BTC.html' }
 ];
 
 function nofinexPairFor(tickerId) {
@@ -1493,34 +1493,77 @@ function nofinexMarketListing(pair) {
   };
 }
 
-async function nofinexFetch(route) {
+async function nofinexPost(path, params) {
   const base = config.markets.nofinexApiBase.endsWith('/')
     ? config.markets.nofinexApiBase.slice(0, -1)
     : config.markets.nofinexApiBase;
-  const response = await fetch(base + '/' + route, {
-    headers: { accept: 'application/json' },
+  const response = await fetch(base + path, {
+    method: 'POST',
+    headers: {
+      accept: '*/*',
+      'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      'x-requested-with': 'XMLHttpRequest'
+    },
+    body: new URLSearchParams(params).toString(),
     signal: AbortSignal.timeout(config.markets.timeoutMs)
   });
   if (!response.ok) {
-    console.warn('NoFinex API returned HTTP ' + response.status + ' for ' + route);
+    console.warn('NoFinex API returned HTTP ' + response.status + ' for ' + path);
     return null;
   }
   return response.json();
 }
 
+function nofinexHistoryBody(pair) {
+  return {
+    currency_id: String(pair.currencyId),
+    currency_trade_id: String(pair.currencyTradeId),
+    trade_add_time: String(Math.floor(Date.now() / 1000)),
+    currency_digit_num: '8'
+  };
+}
+
+function nofinexOrdersBody(pair, type) {
+  return {
+    currency_id: String(pair.currencyId),
+    currency_trade_id: String(pair.currencyTradeId),
+    type,
+    order_id: '',
+    currency_digit_num: '8',
+    scan_one: ''
+  };
+}
+
+function nofinexRows(body) {
+  if (Array.isArray(body)) return body;
+  if (Array.isArray(body?.data)) return body.data;
+  if (Array.isArray(body?.result)) return body.result;
+  if (Array.isArray(body?.info)) return body.info;
+  return [];
+}
+
 async function nofinexMarketSummary(pair) {
   const listing = nofinexMarketListing(pair);
   if (!config.markets.enabled) return listing;
+  if (pair.currencyTradeId === null) return { ...listing, status: 'missing-currency-id' };
   return cached('market:nofinex:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
-      const body = await nofinexFetch('ticker?market=' + pair.marketParam);
-      const result = body?.result;
+      const body = await nofinexPost('/Orders/history.html', nofinexHistoryBody(pair));
+      const rows = nofinexRows(body);
       const numeric = value => (typeof value === 'number' || (typeof value === 'string' && value.trim()))
         ? marketNumber(value) : null;
       const positive = value => numeric(value) > 0 ? numeric(value) : null;
-      const volume = value => numeric(value) >= 0 ? numeric(value) : null;
-      const last = positive(result?.price ?? result?.last);
-      if (result == null || last === null) return listing;
+      const trades = rows
+        .map(row => ({ price: positive(row?.price ?? row?.deal_price ?? row?.trade_price), amount: numeric(row?.amount ?? row?.num ?? row?.volume), timestamp: marketEpochSeconds(row?.add_time ?? row?.timestamp ?? row?.time) }))
+        .filter(row => row.price !== null && row.price > 0);
+      if (!trades.length) return listing;
+      const last = trades[0].price;
+      const prices = trades.map(row => row.price);
+      const high = Math.max(...prices);
+      const low = Math.min(...prices);
+      const volume = trades.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+      const oldest = trades[trades.length - 1];
+      const change24hPct = oldest && oldest.price > 0 ? ((last - oldest.price) / oldest.price) * 100 : null;
       return {
         ...listing,
         available: true,
@@ -1529,11 +1572,11 @@ async function nofinexMarketSummary(pair) {
         ticker: {
           ...listing.ticker,
           last,
-          old24h: positive(result.open),
-          change24hPct: marketPercentNumber(result.percent),
-          high: positive(result.high),
-          low: positive(result.low),
-          baseVolume: volume(result.volume)
+          old24h: oldest?.price ?? null,
+          change24hPct,
+          high,
+          low,
+          baseVolume: volume > 0 ? volume : null
         }
       };
     } catch (error) {
@@ -1545,44 +1588,28 @@ async function nofinexMarketSummary(pair) {
 
 async function nofinexMarketHistory(pair, last) {
   if (!config.markets.enabled) return null;
-  const candles = await cached('market:nofinex:candles:' + pair.tickerId, MARKET_HISTORY_CACHE_MS, async () => {
-    try {
-      const window = marketHistoryWindow();
-      const body = await nofinexFetch('chart?market=' + pair.marketParam + '&period=1440');
-      const rows = Array.isArray(body?.result) ? body.result : (Array.isArray(body) ? body : []);
-      return rows
-        .map(row => Array.isArray(row)
-          ? { timestamp: marketEpochSeconds(row[0]), price: marketNumber(row[4] ?? row[1]) }
-          : { timestamp: marketEpochSeconds(row?.timestamp ?? row?.time), price: marketNumber(row?.close ?? row?.price) })
-        .filter(row => row.timestamp > 0 && row.price > 0)
-        .filter(row => row.timestamp >= window.fetchFrom && row.timestamp <= window.now)
-        .sort((a, b) => a.timestamp - b.timestamp);
-    } catch { return []; }
-  });
   let saved = [];
-  try { saved = await persistedMarketHistoryEntries('nofinex-' + pair.tickerId); } catch { /* Candles remain usable. */ }
-  const earlier = candles.length ? saved.filter(row => row.timestamp < candles[0].timestamp) : saved;
-  return marketHistory7d([...earlier, ...candles], last, pair.quote,
-    candles.length ? 'NoFinex daily candle closes' : 'Explorer snapshots');
+  try { saved = await persistedMarketHistoryEntries('nofinex-' + pair.tickerId); } catch { /* Snapshots only. */ }
+  return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
 }
 
 async function nofinexMarketDetail(pair) {
-  const [summary, ordersBody, tradesBody] = await Promise.all([
-    nofinexMarketSummary(pair),
-    nofinexFetch('orders?market=' + pair.marketParam + '&count=100').catch(() => null),
-    nofinexFetch('history?market=' + pair.marketParam + '&count=100').catch(() => null)
+  const summary = await nofinexMarketSummary(pair);
+  if (pair.currencyTradeId === null) return { ...summary, orderbook: null, trades: null };
+  const [buyBody, sellBody, tradesBody] = await Promise.all([
+    nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'buy')).catch(() => null),
+    nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'sell')).catch(() => null),
+    nofinexPost('/Orders/history.html', nofinexHistoryBody(pair)).catch(() => null)
   ]);
-  const book = ordersBody?.result ?? ordersBody;
-  const toLevels = side => (Array.isArray(side) ? side : []).map(level =>
-    Array.isArray(level) ? level : [level?.price, level?.amount ?? level?.quantity]);
-  const bids = normalizeOrderSide(book?.bids ?? toLevels(book?.buy), 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(book?.asks ?? toLevels(book?.sell), 'ask').slice(0, 50);
-  const tradeRows = Array.isArray(tradesBody?.result) ? tradesBody.result : (Array.isArray(tradesBody) ? tradesBody : []);
-  const trades = normalizeTrades(tradeRows).slice(0, 100);
+  const toLevels = body => nofinexRows(body).map(level =>
+    Array.isArray(level) ? level : [level?.price, level?.amount ?? level?.num ?? level?.volume]);
+  const bids = normalizeOrderSide(toLevels(buyBody), 'bid').slice(0, 50);
+  const asks = normalizeOrderSide(toLevels(sellBody), 'ask').slice(0, 50);
+  const trades = normalizeTrades(nofinexRows(tradesBody)).slice(0, 100);
   return {
     ...summary,
-    orderbook: book ? { timestamp: Date.now(), bids, asks } : null,
-    trades: tradeRows.length ? { page: 1, items: trades } : null
+    orderbook: (buyBody || sellBody) ? { timestamp: Date.now(), bids, asks } : null,
+    trades: trades.length ? { page: 1, items: trades } : null
   };
 }
 
