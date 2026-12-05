@@ -79,3 +79,17 @@ test('address API falls back to a 100-block scan and richlist balance without th
   assert.ok(app.includes('Core address index is unavailable on this node'));
   assert.ok(app.includes("balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist'"));
 });
+
+test('address API falls back to the external eIquidus index when Core address RPCs are missing', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org'"));
+  assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address))"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit)"));
+  assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
+  assert.ok(app.includes('via explorer.42-coin.org'));
+  assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
+});

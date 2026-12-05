@@ -3,7 +3,7 @@ import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
 import { enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
-import { normalizeTransactionAddresses } from './src/falcon.js';
+import { normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
 import { isIP } from 'node:net';
@@ -2230,6 +2230,82 @@ async function addressBalanceFromRichlist(rpcClient, address) {
   }
 }
 
+// External eIquidus address index (explorer.42-coin.org) used when the local 42d
+// build has no getaddress* RPCs. Amounts arrive as satoshi strings.
+async function eiquidusFetchJson(path) {
+  const base = config.externalAddressIndex.apiBase.endsWith('/')
+    ? config.externalAddressIndex.apiBase.slice(0, -1)
+    : config.externalAddressIndex.apiBase;
+  const response = await fetch(base + path, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+
+async function localAddressTxDetails(address, txids) {
+  const tip = await cached('address-delta-tip', 5000, () => rpc.call('getblockcount'));
+  return Promise.all(txids.map(async txid => {
+    try {
+      const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
+      const destinations = output => scriptAddresses(output?.scriptPubKey, config.falcon);
+      const incoming = (tx.vout || []).filter(output => destinations(output).includes(address));
+      const outgoing = (tx.vin || []).filter(input => input.address === address);
+      if (!incoming.length && !outgoing.length) return { txid, available: false };
+      const amount = output => Number.isSafeInteger(output.valueSat) ? BigInt(output.valueSat) : toDuffs(output.value);
+      const net = incoming.reduce((sum, output) => sum + amount(output), 0n) - outgoing.reduce((sum, input) => sum + BigInt(input.valueSat || 0), 0n);
+      const absolute = net < 0n ? -net : net;
+      return {
+        txid,
+        available: true,
+        height: tx.blockheight ?? null,
+        blockHash: tx.blockhash ?? null,
+        time: tx.time ?? tx.blocktime ?? null,
+        confirmations: tx.confirmations ?? (tx.blockheight != null ? Math.max(0, Number(tip) - tx.blockheight + 1) : null),
+        direction: net < 0n ? 'sent' : net > 0n ? 'received' : 'unchanged',
+        amountYerb: fromDuffs(absolute)
+      };
+    } catch {
+      return { txid, available: false };
+    }
+  }));
+}
+
+async function externalAddressIndex(address, offset, limit) {
+  if (!config.externalAddressIndex.enabled) return null;
+  try {
+    const info = await eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address));
+    if (!info || info.error || !info.address) return null;
+    const txsBody = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit);
+    const txRows = Array.isArray(txsBody) ? txsBody : [];
+    const txids = txRows.map(row => row?.txid || row?.addresses).filter(Boolean);
+    const satoshis = value => (/^\d+$/.test(String(value ?? '')) ? String(value) : null);
+    const balanceDuffs = satoshis(info.balance);
+    const receivedDuffs = satoshis(info.received);
+    return {
+      balance: balanceDuffs !== null ? {
+        balanceDuffs,
+        balanceYerb: fromDuffs(BigInt(balanceDuffs)),
+        receivedDuffs,
+        receivedYerb: receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null,
+        source: 'eIquidus address index (explorer.42-coin.org)'
+      } : null,
+      transactions: await localAddressTxDetails(address, txids),
+      txids,
+      txidsReturned: txids.length,
+      txidsTotal: null,
+      txidsAvailable: true,
+      txOffset: offset,
+      txLimit: limit,
+      recentAvailable: false,
+      externalIndex: true
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function loadLiveSmartnodes() {
   return cached('smartnodes:live-directory', 15000, async () => {
     const [listResult, protxResult, countResult, networkResult] = await Promise.all([
@@ -2932,9 +3008,14 @@ async function handleApi(req, res, url) {
 
     try {
       if (result.data.history.limited || !result.data.history.available) {
-        Object.assign(result.data.history, await recentAddressHistory(rpc, address, (requestedPage - 1) * 40, 40, cachedPreviousOutput));
-        if (!result.data.history.balance) {
-          result.data.history.balance = await addressBalanceFromRichlist(rpc, address);
+        const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);
+        if (external) {
+          Object.assign(result.data.history, external);
+        } else {
+          Object.assign(result.data.history, await recentAddressHistory(rpc, address, (requestedPage - 1) * 40, 40, cachedPreviousOutput));
+          if (!result.data.history.balance) {
+            result.data.history.balance = await addressBalanceFromRichlist(rpc, address);
+          }
         }
       } else {
         result.data.history.transactions = await addressActivity(rpc, address, result.data.history.txids || [], cached);

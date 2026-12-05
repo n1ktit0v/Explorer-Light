@@ -77,6 +77,11 @@ export const config = Object.freeze({
     maxBodyBytes: intEnv('AI_MAX_BODY_BYTES', 32768, 1024, 262144),
     marketPriceUrl: process.env.AI_MARKET_PRICE_URL || ''
   }),
+  externalAddressIndex: Object.freeze({
+    enabled: boolEnv('ADDRESS_INDEX_API_ENABLED', true),
+    apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org',
+    timeoutMs: intEnv('ADDRESS_INDEX_API_TIMEOUT_MS', 10000, 1000, 30000)
+  }),
   networkMap: Object.freeze({
     enabled: boolEnv('NETWORK_MAP_ENABLED', true),
     geoUrl: process.env.NETWORK_MAP_GEO_URL || 'https://hackmyip.com/api/bulk',
