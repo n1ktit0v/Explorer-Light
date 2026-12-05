@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+test('network map pins counter-scale against map zoom', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(app.includes('const screenPinScale = Math.min(1.7, 1 + (mapView.scale - 1) * 0.1)'));
+  assert.ok(app.includes("pinsElement.style.setProperty('--network-pin-scale'"));
+  assert.ok(app.includes("pinsElement.style.setProperty('--network-pin-hover-scale'"));
+  assert.ok(css.includes('scale(var(--network-pin-scale, 1))'));
+  assert.ok(css.includes('scale(var(--network-pin-hover-scale, 1.16))'));
+});
+
+import vm from 'node:vm';
+test('map search combines status, country and case-insensitive node fields', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf('function networkMapHasGeo('), app.indexOf('function networkMapFilterLabel(')), context);
+  const rows = [
+    { service: '1.2.3.4:1234', status: 'online', geo: { latitude: 37, longitude: -122, city: 'San Jose', country: 'United States', countryCode: 'US', isp: 'Example Hosting' } },
+    { service: '5.6.7.8:1234', status: 'offline', geo: null },
+    { service: '9.9.9.9:1234', status: 'online', geo: { latitude: null, longitude: null } }
+  ];
+  assert.equal(context.networkMapSearch(rows, 'online', 'HOSTING', 'US').length, 1);
+  assert.equal(context.networkMapSearch(rows, 'offline', '', 'US').length, 0);
+  assert.equal(context.networkMapSearch(rows, 'unlocated', '', '').length, 2);
+  assert.equal(context.networkMapSearch(rows, 'all', '5.6.7.8', '').length, 1);
+  assert.equal(context.networkMapSearch(rows, 'all', 'missing', '').length, 0);
+  assert.equal(context.networkMapHasGeo({ geo: { latitude: 91, longitude: 0 } }), false);
+  assert.equal(context.networkMapHasGeo({ geo: { latitude: 0, longitude: 0 } }), true);
+});
+
+test('map camera tour selects geographically distinct stops and stays within bounds', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf('function networkMapPinPosition('), app.indexOf('function networkMapLocationLabel(')), context);
+  vm.runInContext(app.slice(app.indexOf('function networkMapTourStops('), app.indexOf('async function renderNetworkMap(')), context);
+  const clusters = [
+    { latitude: 40, longitude: -74, nodes: Array(10) },
+    { latitude: 41, longitude: -73, nodes: Array(4) },
+    { latitude: 35, longitude: 139, nodes: Array(6) }
+  ];
+  const stops = context.networkMapTourStops(clusters);
+  assert.equal(stops.length, 4);
+  assert.equal(stops[0], clusters[0]);
+  assert.equal(stops[1], null);
+  assert.equal(stops[2], clusters[2]);
+  for (const cluster of [...clusters, { latitude: 89, longitude: -179 }]) {
+    const pose = context.networkMapTourPose(cluster, 1000, 500);
+    assert.ok(pose.x <= 0 && pose.x >= 1000 * (1 - pose.scale));
+    assert.ok(pose.y <= 0 && pose.y >= 500 * (1 - pose.scale));
+  }
+  assert.ok(!app.includes('id="map-directory-list"'));
+  assert.ok(app.includes("window.matchMedia('(prefers-reduced-motion: reduce)')"));
+});
+
+test('detailed basemap is a local vector asset with borders, lakes and zoom labels', async () => {
+  const svg = await readFile(new URL('../public/world-map.svg', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(svg.includes('viewBox="0 0 3600 1800"'));
+  assert.ok(svg.includes('class="map-land"'));
+  assert.ok(svg.includes('class="map-lakes"'));
+  assert.ok(svg.includes('class="map-country-labels"'));
+  assert.ok((svg.match(/<path /g) || []).length > 300);
+  assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
+  assert.ok(server.includes("['/world-map.svg', ['world-map.svg', 'image/svg+xml']]"));
+  assert.ok(app.includes("fetch('/world-map.svg?v="));
+  assert.ok(app.includes("canvas.classList.toggle('map-detail-zoom'"));
+});
