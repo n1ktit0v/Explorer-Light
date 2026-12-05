@@ -2118,15 +2118,20 @@ async function btcUsdtPrice() {
   }).catch(() => null);
 }
 
-// When the external BTC/USDT rate is unavailable, derive it from the
-// NoFinex 42/USDT and 42/BTC pair prices (BTC/USDT = usdtPrice / btcPrice).
+// When the external BTC/USDT rate is unavailable, derive it from the live
+// pairs themselves: BTC/USDT = (42/USDT price) / (42/BTC price), averaged
+// across every available BTC-quoted feed so one stale pair cannot skew it.
 function impliedBtcUsdt(markets) {
-  const usdt = (markets || []).find(m => m?.exchange === 'nofinex' && m?.quote === 'USDT' && m?.available !== false);
-  const btc = (markets || []).find(m => m?.exchange === 'nofinex' && m?.quote === 'BTC' && m?.available !== false);
+  const usdt = (markets || []).find(m => m?.quote === 'USDT' && m?.available !== false);
   const usdtPrice = marketNumber(usdt?.ticker?.last);
-  const btcPrice = marketNumber(btc?.ticker?.last);
-  if (!(usdtPrice > 0) || !(btcPrice > 0)) return null;
-  return usdtPrice / btcPrice;
+  if (!(usdtPrice > 0)) return null;
+  const rates = (markets || [])
+    .filter(m => m?.available !== false && BTC_QUOTED.has(String(m?.quote || '').toUpperCase()))
+    .map(m => marketNumber(m?.ticker?.last))
+    .filter(price => price !== null && price > 0)
+    .map(price => usdtPrice / price);
+  if (!rates.length) return null;
+  return rates.reduce((sum, value) => sum + value, 0) / rates.length;
 }
 
 async function resolveBtcUsdt(markets) {

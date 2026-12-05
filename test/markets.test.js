@@ -411,6 +411,7 @@ test('reference average converts BTC-quoted pairs through the BTC/USDT rate and 
   assert.ok(server.includes("priceUsdt: last * btcUsdt"));
   assert.ok(server.includes('function impliedBtcUsdt(markets)'));
   assert.ok(server.includes('return (await btcUsdtPrice()) || impliedBtcUsdt(markets);'));
+  assert.ok(server.includes('usdtPrice / price'));
   assert.ok(app.includes("' ' + esc(quote) + ' / 42</span>'"));
   assert.ok(app.includes("quote !== 'USDT'"));
 });
