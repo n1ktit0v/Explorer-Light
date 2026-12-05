@@ -1,3 +1,4 @@
+import { callVerbose } from './rpc.js';
 import { config } from './config.js';
 import { scriptAddresses } from './falcon.js';
 
@@ -50,7 +51,7 @@ export async function recentAddressHistory(rpc, address, offset, limit, cached) 
     const result = [];
     for (let height = tip; height >= start; height--) {
       const hash = await rpc.call('getblockhash', [height]);
-      result.push(await rpc.call('getblock', [hash, 2]));
+      result.push(await callVerbose(rpc, 'getblock', hash, 2));
     }
     if (await rpc.call('getblockhash', [tip]) !== result[0].hash) throw new Error('Chain changed during recent activity scan');
     return result;

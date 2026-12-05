@@ -19,7 +19,7 @@ import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
 import { ImageCache } from './src/image-cache.js';
 import { config } from './src/config.js';
-import { RpcError, YerbasRpc } from './src/rpc.js';
+import { callVerbose, RpcError, YerbasRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -2642,14 +2642,14 @@ async function handlePublicApi(req, res, url) {
   if (path === '/api/getblock') {
     const hash = (url.searchParams.get('hash') || '').trim();
     if (!isHash(hash)) return sendJson(res, 400, { error: 'Valid block hash is required.' });
-    return sendJson(res, 200, await rpc.call('getblock', [hash, 1]));
+    return sendJson(res, 200, await callVerbose(rpc, 'getblock', hash, 1));
   }
 
   if (path === '/api/getrawtransaction') {
     const txid = (url.searchParams.get('txid') || '').trim().toLowerCase();
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Valid txid is required.' });
     const decrypt = url.searchParams.get('decrypt') !== '0';
-    const tx = await rpc.call('getrawtransaction', [txid, decrypt]);
+    const tx = await callVerbose(rpc, 'getrawtransaction', txid, decrypt);
     return decrypt ? sendJson(res, 200, tx) : sendText(res, 200, tx);
   }
 
@@ -2686,7 +2686,7 @@ async function handlePublicApi(req, res, url) {
   if (path.startsWith('/ext/gettx/')) {
     const txid = decodeURIComponent(path.slice('/ext/gettx/'.length)).toLowerCase();
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
-    return sendJson(res, 200, await rpc.call('getrawtransaction', [txid, true]));
+    return sendJson(res, 200, await callVerbose(rpc, 'getrawtransaction', txid, true));
   }
 
   if (path.startsWith('/ext/getbalance/')) {
@@ -2901,7 +2901,7 @@ async function handleApi(req, res, url) {
     const hash = await blockHashFromIdentifier(identifier);
     const includeTransactions = url.searchParams.get('transactions') === '1'
       || url.searchParams.get('verbose') === '2';
-    const block = await rpc.call('getblock', [hash, includeTransactions ? 2 : 1]);
+    const block = await callVerbose(rpc, 'getblock', hash, includeTransactions ? 2 : 1);
     if (includeTransactions && Array.isArray(block.tx)) {
       for (const tx of block.tx) normalizeTransactionAddresses(tx, config.falcon);
     }
@@ -2915,7 +2915,7 @@ async function handleApi(req, res, url) {
     const knownBlock = (url.searchParams.get('block') || '').toLowerCase();
     if (knownBlock) {
       if (!isHash(knownBlock)) return sendJson(res, 400, { error: 'Invalid block hash.' });
-      const block = await rpc.call('getblock', [knownBlock, 2]);
+      const block = await callVerbose(rpc, 'getblock', knownBlock, 2);
       const tx = Array.isArray(block.tx)
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;
@@ -2929,7 +2929,7 @@ async function handleApi(req, res, url) {
     }
 
     try {
-      const tx = await rpc.call('getrawtransaction', [txid, true]);
+      const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
       return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, tx, cachedPreviousOutput), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
@@ -3151,11 +3151,11 @@ async function handleApi(req, res, url) {
 
     if (classified.kind === 'hash') {
       try {
-        await rpc.call('getblock', [classified.value, 1]);
+        await callVerbose(rpc, 'getblock', classified.value, 1);
         return sendJson(res, 200, { type: 'block', target: classified.value });
       } catch (blockError) {
         try {
-          await rpc.call('getrawtransaction', [classified.value, true]);
+          await callVerbose(rpc, 'getrawtransaction', classified.value, true);
           return sendJson(res, 200, { type: 'tx', target: classified.value });
         } catch {
           throw blockError;

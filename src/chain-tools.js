@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { scriptAddresses } from './falcon.js';
+import { callVerbose } from './rpc.js';
 
 export function toDuffs(value) {
   const text = String(value);
@@ -27,7 +28,7 @@ export async function enrichTransaction(rpc, tx, cached) {
           return { txid: input.txid, vout: input.vout, available: true, amountYerb: Number.isSafeInteger(input.valueSat) ? fromDuffs(BigInt(input.valueSat)) : fromDuffs(toDuffs(input.value)), addresses: input.address ? [input.address] : [] };
         }
         if (inputs.length > 200) return { txid: input.txid, vout: input.vout, available: false };
-        const previous = await cached('prevout:' + input.txid, 60000, () => rpc.call('getrawtransaction', [input.txid, true]));
+        const previous = await cached('prevout:' + input.txid, 60000, () => callVerbose(rpc, 'getrawtransaction', input.txid, true));
         const output = previous.vout.find(output => output.n === input.vout);
         if (!output) throw new Error('Missing previous output');
         return { txid: input.txid, vout: input.vout, available: true, amountYerb: fromDuffs(toDuffs(output.value)), addresses: outputDestinations(output) };
@@ -48,7 +49,7 @@ export async function recentMovementBlocks(rpc, count = 100) {
     const heights = Array.from({ length: Math.min(5, count - offset, tip + 1 - offset) }, (_, i) => tip - offset - i);
     blocks.push(...await Promise.all(heights.map(async height => {
       const hash = await rpc.call('getblockhash', [height]);
-      return rpc.call('getblock', [hash, 2]);
+      return callVerbose(rpc, 'getblock', hash, 2);
     })));
   }
   const endHash = await rpc.call('getblockhash', [tip]);
@@ -71,7 +72,7 @@ export async function smartnodeRewards(rpc, address, count = 1000, cached = (key
   for (let i = 0; i < Math.min(100, heights.length); i += 5) {
     const rows = await Promise.all(heights.slice(i, Math.min(i + 5, 100)).map(async height => {
       const hash = await rpc.call('getblockhash', [height]);
-      const block = await rpc.call('getblock', [hash, 2]);
+      const block = await callVerbose(rpc, 'getblock', hash, 2);
       const coinbase = block.tx?.find(tx => tx.vin?.some(input => input.coinbase));
       const outputs = coinbase?.vout?.filter(output => outputDestinations(output).includes(address)) || [];
       if (!outputs.length || Number(block.confirmations) < 1) return null;

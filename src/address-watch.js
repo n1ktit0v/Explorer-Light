@@ -1,3 +1,4 @@
+import { callVerbose } from './rpc.js';
 export const XEGGEX_ADDRESS = 'yYRDT2bovVEJrJ7BbcEXG3FCBwnYdX9Zg7';
 
 export async function lastXeggeXSend(rpc) {
@@ -9,7 +10,7 @@ export async function lastXeggeXSend(rpc) {
   const latest = outgoing[0];
   if (!latest) return { address: XEGGEX_ADDRESS, lastSent: null, checkedAt: new Date().toISOString() };
   const blockHash = await rpc.call('getblockhash', [latest.height]);
-  const block = await rpc.call('getblock', [blockHash, 1]);
+  const block = await callVerbose(rpc, 'getblock', blockHash, 1);
   if (!block.tx?.includes(latest.txid) || !(block.confirmations > 0)
     || !Number.isSafeInteger(block.time) || block.time <= 0
     || await rpc.call('getblockhash', [latest.height]) !== blockHash) {

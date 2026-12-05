@@ -1,3 +1,4 @@
+import { callVerbose } from './rpc.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fromDuffs, toDuffs, outputDestinations } from './chain-tools.js';
@@ -42,7 +43,7 @@ export class AddressReceived {
         let total = BigInt(row.receivedDuffs);
         for (let height = row.height + 1; height <= Math.min(tip, anchor.height + 100); height++) {
           const blockHash = await rpc.call('getblockhash', [height]);
-          const block = await rpc.call('getblock', [blockHash, 2]);
+          const block = await callVerbose(rpc, 'getblock', blockHash, 2);
           if (block.hash !== blockHash || block.height !== height || block.previousblockhash !== row.blockHash || !Array.isArray(block.tx)) throw new Error('Invalid block during received update');
           for (const tx of block.tx) {
             if (!tx || typeof tx !== 'object' || !Array.isArray(tx.vout)) throw new Error('Decoded block transactions unavailable');

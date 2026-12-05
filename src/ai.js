@@ -1,5 +1,5 @@
 import { fromDuffs } from './chain-tools.js';
-import { RpcError } from './rpc.js';
+import { callVerbose, RpcError } from './rpc.js';
 
 export const AI_API_VERSION = '0.1.0';
 export const AI_PROTOCOL = 'yerbas-ai-tools';
@@ -329,14 +329,14 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       ? await rpc.call('getblockhash', [intArg(args.height, null, 0, Number.MAX_SAFE_INTEGER, 'height')])
       : hashArg(args.hash, 'hash');
     const verbosity = args.include_transactions === true ? 2 : 1;
-    return rpc.call('getblock', [hash, verbosity]);
+    return callVerbose(rpc, 'getblock', hash, verbosity);
   }
 
   async function getTransaction(args) {
     const txid = hashArg(args.txid, 'txid');
     if (args.block_hash) {
       const blockHash = hashArg(args.block_hash, 'block_hash');
-      const block = await rpc.call('getblock', [blockHash, 2]);
+      const block = await callVerbose(rpc, 'getblock', blockHash, 2);
       const tx = Array.isArray(block.tx)
         ? block.tx.find((entry) => entry && typeof entry === 'object' && entry.txid === txid)
         : null;
@@ -355,7 +355,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     }
 
     try {
-      return await rpc.call('getrawtransaction', [txid, true]);
+      return await callVerbose(rpc, 'getrawtransaction', txid, true);
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
         throw new AiToolError(

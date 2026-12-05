@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTimedCache } from '../src/timed-cache.js';
-import { YerbasRpc } from '../src/rpc.js';
+import { RpcError, YerbasRpc } from '../src/rpc.js';
 test('RPC errors preserve Core codes even with HTTP 500', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (url, options) => new Response(JSON.stringify({ id: JSON.parse(options.body).id, error: { code: -5, message: 'No such transaction' }, result: null }), { status: 500 });
@@ -25,4 +25,22 @@ test('RPC cache is bounded, deduplicates, expires and recovers from failure', as
   assert.equal(await cache('a', 10, producer), 5);
   await assert.rejects(cache('failed', 10, () => { throw new Error('offline'); }));
   assert.equal(await cache('failed', 10, () => 'recovered'), 'recovered');
+});
+test('callVerbose retries with the alternate verbosity type on wallet type mismatch', async () => {
+  const { callVerbose } = await import('../src/rpc.js');
+  const seen = [];
+  const strict = { call: async (method, params) => {
+    seen.push(params[1]);
+    if (typeof params[1] === 'number') throw new RpcError('value is type int, expected bool', { code: -3, method });
+    return { ok: true, verbosity: params[1] };
+  } };
+  assert.deepEqual(await callVerbose(strict, 'getblock', 'hash', 2), { ok: true, verbosity: true });
+  assert.deepEqual(seen, [2, true]);
+  const legacy = { call: async (method, params) => {
+    if (typeof params[1] === 'boolean') throw new RpcError('value is type bool, expected int', { code: -3, method });
+    return { ok: true, verbosity: params[1] };
+  } };
+  assert.deepEqual(await callVerbose(legacy, 'getrawtransaction', 'txid', true), { ok: true, verbosity: 1 });
+  const failing = { call: async () => { throw new RpcError('boom', { code: -8 }); } };
+  await assert.rejects(callVerbose(failing, 'getblock', 'hash', 1), /boom/);
 });
