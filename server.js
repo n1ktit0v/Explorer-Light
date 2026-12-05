@@ -2909,7 +2909,7 @@ async function handleApi(req, res, url) {
       ? Math.min(500, Math.max(1, requestedLimit))
       : 50;
     const blockLimit = Number.isFinite(requestedBlocks)
-      ? Math.min(25, Math.max(1, requestedBlocks))
+      ? Math.min(100, Math.max(1, requestedBlocks))
       : 8;
     const blockOffset = Number.isFinite(requestedOffset)
       ? Math.max(0, requestedOffset)

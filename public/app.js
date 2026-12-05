@@ -1173,7 +1173,7 @@ async function renderTransactions() {
   document.title = 'Transactions · 42-coin Explorer';
   renderLoading('Reading recent confirmed transactions from 42-coin Core');
 
-  const data = await api('/api/transactions?limit=60&blocks=10');
+  const data = await api('/api/transactions?limit=200&blocks=42');
   setRpcState('online', 'Core online');
 
   const items = Array.isArray(data.items) ? data.items : [];

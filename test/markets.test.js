@@ -324,7 +324,7 @@ test('recent transaction index is decoded directly from recent blocks', async ()
   assert.ok(server.includes("url.pathname === '/api/transactions'"));
   assert.ok(server.includes("url.pathname === '/transactions'"));
   assert.ok(app.includes('async function renderTransactions()'));
-  assert.ok(app.includes("api('/api/transactions?limit=60&blocks=10')"));
+  assert.ok(app.includes("api('/api/transactions?limit=200&blocks=42')"));
   assert.ok(app.includes("parts[0] === 'transactions'"));
 });
 
