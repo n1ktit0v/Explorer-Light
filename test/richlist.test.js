@@ -108,3 +108,30 @@ test('public HTTP routes serve snapshots without starting scans and reject a reo
   assert.equal((await get('/api/richlist')).status, 503);
   assert.ok(!calls.includes('getrichlist'));
 });
+test('wallet-style getrichlist (coin units, richlist array) is normalized to the snapshot schema', async t => {
+  const { normalizeWalletRichlist } = await import('../src/richlist.js');
+  const wallet = { total_amount: 41.99995067, txouts: 3, addresses: 2, richlist: [
+    { address: 'y' + 'B'.repeat(33), balance: 1.49995067, txouts: 2 },
+    { address: '93m5uCYPXxJzgdrHZ5NoHw69gmtP8J8HoU', balance: 40.5, txouts: 1 }
+  ] };
+  const normalized = normalizeWalletRichlist(wallet, 557774, hash);
+  assert.equal(normalized.height, 557774);
+  assert.equal(normalized.totalSatoshis, '4199995067');
+  assert.equal(normalized.unattributedSatoshis, '0');
+  assert.deepEqual(normalized.items.map(item => [item.rank, item.address, item.balanceSatoshis]), [
+    [1, '93m5uCYPXxJzgdrHZ5NoHw69gmtP8J8HoU', '4050000000'],
+    [2, 'y' + 'B'.repeat(33), '149995067']
+  ]);
+  const file = await fixture(t);
+  const walletRpc = () => ({ call: async method => {
+    if (method === 'getblockchaininfo') return { initialblockdownload: false };
+    if (method === 'getblockcount') return 557774;
+    if (method === 'getblockhash') return hash;
+    if (method === 'getrichlist') return wallet;
+    throw new Error('Unexpected RPC');
+  } });
+  await refreshRichlist(walletRpc(), file, now);
+  const data = await readRichlist(file, 1000, now().getTime() + 500);
+  assert.equal(data.items[0].address, '93m5uCYPXxJzgdrHZ5NoHw69gmtP8J8HoU');
+  assert.equal(data.items[0].balanceSatoshis, '4050000000');
+});
