@@ -29,7 +29,21 @@ test('AltQuick market feed (BTC_42) is server-side, cached, and normalized', asy
   assert.ok(server.includes("altquickGet('/api/v1/trades?market=' + pair.market + '&limit=500')"));
   assert.ok(server.includes("altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100')"));
   assert.ok(server.includes("cached('market:altquick:' + pair.tickerId"));
-  assert.ok(server.includes("feed.exchange === 'altquick' ? altquickMarketSummary(feed.pair) : nofinexMarketSummary(feed.pair)"));
+  assert.ok(server.includes('altquickMarketSummary(feed.pair)'));
+});
+
+test('PancakeSwap BSC feeds (42/WBNB, 42/BTCB) are server-side, cached, and normalized via DexScreener', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("dexscreenerApiBase: process.env.DEXSCREENER_API_BASE || 'https://api.dexscreener.com'"));
+  assert.ok(server.includes("exchange: 'pancakeswap'"));
+  assert.ok(server.includes("exchangeName: 'PancakeSwap (BSC)'"));
+  assert.ok(server.includes("PANCAKESWAP_BSC_TOKEN = '0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2'"));
+  assert.ok(server.includes("tickerId: '42_WBNB', quoteSymbol: 'WBNB'"));
+  assert.ok(server.includes("tickerId: '42_BTCB', quoteSymbol: 'BTCB'"));
+  assert.ok(server.includes("dexscreenerGet('/latest/dex/tokens/' + PANCAKESWAP_BSC_TOKEN)"));
+  assert.ok(server.includes("cached('market:pancakeswap:' + pair.tickerId"));
+  assert.ok(server.includes('pancakeswapMarketSummary(feed.pair)'));
 });
 
 test('market browser and API routes are exposed', async () => {
@@ -82,14 +96,14 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(server.includes("url.pathname.startsWith('/api/market/')"));
-  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick'"));
+  assert.ok(server.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap'"));
   assert.ok(server.includes("return sendJson(res, 404, { error: 'Unknown market exchange.' });"));
   assert.ok(server.includes('marketDetailFor(exchangeId, parts[1], parts[2])'));
   assert.ok(server.includes('nofinexMarketDetail(pair)'));
   assert.ok(server.includes('altquickMarketDetail(pair)'));
   assert.ok(app.includes("async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT')"));
-  assert.ok(app.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick'"));
-  assert.ok(app.includes("exchangeId === 'altquick' ? 'AltQuick' : 'NoFinex'"));
+  assert.ok(app.includes("exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap'"));
+  assert.ok(app.includes("exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)'"));
   assert.ok(app.includes("api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol)"));
   assert.ok(app.includes("renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT')"));
   assert.ok(app.includes("'API OFFLINE'"));

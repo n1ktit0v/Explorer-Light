@@ -1762,21 +1762,150 @@ async function altquickMarketDetail(pair) {
   };
 }
 
+const PANCAKESWAP_BSC_TOKEN = '0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2';
+const PANCAKESWAP_PAIRS = [
+  { base: '42', quote: 'WBNB', tickerId: '42_WBNB', quoteSymbol: 'WBNB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' },
+  { base: '42', quote: 'BTCB', tickerId: '42_BTCB', quoteSymbol: 'BTCB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c' }
+];
+
+function pancakeswapPairFor(tickerId) {
+  return PANCAKESWAP_PAIRS.find(pair => pair.tickerId === tickerId) || PANCAKESWAP_PAIRS[0];
+}
+
+function pancakeswapMarketListing(pair) {
+  return {
+    exchange: 'pancakeswap',
+    exchangeName: 'PancakeSwap (BSC)',
+    pair: pair.base + '/' + pair.quote,
+    tickerId: pair.tickerId,
+    base: pair.base,
+    quote: pair.quote,
+    tradeUrl: pair.tradeUrl,
+    source: config.markets.dexscreenerApiBase,
+    available: false,
+    status: 'external-live-market',
+    asOf: Date.now(),
+    ticker: {
+      last: null,
+      old24h: null,
+      change24hPct: null,
+      bid: null,
+      ask: null,
+      spread: null,
+      spreadPct: null,
+      high: null,
+      low: null,
+      baseVolume: null,
+      quoteVolume: null,
+      decimals: null,
+      liquidityUsdt: null
+    },
+    valuation: {
+      supplyYerb: null,
+      marketCapUsdt: null,
+      basis: null
+    },
+    history7d: null,
+    liquidity: null,
+    apiDocsUrl: 'https://docs.dexscreener.com/api/reference'
+  };
+}
+
+async function dexscreenerGet(path) {
+  const base = config.markets.dexscreenerApiBase.endsWith('/')
+    ? config.markets.dexscreenerApiBase.slice(0, -1)
+    : config.markets.dexscreenerApiBase;
+  const response = await fetch(base + path, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(config.markets.timeoutMs)
+  });
+  if (!response.ok) {
+    console.warn('DexScreener API returned HTTP ' + response.status + ' for ' + path);
+    return null;
+  }
+  return response.json();
+}
+
+async function pancakeswapBscPairs() {
+  if (!config.markets.enabled) return [];
+  return cached('market:pancakeswap:bsc-token', config.markets.cacheMs, async () => {
+    const body = await dexscreenerGet('/latest/dex/tokens/' + PANCAKESWAP_BSC_TOKEN);
+    return (Array.isArray(body?.pairs) ? body.pairs : [])
+      .filter(pair => pair?.chainId === 'bsc' && pair?.dexId === 'pancakeswap');
+  }).catch(() => []);
+}
+
+async function pancakeswapMarketSummary(pair) {
+  const listing = pancakeswapMarketListing(pair);
+  if (!config.markets.enabled) return listing;
+  return cached('market:pancakeswap:' + pair.tickerId, config.markets.cacheMs, async () => {
+    try {
+      const match = (await pancakeswapBscPairs())
+        .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
+      const last = marketNumber(match?.priceNative);
+      if (!(last > 0)) return listing;
+      const change24hPct = marketNumber(match?.priceChange?.h24);
+      const volumeUsd = marketNumber(match?.volume?.h24);
+      const priceUsd = marketNumber(match?.priceUsd);
+      const liquidityUsd = marketNumber(match?.liquidity?.usd);
+      const old24h = change24hPct !== null && change24hPct > -100 ? last / (1 + change24hPct / 100) : null;
+      return {
+        ...listing,
+        available: true,
+        status: 'live-api',
+        asOf: Date.now(),
+        ticker: {
+          ...listing.ticker,
+          last,
+          old24h,
+          change24hPct,
+          high: null,
+          low: null,
+          baseVolume: priceUsd > 0 && volumeUsd > 0 ? volumeUsd / priceUsd : null,
+          quoteVolume: volumeUsd > 0 ? volumeUsd : null,
+          liquidityUsdt: liquidityUsd > 0 ? liquidityUsd : null
+        }
+      };
+    } catch (error) {
+      console.warn('PancakeSwap ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      return listing;
+    }
+  });
+}
+
+async function pancakeswapMarketHistory(pair, last) {
+  if (!config.markets.enabled) return null;
+  let saved = [];
+  try { saved = await persistedMarketHistoryEntries('pancakeswap-' + pair.tickerId); } catch { /* Snapshots only. */ }
+  return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
+}
+
+async function pancakeswapMarketDetail(pair) {
+  const summary = await pancakeswapMarketSummary(pair);
+  return { ...summary, orderbook: null, trades: null };
+}
+
 const MARKET_FEEDS = [
   ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
-  ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair }))
+  ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
+  ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair }))
 ];
 
 function marketSummaryFor(feed) {
-  return feed.exchange === 'altquick' ? altquickMarketSummary(feed.pair) : nofinexMarketSummary(feed.pair);
+  if (feed.exchange === 'altquick') return altquickMarketSummary(feed.pair);
+  if (feed.exchange === 'pancakeswap') return pancakeswapMarketSummary(feed.pair);
+  return nofinexMarketSummary(feed.pair);
 }
 
 function marketListingFor(feed) {
-  return feed.exchange === 'altquick' ? altquickMarketListing(feed.pair) : nofinexMarketListing(feed.pair);
+  if (feed.exchange === 'altquick') return altquickMarketListing(feed.pair);
+  if (feed.exchange === 'pancakeswap') return pancakeswapMarketListing(feed.pair);
+  return nofinexMarketListing(feed.pair);
 }
 
 function marketHistoryFor(market, last) {
   if (market?.exchange === 'altquick') return altquickMarketHistory(altquickPairFor(market.tickerId), last);
+  if (market?.exchange === 'pancakeswap') return pancakeswapMarketHistory(pancakeswapPairFor(market.tickerId), last);
   return nofinexMarketHistory(nofinexPairFor(market.tickerId), last);
 }
 
@@ -1789,6 +1918,11 @@ function marketDetailFor(exchangeId, base, quote) {
     const pair = ALTQUICK_PAIRS.find(candidate =>
       candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
     return pair ? altquickMarketDetail(pair) : null;
+  }
+  if (exchangeId === 'pancakeswap') {
+    const pair = PANCAKESWAP_PAIRS.find(candidate =>
+      candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
+    return pair ? pancakeswapMarketDetail(pair) : null;
   }
   const pair = NOFINEX_PAIRS.find(candidate =>
     candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
@@ -2456,7 +2590,7 @@ async function handleApi(req, res, url) {
   if (url.pathname.startsWith('/api/market/')) {
     const parts = decodeURIComponent(url.pathname.slice('/api/market/'.length)).split('/');
     const exchangeId = String(parts[0] || '').toLowerCase();
-    if (exchangeId !== 'nofinex' && exchangeId !== 'altquick') {
+    if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap') {
       return sendJson(res, 404, { error: 'Unknown market exchange.' });
     }
     const detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
