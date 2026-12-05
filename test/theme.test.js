@@ -48,7 +48,10 @@ test('New and Original have independent header navigation treatments', async () 
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
 
-  assert.ok(html.includes('class="header-link new-nav-link assets-link" href="/assets"'));
+  assert.ok(!html.includes('href="/assets"'));
+  assert.ok(!html.includes('href="/smartnodes"'));
+  assert.ok(html.includes('https://github.com/42-coin/42'));
+  assert.ok(!html.includes('The-Yerbas-Endeavor'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/">Explorer</a>'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/transactions">Transactions</a>'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/markets">Markets</a>'));

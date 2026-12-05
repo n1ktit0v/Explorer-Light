@@ -754,7 +754,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     throw new Error('Unknown market exchange.');
   }
 
-  const exchangeName = exchangeId === 'altquick' ? 'AltQuick' : exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)' : exchangeId === 'raydium' ? 'Raydium (Solana)' : exchangeId === 'xbts' ? 'XBTS DEX' : 'NoFinex';
+  const exchangeName = exchangeId === 'altquick' ? 'AltQuick' : exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)' : exchangeId === 'raydium' ? 'Raydium (Solana)' : exchangeId === 'xbts' ? 'XBTS' : 'NoFinex';
   const pair = baseSymbol + '/' + quoteSymbol;
   document.title = exchangeName + ' ' + pair + ' \u00b7 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');

@@ -2013,7 +2013,7 @@ function xbtsPairFor(tickerId) {
 function xbtsMarketListing(pair) {
   return {
     exchange: 'xbts',
-    exchangeName: 'XBTS DEX',
+    exchangeName: 'XBTS',
     pair: pair.base + '/' + pair.quote,
     tickerId: pair.tickerId,
     base: pair.base,
@@ -2119,11 +2119,11 @@ async function xbtsMarketDetail(pair) {
 }
 
 const MARKET_FEEDS = [
-  ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
   ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
+  ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
+  ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })),
   ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair })),
-  ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair })),
-  ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair }))
+  ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))
 ];
 
 function marketSummaryFor(feed) {
@@ -2291,7 +2291,7 @@ async function loadLiveSmartnodes() {
   return cached('smartnodes:live-directory', 15000, async () => {
     const [listResult, protxResult, countResult, networkResult] = await Promise.all([
       rpc.call('smartnodelist', ['json']),
-      rpc.call('protx', ['list', 'registered', true]),
+      rpc.call('protx', ['list', 'registered', true]).catch(() => null),
       rpc.call('smartnode', ['count']).catch(() => null),
       rpc.call('getnetworkinfo').catch(() => null)
     ]);

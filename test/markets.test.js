@@ -59,16 +59,25 @@ test('Raydium Solana feed (42/WSOL pool) is server-side, cached, and normalized'
   assert.ok(server.includes('raydiumMarketSummary(feed.pair)'));
 });
 
-test('XBTS DEX feed (42_BTC pair) is server-side, cached, and normalized', async () => {
+test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
   assert.ok(config.includes("xbtsApiBase: process.env.XBTS_API_BASE || 'https://api.xbts.io'"));
   assert.ok(server.includes("exchange: 'xbts'"));
-  assert.ok(server.includes("exchangeName: 'XBTS DEX'"));
+  assert.ok(server.includes("exchangeName: 'XBTS'"));
   assert.ok(server.includes("apiPair: '42_btc', tradeUrl: 'https://ex.xbts.io/market/XBTSX.42_XBTSX.BTC'"));
   assert.ok(server.includes("xbtsGet('/ticker/' + pair.apiPair)"));
   assert.ok(server.includes("cached('market:xbts:' + pair.tickerId"));
   assert.ok(server.includes('xbtsMarketSummary(feed.pair)'));
+});
+
+test('market feeds are ordered AltQuick, NoFinex, XBTS, PancakeSwap, Raydium', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const start = server.indexOf('const MARKET_FEEDS');
+  const feedBlock = server.slice(start, server.indexOf('];', start));
+  const order = ['ALTQUICK_PAIRS', 'NOFINEX_PAIRS', 'XBTS_PAIRS', 'PANCAKESWAP_PAIRS', 'RAYDIUM_PAIRS']
+    .map(name => feedBlock.indexOf(name));
+  assert.ok(order.every((pos, index) => pos >= 0 && (index === 0 || pos > order[index - 1])));
 });
 
 test('market browser and API routes are exposed', async () => {
@@ -130,7 +139,7 @@ test('NoFinex detail route serves order book and trades for both 42 pairs', asyn
   assert.ok(app.includes("exchangeId !== 'raydium'"));
   assert.ok(app.includes("exchangeId === 'pancakeswap' ? 'PancakeSwap (BSC)'"));
   assert.ok(app.includes("exchangeId === 'raydium' ? 'Raydium (Solana)'"));
-  assert.ok(app.includes("exchangeId === 'xbts' ? 'XBTS DEX'"));
+  assert.ok(app.includes("exchangeId === 'xbts' ? 'XBTS'"));
   assert.ok(app.includes("api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol)"));
   assert.ok(app.includes("renderMarketDetail(parts[1], parts[2] || '42', parts[3] || 'USDT')"));
   assert.ok(app.includes("'API OFFLINE'"));
@@ -319,9 +328,11 @@ test('navigation is consolidated in the primary header', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('aria-label="Primary navigation"'));
   assert.ok(!html.includes('class="mast-subtitle mast-nav"'));
-  for (const section of ['blocks', 'transactions', 'addresses', 'richlist', 'assets', 'smartnodes', 'markets']) {
+  for (const section of ['blocks', 'transactions', 'addresses', 'richlist', 'markets', 'node-map']) {
     assert.ok(html.includes('href="/' + section + '"'));
   }
+  assert.ok(!html.includes('href="/assets"'));
+  assert.ok(!html.includes('href="/smartnodes"'));
 });
 
 test('recent transaction index is decoded directly from recent blocks', async () => {
