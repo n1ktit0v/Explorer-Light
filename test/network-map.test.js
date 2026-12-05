@@ -13,6 +13,13 @@ test('network map defaults to the peers view when no view param is present', asy
   assert.ok(app.includes("const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';"));
 });
 
+test('network map hides the smartnodes tab and the status legend', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(!app.includes('href="/node-map?view=smartnodes"'));
+  assert.ok(!app.includes('class="map-legend"'));
+  assert.ok(!app.includes('map-legend-item'));
+});
+
 test('network map pins counter-scale against map zoom', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');

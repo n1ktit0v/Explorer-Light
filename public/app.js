@@ -2191,16 +2191,6 @@ async function renderNetworkMap() {
     '</button>'
   ).join('');
 
-  const legend = [
-    ['online', 'Online'],
-    ['slow', 'Slow'],
-    ['penalized', 'Penalized'],
-    ['offline', 'Offline'],
-    ['pose-banned', 'PoSe banned']
-  ].map(([status, label]) =>
-    '<button type="button" class="map-legend-item" data-map-filter="' + status + '"><i class="status-' + status + '"></i>' + label + '</button>'
-  ).join('');
-
   app.innerHTML =
     '<section class="detail-hero network-map-hero">' +
       '<div class="detail-kicker">42-coin peer geography / approximate IP locations</div>' +
@@ -2210,9 +2200,7 @@ async function renderNetworkMap() {
     '</section>' +
 
     '<section class="network-map-tabs">' +
-      '<a class="' + (view === 'peers' ? 'active' : '') + '" href="/node-map?view=peers">Network Nodes</a>' +
-      '<a class="' + (view === 'smartnodes' ? 'active' : '') + '" href="/node-map?view=smartnodes">Smartnodes</a>' +
-      '<div class="map-legend">' + legend + '</div>' +
+      '<a class="active" href="/node-map?view=peers">Network Nodes</a>' +
     '</section>' +
 
     '<section class="network-map-stats">' + statCards + '</section>' +
