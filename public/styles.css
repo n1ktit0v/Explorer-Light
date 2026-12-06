@@ -1852,7 +1852,7 @@ tbody tr:hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--line);
-  border-radius: 4px 18px 4px 18px;
+  border-radius: 18px;
   overflow: hidden;
   background: var(--panel-solid);
   box-shadow: var(--shadow);
@@ -1922,8 +1922,8 @@ tbody tr:hover {
   user-select: none;
   cursor: grab;
   background:
-    radial-gradient(circle at 50% 47%, rgba(141, 241, 158, .06), transparent 35%),
-    linear-gradient(180deg, rgba(6, 16, 10, .95), rgba(3, 10, 6, .98));
+    radial-gradient(circle at 50% 47%, rgba(141, 241, 158, .08), transparent 35%),
+    linear-gradient(180deg, var(--ink-soft), var(--ink));
 }
 
 .network-map-canvas.is-dragging {
