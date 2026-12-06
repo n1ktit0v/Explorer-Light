@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 B8E4</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 D1F6</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -1941,6 +1941,7 @@ async function renderNetworkMap() {
   let currentClusters = [];
   let mapView = { scale: 1, x: 0, y: 0 };
   let mapAnimTimer = null;
+  let tourResumeTimer = null;
   let dragState = null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let touring = false;
@@ -1961,6 +1962,8 @@ async function renderNetworkMap() {
     touring = false; updateTourButton();
     if (tourFrame !== null) cancelAnimationFrame(tourFrame);
     tourFrame = null; tourStarted = null;
+    clearTimeout(tourResumeTimer);
+    canvas.classList.remove("is-animating");
   }
   function startTour() {
     if (!touring || !tourVisible || document.hidden || tourFrame !== null || !canvas.isConnected) return;
@@ -1991,9 +1994,12 @@ async function renderNetworkMap() {
     applyMapView();
     if (now - tourStarted >= 10500) {
       tourStarted = null;
-      // Re-raster the composited layer at the final zoom so labels are crisp at the stop.
+      // Drop the compositing layer and let the browser paint a crisp frame during the pause.
       canvas.classList.remove("is-animating");
       void stage.offsetWidth;
+      clearTimeout(tourResumeTimer);
+      tourResumeTimer = setTimeout(startTour, 140);
+      return;
     }
     startTour();
   }
