@@ -411,6 +411,12 @@ function referencePriceChart(history, fourExchangeHistory, range) {
 
 const BTC_RATE_SOURCES = { coingecko: 'CoinGecko', dexscreener: 'DexScreener', implied: 'derived from 42 pairs' };
 
+function quoteRateLine(label, rate, source) {
+  return rate > 0 && source
+    ? '<span>' + esc(label) + ': ' + esc(number(rate, 16)) + ' USDT (via ' + esc(BTC_RATE_SOURCES[source] || source) + ')</span>'
+    : '';
+}
+
 function marketValuationCell(market, hasLiveData) {
   const { marketCapUsdt, supplyYerb } = market.valuation || {};
   if (marketCapUsdt == null) {
@@ -422,7 +428,7 @@ function marketValuationCell(market, hasLiveData) {
   const quote = String(market.quote || 'USDT').toUpperCase();
   let priceLines = '<span>Last price: ' + esc(formatRate(ticker.last)) + ' ' + esc(quote) + ' / 42</span>';
   if (ticker.lastUsdt != null && ticker.quoteUsdt > 0 && quote !== 'USDT') {
-    const via = ticker.btcUsdtSource ? BTC_RATE_SOURCES[ticker.btcUsdtSource] || ticker.btcUsdtSource : '';
+    const via = ticker.quoteUsdtSource ? BTC_RATE_SOURCES[ticker.quoteUsdtSource] || ticker.quoteUsdtSource : '';
     priceLines +=
       '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / ' + esc(quote) + (via ? ' (' + esc(via) + ')' : '') + '</span>' +
       '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>';
@@ -455,10 +461,8 @@ function marketAverageValue(reference) {
     return '<span>' + esc(source.exchangeName + ': ' + price) +
       (conversion ? '<small>' + esc(conversion) + '</small>' : '') + '</span>';
   }).join('');
-  const rateLine = reference.btcUsdt > 0 && reference.btcUsdtSource
-    ? '<span>BTC/USDT rate: ' + esc(number(reference.btcUsdt, 16)) + ' USDT (via ' +
-      esc(BTC_RATE_SOURCES[reference.btcUsdtSource] || reference.btcUsdtSource) + ')</span>'
-    : '';
+  const rateLine = quoteRateLine('BTC/USDT rate', reference.btcUsdt, reference.btcUsdtSource) +
+    quoteRateLine('BNB/USDT rate', reference.bnbUsdt, reference.bnbUsdtSource);
   return '<span class="market-valuation market-cap-valuation">' +
     '<button type="button" class="market-valuation-trigger" aria-label="Average 42 price: ' +
     esc(value) + ' USDT" aria-describedby="market-average-tooltip">' +

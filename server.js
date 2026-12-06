@@ -2099,8 +2099,10 @@ function marketDetailFor(exchangeId, base, quote) {
   return pair ? nofinexMarketDetail(pair) : null;
 }
 
-// BTC-quoted markets (BTC, BTCB, WBNB) are converted to USDT through this rate.
-const BTC_QUOTED = new Set(['BTC', 'BTCB', 'WBNB']);
+// BTC-quoted markets (BTC, BTCB) are converted to USDT through the BTC/USDT
+// rate; WBNB is wrapped BNB and goes through the BNB/USDT rate instead.
+const BTC_QUOTED = new Set(['BTC', 'BTCB']);
+const BNB_QUOTED = new Set(['BNB', 'WBNB']);
 
 async function btcUsdtPrice() {
   const base = config.markets.coingeckoApiBase.endsWith('/')
@@ -2118,15 +2120,14 @@ async function btcUsdtPrice() {
   }).catch(() => null);
 }
 
-// DexScreener fallback for the BTC/USDT rate: CoinGecko's free tier answers
+// DexScreener lookup for a token's USD rate: CoinGecko's free tier answers
 // simple/price with an empty object unless an API key is supplied, so use the
-// USD price of the highest-liquidity BTC-family token paired with a USD
-// stablecoin (USDT/USDC) instead.
-async function dexscreenerBtcUsdt() {
-  const baseSymbols = new Set(['BTC', 'BTCB', 'WBTC']);
+// USD price of the highest-liquidity pair where the wanted token is the base
+// and the quote is a USD stablecoin (USDT/USDC).
+async function dexscreenerTopPairUsdt(searchQuery, baseSymbols, cacheKey) {
   const quoteSymbols = new Set(['USDT', 'USDC']);
-  return cached('market:btc-usdt-dexscreener', 60000, async () => {
-    const body = await dexscreenerGet('/latest/dex/search?q=' + encodeURIComponent('BTC/USDT'));
+  return cached(cacheKey, 60000, async () => {
+    const body = await dexscreenerGet('/latest/dex/search?q=' + encodeURIComponent(searchQuery));
     const pairs = Array.isArray(body?.pairs) ? body.pairs : [];
     let best = null;
     let bestLiquidity = -1;
@@ -2144,6 +2145,14 @@ async function dexscreenerBtcUsdt() {
     }
     return best !== null && best > 0 ? best : null;
   }).catch(() => null);
+}
+
+async function dexscreenerBtcUsdt() {
+  return dexscreenerTopPairUsdt('BTC/USDT', new Set(['BTC', 'BTCB', 'WBTC']), 'market:btc-usdt-dexscreener');
+}
+
+async function dexscreenerBnbUsdt() {
+  return dexscreenerTopPairUsdt('BNB/USDT', new Set(['BNB']), 'market:bnb-usdt-dexscreener');
 }
 
 // When the external BTC/USDT rate is unavailable, derive it from the live
@@ -2175,6 +2184,25 @@ async function resolveBtcUsdt(markets) {
   return (await resolveBtcUsdtWithSource(markets)).rate;
 }
 
+// USDT value of one unit of every non-USDT quote currency used by the feeds.
+async function resolveQuoteRates(markets) {
+  const { rate: btcUsdt, source: btcUsdtSource } = await resolveBtcUsdtWithSource(markets);
+  const bnbUsdt = await dexscreenerBnbUsdt();
+  return {
+    btcUsdt,
+    btcUsdtSource,
+    bnbUsdt,
+    bnbUsdtSource: bnbUsdt ? 'dexscreener' : null
+  };
+}
+
+function quoteUsdtRate(quote, rates) {
+  const normalized = String(quote || '').toUpperCase();
+  if (BTC_QUOTED.has(normalized)) return { rate: rates?.btcUsdt || null, source: rates?.btcUsdtSource || null };
+  if (BNB_QUOTED.has(normalized)) return { rate: rates?.bnbUsdt || null, source: rates?.bnbUsdtSource || null };
+  return { rate: null, source: null };
+}
+
 async function coreSupplyYerb() {
   try {
     const supply = await cached('core-supply-yerb', 60000, () => supplyData());
@@ -2185,7 +2213,7 @@ async function coreSupplyYerb() {
   }
 }
 
-function marketReferenceSummary(markets, btcUsdt = null, btcUsdtSource = null) {
+function marketReferenceSummary(markets, rates = {}) {
   const sources = [];
 
   for (const market of markets || []) {
@@ -2204,18 +2232,21 @@ function marketReferenceSummary(markets, btcUsdt = null, btcUsdtSource = null) {
         nativeQuote: 'USDT',
         conversion: 'direct'
       });
-    } else if (BTC_QUOTED.has(quote) && btcUsdt > 0) {
-      sources.push({
-        exchange: market.exchange,
-        exchangeName: market.exchangeName,
-        pair: market.pair,
-        priceUsdt: last * btcUsdt,
-        nativeLast: last,
-        nativeQuote: quote,
-        quoteUsdt: btcUsdt,
-        conversion: 'btc'
-      });
+      continue;
     }
+    const { rate, source } = quoteUsdtRate(quote, rates);
+    if (!(rate > 0)) continue;
+    sources.push({
+      exchange: market.exchange,
+      exchangeName: market.exchangeName,
+      pair: market.pair,
+      priceUsdt: last * rate,
+      nativeLast: last,
+      nativeQuote: quote,
+      quoteUsdt: rate,
+      quoteUsdtSource: source,
+      conversion: BTC_QUOTED.has(quote) ? 'btc' : 'bnb'
+    });
   }
 
   const prices = sources.map((source) => source.priceUsdt);
@@ -2244,8 +2275,10 @@ function marketReferenceSummary(markets, btcUsdt = null, btcUsdtSource = null) {
     lowUsdt,
     highUsdt,
     rangePct,
-    btcUsdt: btcUsdt > 0 ? btcUsdt : null,
-    btcUsdtSource,
+    btcUsdt: rates.btcUsdt > 0 ? rates.btcUsdt : null,
+    btcUsdtSource: rates.btcUsdtSource || null,
+    bnbUsdt: rates.bnbUsdt > 0 ? rates.bnbUsdt : null,
+    bnbUsdtSource: rates.bnbUsdtSource || null,
     sourceCount: sources.length,
     sources
   };
@@ -2942,31 +2975,31 @@ async function handleApi(req, res, url) {
       ...market,
       valuation: { ...(market.valuation || {}), supplyYerb }
     }));
-    const { rate, source } = await resolveBtcUsdtWithSource(summaries);
-    return sendJson(res, 200, marketReferenceSummary(rows, rate, source));
+    return sendJson(res, 200, marketReferenceSummary(rows, await resolveQuoteRates(summaries)));
   }
 
   if (url.pathname === '/api/markets') {
     const summaries = await currentMarketSummaries(true);
     const supplyYerb = await coreSupplyYerb();
-    const { rate: btcUsdt, source: btcUsdtSource } = await resolveBtcUsdtWithSource(summaries);
+    const rates = await resolveQuoteRates(summaries);
     const marketRows = await Promise.all(summaries.map(async market => ({
       ...market,
       valuation: { ...(market.valuation || {}), supplyYerb },
       history7d: await marketHistoryFor(market, market.ticker.last)
     })));
-    const reference = marketReferenceSummary(marketRows, btcUsdt, btcUsdtSource);
+    const reference = marketReferenceSummary(marketRows, rates);
     const markets = marketRows.map(market => {
       if (!market.available) return market;
       const last = marketNumber(market.ticker?.last);
       if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
       const quote = String(market.quote || '').toUpperCase();
-      const lastUsdt = quote === 'USDT' ? last : BTC_QUOTED.has(quote) && btcUsdt > 0 ? last * btcUsdt : null;
+      const { rate: quoteRate, source: quoteRateSource } = quoteUsdtRate(quote, rates);
+      const lastUsdt = quote === 'USDT' ? last : quoteRate > 0 ? last * quoteRate : null;
       const ticker = { ...(market.ticker || {}), last };
       if (lastUsdt !== null && lastUsdt !== last) {
         ticker.lastUsdt = lastUsdt;
-        ticker.quoteUsdt = btcUsdt;
-        ticker.btcUsdtSource = btcUsdtSource;
+        ticker.quoteUsdt = quoteRate;
+        ticker.quoteUsdtSource = quoteRateSource;
       }
       return {
         ...market,
