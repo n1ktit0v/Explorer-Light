@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F9C1</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A4D8</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -1992,13 +1992,13 @@ async function renderNetworkMap() {
       y: tourFrom.y + (tourTo.y - tourFrom.y) * smooth
     };
     applyMapView();
-    if (now - tourStarted >= 6000) {
+    if (now - tourStarted >= 5100) {
       tourStarted = null;
       // Drop the compositing layer and let the browser paint a crisp frame during the pause.
       canvas.classList.remove("is-animating");
       void stage.offsetWidth;
       clearTimeout(tourResumeTimer);
-      tourResumeTimer = setTimeout(startTour, 1200);
+      tourResumeTimer = setTimeout(startTour, 2100);
       return;
     }
     startTour();
