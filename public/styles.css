@@ -9969,7 +9969,11 @@ html[data-layout-theme="new"] :is(.layout-toggle, .rpc-state, .reference-range b
   border-radius: 8px;
 }
 html[data-layout-theme="new"] .layout-toggle button { color: var(--muted); }
-html[data-layout-theme="new"] .layout-toggle button.is-active,
+html[data-layout-theme="new"] .layout-toggle button.is-active {
+  background: var(--panel-raised);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
 html[data-layout-theme="new"] .reference-range button[aria-pressed="true"] {
   background: #7ee33f;
   color: #17251b;
