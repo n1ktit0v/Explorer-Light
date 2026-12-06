@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F512</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A6B7</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -2028,7 +2028,12 @@ async function renderNetworkMap() {
     if (!stage) return;
     canvas.classList.add('is-animating');
     clearTimeout(mapAnimTimer);
-    mapAnimTimer = setTimeout(() => canvas.classList.remove('is-animating'), 200);
+    mapAnimTimer = setTimeout(() => {
+      canvas.classList.remove('is-animating');
+      // Force a crisp re-raster of the inline SVG at the final zoom.
+      stage.style.transform = stage.style.transform + '';
+      void stage.offsetWidth;
+    }, 60);
     clampMapView();
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
