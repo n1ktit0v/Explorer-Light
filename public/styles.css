@@ -1918,8 +1918,7 @@ tbody tr:hover {
   aspect-ratio: 1 / 1;
   width: min(100%, calc(100vh - 280px));
   margin-inline: auto;
-  min-height: 420px;
-  overflow: hidden;
+    overflow: hidden;
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -2219,7 +2218,6 @@ tbody tr:hover {
   }
 
   .network-map-canvas {
-    min-height: 360px;
   }
 }
 
@@ -2243,7 +2241,6 @@ tbody tr:hover {
 
   .network-map-canvas {
     aspect-ratio: 1 / 1;
-    min-height: 420px;
   }
 
   .network-map-base {
@@ -9613,7 +9610,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 /* Network map explorer: filtering, coverage and an accessible node directory. */
 .network-map-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .network-map-workspace .network-map-panel { min-width: 0; margin: 0; background: var(--panel-solid); border-color: var(--line); }
-.network-map-workspace .network-map-canvas { min-height: 400px; }
+.network-map-workspace .network-map-canvas { }
 .network-map-workspace .network-map-base { opacity: .32; }
 .map-toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 20px 0; }
 .map-updated { flex-basis: 100%; font-size: 12px; color: var(--muted); }
@@ -9634,13 +9631,13 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 @media (max-width: 600px) {
   .network-map-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .map-toolbar label { flex-basis: 100%; }
-  .network-map-workspace .network-map-canvas { min-height: 300px; }
+  .network-map-workspace .network-map-canvas { }
   .network-map-detail { top: 8px; right: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); padding: 12px; }
 }
 
 /* A full-width map with a slow automatic camera tour. */
 .network-map-workspace { grid-template-columns: minmax(0, 1fr); }
-.network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; min-height: 480px; }
+.network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; }
 .network-map-workspace .network-map-base { opacity: .9; }
 .network-map-workspace .network-map-grid { opacity: .45; }
 .network-pin.status-online { --pin-color: #7ff4ad; }
@@ -9656,7 +9653,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .map-tour-controls span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .network-map-workspace .network-map-controls button { border-radius: 4px; background: var(--panel-solid); }
 @media (max-width: 600px) {
-  .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; min-height: 340px; }
+  .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; }
   .map-tour-controls { left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 8px; gap: 8px; }
   .map-tour-controls span { font-size: 11px; }
 }
