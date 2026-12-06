@@ -1854,10 +1854,7 @@ async function renderNetworkMap() {
   const allowedFilters = new Set(['all', 'countries', 'reachable', 'offline', 'pose-banned', 'plotted', 'unlocated', 'online', 'slow', 'penalized']);
   let activeFilter = allowedFilters.has(params.get('filter')) ? params.get('filter') : 'all';
 
-  const [data, mapLabels] = await Promise.all([
-    api('/api/network-map?view=' + encodeURIComponent(view)),
-    fetch('/map-labels.json').then(r => r.ok ? r.json() : []).catch(() => [])
-  ]);
+  const data = await api('/api/network-map?view=' + encodeURIComponent(view));
 
   setRpcState('online', 'Core online');
   document.title = 'Network Map · 42-coin Explorer';
@@ -1908,20 +1905,13 @@ async function renderNetworkMap() {
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
         '<div id="network-map-stage" class="network-map-stage">' +
           '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
-          '<div class="network-map-labels" aria-hidden="true">' +
-            (Array.isArray(mapLabels) ? mapLabels : [])
-              .filter(l => l && !l.ocean && Number.isFinite(Number(l.left)) && Number.isFinite(Number(l.top)))
-              .map(l =>
-                '<span class="map-label' + (l.major ? ' map-label-major' : '') + '" style="left:' + Math.max(0, Math.min(100, Number(l.left))) + '%;top:' + Math.max(0, Math.min(100, Number(l.top))) + '%">' + esc(String(l.text)) + '</span>'
-              ).join('') +
-          '</div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
         '</div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 9C1E</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 D47B</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +

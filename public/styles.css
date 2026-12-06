@@ -9628,14 +9628,11 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 /* Local vector geography stays crisp through the camera tour. */
 .network-map-workspace .network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
 .network-map-vector { display: block; width: 100%; height: 100%; }
-.network-map-labels { position: absolute; inset: 0; pointer-events: none; }
-.network-map-labels { z-index: 6; }
-.network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: 0; transition: opacity .8s ease; text-shadow: 0 1px 3px #000; white-space: nowrap; }
-.network-map-labels .map-label-major { font-size: 14px; opacity: .95; }
-.network-map-labels .map-label-ocean { color: #9fd8e8; opacity: .4; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
-.map-detail-zoom .network-map-labels .map-label-major { font-size: 14px; opacity: .95; }
-.map-close-zoom .network-map-labels .map-label:not(.map-label-ocean) { opacity: .75; }
-.map-close-zoom .network-map-labels .map-label-major { font-size: 15px; opacity: 1; }
+.network-map-base .map-text { fill: #d7efe6; font: 600 42px var(--mono); paint-order: stroke; stroke: rgba(4, 16, 12, .85); stroke-width: 6px; stroke-linejoin: round; opacity: 0; transition: opacity .8s ease; }
+.network-map-base .map-text-major { font-size: 56px; opacity: .92; }
+.map-detail-zoom .network-map-base .map-text-major { opacity: 1; }
+.map-close-zoom .network-map-base .map-text { opacity: .8; }
+.map-close-zoom .network-map-base .map-text-major { opacity: 1; }
 .network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0; stroke-opacity: .7; stroke-width: .65; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .network-map-vector .map-borders path { fill: none; stroke: #7ce0d0; stroke-opacity: .5; stroke-width: .5; vector-effect: non-scaling-stroke; }
 .network-map-vector .map-ocean-disk { fill: #005080; }
@@ -9728,7 +9725,6 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .network-map-vector .map-land path { fill: #003049; stroke: #9fe8dc; stroke-opacity: .85; stroke-width: .75; }
 .network-map-vector .map-borders path { stroke: #9fe8dc; stroke-opacity: .65; stroke-width: .6; }
 .network-map-vector .map-ocean-disk { fill: #005080; }
-.network-map-labels .map-label-ocean { opacity: .3; }
 .map-ocean-labels { opacity: .25; }
 .network-map-workspace .network-pin.cluster { border-width: 2px; background: #081b24; }
 .network-map-workspace .network-pin.cluster span { font-size: 11px; font-weight: 700; }
