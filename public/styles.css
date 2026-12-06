@@ -2012,7 +2012,8 @@ tbody tr:hover {
   border-radius: 4px;
   background: transparent;
   color: #fff;
-  font: 600 9px/1.4 var(--mono);
+  font: 700 10px/1.4 var(--mono);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -9661,8 +9662,8 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 /* Local vector geography stays crisp through the camera tour. */
 .network-map-workspace .network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
 .network-map-vector { display: block; width: 100%; height: 100%; }
-.network-map-base .map-text { fill: #d7efe6; font-family: var(--mono); font-weight: 600; font-size: calc(44px * var(--map-text-scale, 1)); paint-order: stroke; stroke: rgba(4, 16, 12, .85); stroke-width: calc(6px * var(--map-text-scale, 1)); stroke-linejoin: round; opacity: 0; transition: opacity .8s ease; }
-.network-map-base .map-text-major { font-size: calc(56px * var(--map-text-scale, 1)); opacity: .92; }
+.network-map-base .map-text { fill: #eafaf3; font-family: var(--mono); font-weight: 700; font-size: calc(46px * var(--map-text-scale, 1)); paint-order: stroke; stroke: rgba(2, 10, 8, .95); stroke-width: calc(7px * var(--map-text-scale, 1)); stroke-linejoin: round; opacity: 0; transition: opacity .8s ease; }
+.network-map-base .map-text-major { font-size: calc(58px * var(--map-text-scale, 1)); opacity: .95; }
 .map-detail-zoom .network-map-base .map-text-major { opacity: 1; }
 .map-close-zoom .network-map-base .map-text { opacity: .45; }
 .map-close-zoom .network-map-base .map-text-major { opacity: 1; }
