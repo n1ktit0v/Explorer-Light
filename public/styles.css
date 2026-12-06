@@ -2059,8 +2059,8 @@ tbody tr:hover {
   overflow: auto;
   z-index: 12;
   border: 1px solid var(--line-strong);
-  background: rgba(5, 13, 8, .96);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(16px);
 }
 
@@ -2105,7 +2105,7 @@ tbody tr:hover {
 
 .map-node-row {
   padding: 10px 0;
-  border-top: 1px solid rgba(164, 255, 178, .075);
+  border-top: 1px solid var(--line);
 }
 
 .map-node-row > div {
