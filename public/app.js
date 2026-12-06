@@ -1911,6 +1911,7 @@ async function renderNetworkMap() {
         '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
+          '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
           '<button type="button" data-map-zoom="reset">Reset view \u00b7 D3A6</button>' +
         '</div>' +
