@@ -1910,7 +1910,7 @@ async function renderNetworkMap() {
           '<img class="network-map-base" src="/api/map-svg" alt="" aria-hidden="true">' +
           '<div class="network-map-labels" aria-hidden="true">' +
             (Array.isArray(mapLabels) ? mapLabels : []).map(l =>
-              '<span class="map-label' + (l.major ? ' map-label-major' : '') + '" style="left:' + Number(l.left) + '%;top:' + Number(l.top) + '%">' + esc(String(l.text)) + '</span>'
+              '<span class="map-label' + (l.ocean ? ' map-label-ocean' : l.major ? ' map-label-major' : '') + '" style="left:' + Number(l.left) + '%;top:' + Number(l.top) + '%">' + esc(String(l.text)) + '</span>'
             ).join('') +
           '</div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
@@ -1921,7 +1921,7 @@ async function renderNetworkMap() {
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
           '<button type="button" data-map-zoom="reset">Reset view</button>' +
         '</div>' +
-        '<div class="network-map-hint">Select a cluster to zoom · drag to explore</div>' +
+        '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
         '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
       '</div>' +
@@ -2032,6 +2032,8 @@ async function renderNetworkMap() {
     stage.style.transform =
       'translate(' + mapView.x.toFixed(2) + 'px,' + mapView.y.toFixed(2) + 'px) scale(' +
       mapView.scale.toFixed(4) + ')';
+    const zoomBadge = document.getElementById('map-zoom-level');
+    if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
 
     if (pinsElement) {
       // The map stage scales geographic positions. Counter-scale the pins so
