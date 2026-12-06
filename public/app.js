@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 E83C</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F512</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -1940,6 +1940,7 @@ async function renderNetworkMap() {
 
   let currentClusters = [];
   let mapView = { scale: 1, x: 0, y: 0 };
+  let mapAnimTimer = null;
   let dragState = null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let touring = false;
@@ -2025,6 +2026,9 @@ async function renderNetworkMap() {
 
   function applyMapView() {
     if (!stage) return;
+    canvas.classList.add('is-animating');
+    clearTimeout(mapAnimTimer);
+    mapAnimTimer = setTimeout(() => canvas.classList.remove('is-animating'), 200);
     clampMapView();
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
