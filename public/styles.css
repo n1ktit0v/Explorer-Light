@@ -9669,7 +9669,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-workspace .network-pin.cluster span { color: var(--pin-color); font-size: 9px; }
 .map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-solid); box-shadow: var(--shadow); }
 .map-tour-controls button { white-space: nowrap; color: var(--green-hot); background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer; }
-.map-tour-controls span { display: none; }
+.map-tour-controls span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .network-map-workspace .network-map-controls button { border-radius: 4px; background: var(--panel-solid); }
 @media (max-width: 600px) {
   .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; }

@@ -159,7 +159,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes('map-fullscreen'));
   assert.ok(app.includes('map-corner-tr'));
   assert.ok(app.includes('map-reset-view'));
-  assert.ok(css.includes('.map-tour-controls span { display: none; }'));
+  assert.ok(!css.includes('.map-tour-controls span { display: none; }'));
   assert.ok(app.includes('finePointer ? 16 : 6'));
   assert.ok(app.includes('void stage.offsetWidth'));
   assert.ok(css.includes('.network-map-base svg {'));
