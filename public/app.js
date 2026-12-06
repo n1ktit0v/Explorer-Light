@@ -409,6 +409,8 @@ function referencePriceChart(history, fourExchangeHistory, range) {
     '</select></label><output class="reference-point-announcement" aria-live="polite"></output></div></section>';
 }
 
+const BTC_RATE_SOURCES = { coingecko: 'CoinGecko', dexscreener: 'DexScreener', implied: 'derived from 42 pairs' };
+
 function marketValuationCell(market, hasLiveData) {
   const { marketCapUsdt, supplyYerb } = market.valuation || {};
   if (marketCapUsdt == null) {
@@ -420,8 +422,9 @@ function marketValuationCell(market, hasLiveData) {
   const quote = String(market.quote || 'USDT').toUpperCase();
   let priceLines = '<span>Last price: ' + esc(formatRate(ticker.last)) + ' ' + esc(quote) + ' / 42</span>';
   if (ticker.lastUsdt != null && ticker.quoteUsdt > 0 && quote !== 'USDT') {
+    const via = ticker.btcUsdtSource ? BTC_RATE_SOURCES[ticker.btcUsdtSource] || ticker.btcUsdtSource : '';
     priceLines +=
-      '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / ' + esc(quote) + '</span>' +
+      '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / ' + esc(quote) + (via ? ' (' + esc(via) + ')' : '') + '</span>' +
       '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>';
   }
   return '<span class="market-valuation"><small>VALUATION</small>' +
@@ -452,12 +455,16 @@ function marketAverageValue(reference) {
     return '<span>' + esc(source.exchangeName + ': ' + price) +
       (conversion ? '<small>' + esc(conversion) + '</small>' : '') + '</span>';
   }).join('');
+  const rateLine = reference.btcUsdt > 0 && reference.btcUsdtSource
+    ? '<span>BTC/USDT rate: ' + esc(number(reference.btcUsdt, 16)) + ' USDT (via ' +
+      esc(BTC_RATE_SOURCES[reference.btcUsdtSource] || reference.btcUsdtSource) + ')</span>'
+    : '';
   return '<span class="market-valuation market-cap-valuation">' +
     '<button type="button" class="market-valuation-trigger" aria-label="Average 42 price: ' +
     esc(value) + ' USDT" aria-describedby="market-average-tooltip">' +
     esc(value) + '</button>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="market-average-tooltip" role="tooltip" hidden>' +
-    '<strong>Prices used in the average</strong>' + rows + '</span></span>';
+    '<strong>Prices used in the average</strong>' + rows + rateLine + '</span></span>';
 }
 
 function marketCapValue(reference, showUnit = true) {

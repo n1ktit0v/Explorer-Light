@@ -407,11 +407,33 @@ test('reference average converts BTC-quoted pairs through the BTC/USDT rate and 
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(config.includes("coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3'"));
   assert.ok(server.includes("const BTC_QUOTED = new Set(['BTC', 'BTCB', 'WBNB']);"));
-  assert.ok(server.includes("marketReferenceSummary(marketRows, btcUsdt)"));
+  assert.ok(server.includes("marketReferenceSummary(marketRows, btcUsdt, btcUsdtSource)"));
   assert.ok(server.includes("priceUsdt: last * btcUsdt"));
   assert.ok(server.includes('function impliedBtcUsdt(markets)'));
-  assert.ok(server.includes('return (await btcUsdtPrice()) || impliedBtcUsdt(markets);'));
+  assert.ok(server.includes('async function resolveBtcUsdtWithSource(markets)'));
+  assert.ok(server.includes("if (coingecko) return { rate: coingecko, source: 'coingecko' };"));
+  assert.ok(server.includes("if (dexscreener) return { rate: dexscreener, source: 'dexscreener' };"));
+  assert.ok(server.includes("return implied ? { rate: implied, source: 'implied' } : { rate: null, source: null };"));
+  assert.ok(server.includes('return (await resolveBtcUsdtWithSource(markets)).rate;'));
   assert.ok(server.includes('usdtPrice / price'));
   assert.ok(app.includes("' ' + esc(quote) + ' / 42</span>'"));
   assert.ok(app.includes("quote !== 'USDT'"));
+});
+
+test('BTC/USDT rate falls back to DexScreener search before the implied 42-pair rate and tooltips name the source', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('async function dexscreenerBtcUsdt()'));
+  assert.ok(server.includes("cached('market:btc-usdt-dexscreener', 60000"));
+  assert.ok(server.includes("'/latest/dex/search?q=' + encodeURIComponent('BTC/USDT')"));
+  assert.ok(server.includes("new Set(['BTC', 'BTCB', 'WBTC'])"));
+  assert.ok(server.includes("new Set(['USDT', 'USDC'])"));
+  assert.ok(server.includes('marketReferenceSummary(marketRows, btcUsdt, btcUsdtSource)'));
+  assert.ok(server.includes('marketReferenceSummary(rows, rate, source)'));
+  assert.ok(server.includes('btcUsdtSource,'));
+  assert.ok(server.includes('ticker.btcUsdtSource = btcUsdtSource;'));
+  assert.ok(app.includes("const BTC_RATE_SOURCES = { coingecko: 'CoinGecko', dexscreener: 'DexScreener', implied: 'derived from 42 pairs' };"));
+  assert.ok(app.includes("' (' + esc(via) + ')' : '')"));
+  assert.ok(app.includes("'<span>BTC/USDT rate: ' + esc(number(reference.btcUsdt, 16)) + ' USDT (via '"));
 });

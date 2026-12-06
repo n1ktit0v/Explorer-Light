@@ -283,10 +283,10 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`ADDRESS_INDEX_API_BASE\` | \`https://explorer.42-coin.org\` | External eIquidus explorer base used for address balance/history fallback |
 | \`NOFINEX_API_BASE\` | \`https://www.nofinex.com\` | NoFinex public API base (42/USDT, 42/BTC) |
 | \`ALTQUICK_API_BASE\` | \`https://altquick.com\` | AltQuick public API base (42/BTC) |
-| \`DEXSCREENER_API_BASE\` | \`https://api.dexscreener.com\` | DexScreener public API base (PancakeSwap BSC 42/WBNB, 42/BTCB) |
+| \`DEXSCREENER_API_BASE\` | \`https://api.dexscreener.com\` | DexScreener public API base (PancakeSwap BSC 42/WBNB, 42/BTCB; also the BTC/USDT rate fallback via pair search) |
 | \`RAYDIUM_API_BASE\` | \`https://api-v3.raydium.io\` | Raydium public API v3 base (Solana 42/WSOL pool) |
 | \`XBTS_API_BASE\` | \`https://api.xbts.io\` | XBTS DEX public API base (XBTSX.42/XBTSX.BTC) |
-| \`COINGECKO_API_BASE\` | \`https://api.coingecko.com/api/v3\` | CoinGecko base for the BTC/USDT conversion rate |
+| \`COINGECKO_API_BASE\` | \`https://api.coingecko.com/api/v3\` | CoinGecko base for the BTC/USDT conversion rate (free tier needs a key; falls back to DexScreener, then to the rate implied by the live 42 pairs) |
 | \`MARKETS_CACHE_MS\` | \`30000\` | External market response cache |
 | \`MARKETS_TIMEOUT_MS\` | \`10000\` | External market request timeout |
 | \`MARKETS_HISTORY_FILE\` | \`/var/lib/yerbas-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |
