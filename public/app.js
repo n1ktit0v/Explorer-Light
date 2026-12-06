@@ -575,7 +575,7 @@ async function renderMarkets() {
         railHeading('MARKET MATRIX', 'Live exchange values', 'exchange data · not consensus data') +
         '<div class="market-matrix">' + (rows || '<div class="ledger-empty">No market feeds are currently available.</div>') + '</div>' +
       '</section>' +
-      '<div class="market-disclaimer">Market data is informational and sourced from external exchanges. Blockchain state continues to come directly from 42-coin Core.</div>' +
+      '<div class="market-disclaimer">Market data is informational and sourced from external exchanges.</div>' +
     '</div>';
   bindMarketValuations(app);
   const referenceHistory = app.querySelector('#reference-history');
