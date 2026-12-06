@@ -1770,6 +1770,8 @@ async function pancakeswapMarketSummary(pair) {
       const priceUsd = marketNumber(match?.priceUsd);
       const liquidityUsd = marketNumber(match?.liquidity?.usd);
       const old24h = change24hPct !== null && change24hPct > -100 ? last / (1 + change24hPct / 100) : null;
+      // DexScreener volume is USD; express it in the pair's quote token (BTCB/WBNB).
+      const quoteVolumeNative = volumeUsd > 0 && priceUsd > 0 && last > 0 ? (volumeUsd * last) / priceUsd : null;
       return {
         ...listing,
         available: true,
@@ -1783,7 +1785,7 @@ async function pancakeswapMarketSummary(pair) {
           high: null,
           low: null,
           baseVolume: priceUsd > 0 && volumeUsd > 0 ? volumeUsd / priceUsd : null,
-          quoteVolume: volumeUsd > 0 ? volumeUsd : null,
+          quoteVolume: quoteVolumeNative !== null ? quoteVolumeNative : null,
           liquidityUsdt: liquidityUsd > 0 ? liquidityUsd : null
         }
       };

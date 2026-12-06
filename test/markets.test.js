@@ -68,6 +68,8 @@ test('NoFinex ticker reports quote-denominated volume next to base volume', asyn
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes('const quoteVolume = trades.reduce((sum, row) => sum + (row.price ?? 0) * (row.amount ?? 0), 0);'));
   assert.ok(server.includes('quoteVolume: quoteVolume > 0 ? quoteVolume : null'));
+  assert.ok(server.includes('const quoteVolumeNative = volumeUsd > 0 && priceUsd > 0 && last > 0 ? (volumeUsd * last) / priceUsd : null;'));
+  assert.ok(server.includes('quoteVolume: quoteVolumeNative !== null ? quoteVolumeNative : null,'));
 });
 
 test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () => {
