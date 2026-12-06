@@ -132,7 +132,9 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #005080; \}/g) || []).length === 2);
   assert.ok(css.includes('.network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0;'));
   assert.ok((svg.match(/<path /g) || []).length > 300);
-  assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
+  assert.ok(!/<script|<foreignObject|\son\w+=/i.test(svg));
+  assert.ok(!/href="(?!#)/i.test(svg));
+  assert.ok((svg.match(/<textPath href="#arc-/g) || []).length === 3);
   assert.ok(server.includes("url.pathname === '/api/map-svg'"));
   assert.ok(server.includes("sendFile(req, res, 'world-map-azimuthal.svg', 'image/svg+xml', 'no-store')"));
   assert.ok(server.includes("['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']]"));
