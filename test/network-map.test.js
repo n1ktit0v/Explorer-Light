@@ -91,6 +91,29 @@ test('detailed basemap is a local vector asset with borders, lakes and zoom labe
   assert.ok((svg.match(/<path /g) || []).length > 300);
   assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
   assert.ok(server.includes("['/world-map.svg', ['world-map.svg', 'image/svg+xml']]"));
-  assert.ok(app.includes("fetch('/world-map.svg?v="));
   assert.ok(app.includes("canvas.classList.toggle('map-detail-zoom'"));
+});
+
+test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-store and used with matching pin projection', async () => {
+  const svg = await readFile(new URL('../public/world-map-azimuthal.svg', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(svg.includes('viewBox="0 0 3600 3600"'));
+  assert.ok(svg.includes('class="map-land"'));
+  assert.ok(svg.includes('map-ocean-disk'));
+  assert.ok((svg.match(/<path /g) || []).length > 300);
+  assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
+  assert.ok(server.includes("url.pathname === '/api/map-svg'"));
+  assert.ok(server.includes("sendFile(req, res, 'world-map-azimuthal.svg', 'image/svg+xml', 'no-store')"));
+  assert.ok(server.includes("['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']]"));
+  assert.ok(server.includes("['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']]"));
+  assert.ok(app.includes('<img class="network-map-base" src="/api/map-svg"'));
+  assert.ok(app.includes("fetch('/map-labels.json')"));
+  assert.ok(app.includes('network-map-labels'));
+  assert.ok(app.includes('const c = Math.max(0, Math.PI / 2 - phi);'));
+  assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.sin(lambda) * (1800 / Math.PI)) / 3600'));
+  assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.cos(lambda) * (1800 / Math.PI)) / 3600'));
+  assert.ok(!app.includes('upload.wikimedia.org'));
+  assert.ok(/\.network-map-canvas \{\s*position: relative;\s*aspect-ratio: 1 \/ 1/.test(css));
 });

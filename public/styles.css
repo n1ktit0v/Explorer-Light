@@ -1913,7 +1913,7 @@ tbody tr:hover {
 
 .network-map-canvas {
   position: relative;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 1 / 1;
   min-height: 420px;
   overflow: hidden;
   touch-action: none;
@@ -2216,7 +2216,7 @@ tbody tr:hover {
   }
 
   .network-map-canvas {
-    aspect-ratio: 1.35 / 1;
+    aspect-ratio: 1 / 1;
     min-height: 420px;
   }
 
@@ -9615,8 +9615,8 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 
 /* A full-width map with a slow automatic camera tour. */
 .network-map-workspace { grid-template-columns: minmax(0, 1fr); }
-.network-map-workspace .network-map-canvas { aspect-ratio: 2 / 1; min-height: 480px; }
-.network-map-workspace .network-map-base { opacity: .48; filter: invert(68%) sepia(14%) saturate(600%) hue-rotate(110deg) brightness(110%); }
+.network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; min-height: 480px; }
+.network-map-workspace .network-map-base { opacity: .9; }
 .network-map-workspace .network-map-grid { opacity: .45; }
 .network-pin.status-online { --pin-color: #7ff4ad; }
 .network-pin.status-slow { --pin-color: #f0d18a; }
@@ -9631,7 +9631,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .map-tour-controls span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .network-map-workspace .network-map-controls button { border-radius: 4px; background: rgba(3,14,19,.92); }
 @media (max-width: 600px) {
-  .network-map-workspace .network-map-canvas { aspect-ratio: 1.25 / 1; min-height: 340px; }
+  .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; min-height: 340px; }
   .map-tour-controls { left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 8px; gap: 8px; }
   .map-tour-controls span { font-size: 11px; }
 }
@@ -9639,6 +9639,9 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 /* Local vector geography stays crisp through the camera tour. */
 .network-map-workspace div.network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
 .network-map-vector { display: block; width: 100%; height: 100%; }
+.network-map-labels { position: absolute; inset: 0; pointer-events: none; }
+.network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: .55; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.network-map-labels .map-label-major { font-size: 13px; opacity: .85; }
 .network-map-vector .map-land path { fill: #193e42; stroke: #5e9290; stroke-opacity: .65; stroke-width: .65; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .network-map-vector .map-lakes path { fill: #071c24; stroke: #568986; stroke-opacity: .5; stroke-width: .4; vector-effect: non-scaling-stroke; }
 .map-ocean-labels { fill: #70aaa9; opacity: .38; font: 24px sans-serif; letter-spacing: 5px; text-anchor: middle; pointer-events: none; }

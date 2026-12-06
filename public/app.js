@@ -23,7 +23,7 @@ const pageApiPaths = new Set();
 let refreshResponses = null;
 let pageGeneration = 0;
 let disposeMap = null;
-let mapSvgPromise = null;
+// basemap: <img src="/api/map-svg"> (azimuthal equidistant, north pole)
 
 async function api(path) {
   if (!path.startsWith('/api/search')) pageApiPaths.add(path);
@@ -1779,9 +1779,16 @@ function networkMapClusters(items) {
   return [...groups.values()];
 }
 
+// Azimuthal equidistant projection centered at the north pole, matching
+// world-map-azimuthal.svg (square 3600x3600 viewBox on a square canvas):
+// x = 1800 + xr * 1800/pi, y = 1800 - yr * 1800/pi, where c is the colatitude.
 function networkMapPinPosition(latitude, longitude) {
-  const left = ((Number(longitude) + 180) / 360) * 100;
-  const top = ((90 - Number(latitude)) / 180) * 100;
+  const phi = Number(latitude) * Math.PI / 180;
+  const lambda = Number(longitude) * Math.PI / 180;
+  const c = Math.max(0, Math.PI / 2 - phi);
+  const k = c / Math.max(Math.sin(c), 1e-6);
+  const left = ((1800 + k * Math.cos(phi) * Math.sin(lambda) * (1800 / Math.PI)) / 3600) * 100;
+  const top = ((1800 + k * Math.cos(phi) * Math.cos(lambda) * (1800 / Math.PI)) / 3600) * 100;
 
   return {
     left: Math.max(0, Math.min(100, left)),
@@ -1847,9 +1854,9 @@ async function renderNetworkMap() {
   const allowedFilters = new Set(['all', 'countries', 'reachable', 'offline', 'pose-banned', 'plotted', 'unlocated', 'online', 'slow', 'penalized']);
   let activeFilter = allowedFilters.has(params.get('filter')) ? params.get('filter') : 'all';
 
-  const [data, mapSvg] = await Promise.all([
+  const [data, mapLabels] = await Promise.all([
     api('/api/network-map?view=' + encodeURIComponent(view)),
-    (mapSvgPromise ||= fetch('/world-map.svg?v=20261026-1').then(response => response.ok ? response.text() : '').catch(() => ''))
+    fetch('/map-labels.json').then(r => r.ok ? r.json() : []).catch(() => [])
   ]);
 
   setRpcState('online', 'Core online');
@@ -1908,7 +1915,12 @@ async function renderNetworkMap() {
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
         '<div id="network-map-stage" class="network-map-stage">' +
-          (mapSvg ? '<div class="network-map-base" aria-hidden="true">' + mapSvg + '</div>' : '<img class="network-map-base" src="https://upload.wikimedia.org/wikipedia/commons/5/51/BlankMap-Equirectangular.svg" alt="" aria-hidden="true">') +
+          '<img class="network-map-base" src="/api/map-svg" alt="" aria-hidden="true">' +
+          '<div class="network-map-labels" aria-hidden="true">' +
+            (Array.isArray(mapLabels) ? mapLabels : []).map(l =>
+              '<span class="map-label' + (l.major ? ' map-label-major' : '') + '" style="left:' + Number(l.left) + '%;top:' + Number(l.top) + '%">' + esc(String(l.text)) + '</span>'
+            ).join('') +
+          '</div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
         '</div>' +
@@ -1925,7 +1937,7 @@ async function renderNetworkMap() {
         '<span>' + esc(data.source) + '</span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
         '<span>Node locations are approximate and derived from IP geolocation. Exact operator locations are not exposed.</span>' +
-        '<span>Geo: HackMyIP · Map: ' + (mapSvg ? 'Natural Earth · 1:50m · public domain' : 'Wikimedia Commons CC0') + '</span>' +
+        '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
       '</div>' +
     '</section></div>';
   const canvas = document.querySelector('#network-map-canvas');

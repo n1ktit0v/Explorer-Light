@@ -2995,6 +2995,10 @@ async function handlePublicApi(req, res, url) {
 }
 
 async function handleApi(req, res, url) {
+  if (url.pathname === '/api/map-svg') {
+    return await sendFile(req, res, 'world-map-azimuthal.svg', 'image/svg+xml', 'no-store');
+  }
+
   if (url.pathname === '/api/address-watch') {
     const data = await cached('address-watch:xeggex', 300000, () => lastXeggeXSend(rpc));
     return sendJson(res, 200, data);
@@ -3359,6 +3363,8 @@ async function handleApi(req, res, url) {
 
 const staticFiles = new Map([
   ['/world-map.svg', ['world-map.svg', 'image/svg+xml']],
+  ['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']],
+  ['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
@@ -3366,7 +3372,7 @@ const staticFiles = new Map([
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]
 ]);
 
-async function sendFile(req, res, fileName, contentType, cacheControl = 'public, max-age=300') {
+async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cache') {
   const data = await fs.readFile(path.join(publicDir, fileName));
   res.writeHead(200, securityHeaders({
     'content-type': contentType,
@@ -3408,7 +3414,7 @@ async function requestHandler(req, res) {
     }
 
     const staticFile = staticFiles.get(url.pathname);
-    if (staticFile) return await sendFile(req, res, staticFile[0], staticFile[1]);
+    if (staticFile) return await sendFile(req, res, staticFile[0], staticFile[1], staticFile[2] || 'no-cache');
 
     if (url.pathname === '/info') {
       return await sendFile(req, res, 'info.html', 'text/html; charset=utf-8', 'no-cache');
