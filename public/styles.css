@@ -9620,8 +9620,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .map-empty { padding: 14px 0; line-height: 1.6; font-size: 14px; }
 .network-map-canvas { touch-action: pan-y; }
 .network-map-workspace:fullscreen { background: var(--ink); padding: 12px; }
-.network-map-workspace:fullscreen .network-map-canvas { width: min(100%, calc(100vh - 120px)); }
-.network-map-workspace:fullscreen .network-map-foot { display: none; }
+.network-map-workspace:fullscreen .network-map-canvas { width: min(100%, 100vh); }
 @media (pointer: coarse) { #map-fullscreen { display: none; } }
 .network-map-canvas.is-zoomed { touch-action: none; }
 .network-map-canvas:focus-visible { outline: 2px solid var(--green-hot); outline-offset: -3px; }

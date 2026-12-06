@@ -1913,7 +1913,7 @@ async function renderNetworkMap() {
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F7C2</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A1C8</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -2056,16 +2056,10 @@ async function renderNetworkMap() {
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
-    if (finePointer) {
-      stage.style.zoom = '';
-      stage.style.transform =
-        'translate(' + mapView.x.toFixed(2) + 'px,' + mapView.y.toFixed(2) + 'px) scale(' +
-        mapView.scale.toFixed(4) + ')';
-    } else {
-      // Touch devices: CSS zoom forces a real layout+repaint on every frame (iOS-safe, crisp).
-      stage.style.transform = 'translate(' + mapView.x.toFixed(2) + 'px,' + mapView.y.toFixed(2) + 'px)';
-      stage.style.zoom = mapView.scale;
-    }
+    stage.style.zoom = '';
+    stage.style.transform =
+      'translate(' + mapView.x.toFixed(2) + 'px,' + mapView.y.toFixed(2) + 'px) scale(' +
+      mapView.scale.toFixed(4) + ')';
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
