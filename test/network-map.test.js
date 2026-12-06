@@ -103,10 +103,10 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(svg.includes('viewBox="0 0 3600 3600"'));
   assert.ok(svg.includes('class="map-land"'));
   assert.ok(svg.includes('map-ocean-disk'));
-  assert.ok(svg.includes('class="map-ocean-disk" cx="1800" cy="1800" r="1798" fill="#41eb34"'));
-  assert.ok(svg.includes('<path fill="#0a4d6e" stroke="#7ce0d0"'));
-  assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #41eb34; \}/g) || []).length === 2);
-  assert.ok(css.includes('.network-map-vector .map-land path { fill: #0a4d6e; stroke: #7ce0d0;'));
+  assert.ok(svg.includes('class="map-ocean-disk" cx="1800" cy="1800" r="1798" fill="#005080"'));
+  assert.ok(svg.includes('<path fill="#00283f" stroke="#7ce0d0"'));
+  assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #005080; \}/g) || []).length === 2);
+  assert.ok(css.includes('.network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0;'));
   assert.ok((svg.match(/<path /g) || []).length > 300);
   assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
   assert.ok(server.includes("url.pathname === '/api/map-svg'"));
