@@ -2034,7 +2034,7 @@ tbody tr:hover {
   display: grid;
   place-items: center;
   border: 1px solid var(--line-strong);
-  background: rgba(5, 13, 8, .94);
+  background: var(--panel-solid);
   color: var(--green-hot);
   cursor: pointer;
   font: 800 16px/1 var(--mono);
@@ -2043,8 +2043,8 @@ tbody tr:hover {
 
 .network-map-controls button:hover,
 .network-map-controls button:focus-visible {
-  border-color: rgba(141, 241, 158, .5);
-  background: rgba(14, 31, 20, .97);
+  border-color: var(--green-dim);
+  background: var(--panel-raised);
 }
 
 .network-map-hint {
@@ -2053,8 +2053,8 @@ tbody tr:hover {
   top: 18px;
   z-index: 10;
   padding: 8px 10px;
-  border: 1px solid rgba(164, 255, 178, .12);
-  background: rgba(5, 13, 8, .74);
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
   color: var(--muted);
   pointer-events: none;
   font: 8px/1 var(--mono);
@@ -9581,7 +9581,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 
 /* Network map explorer: filtering, coverage and an accessible node directory. */
 .network-map-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
-.network-map-workspace .network-map-panel { min-width: 0; margin: 0; }
+.network-map-workspace .network-map-panel { min-width: 0; margin: 0; background: var(--panel-solid); border-color: var(--line); }
 .network-map-workspace .network-map-canvas { min-height: 400px; }
 .network-map-workspace .network-map-base { opacity: .32; }
 .map-toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 20px 0; }
@@ -9593,7 +9593,6 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .network-map-canvas { touch-action: pan-y; }
 .network-map-canvas.is-zoomed { touch-action: none; }
 .network-map-canvas:focus-visible { outline: 2px solid var(--green-hot); outline-offset: -3px; }
-.map-zoom-level { position: absolute; top: 20px; right: 20px; font: 12px var(--mono); padding: 8px; background: rgba(0,0,0,.6); border-radius: 4px; }
 button.map-legend-item { color: inherit; font: inherit; background: transparent; border: 1px solid transparent; padding: 6px; cursor: pointer; }
 button.map-legend-item.active { border-color: var(--line-strong); border-radius: 4px; }
 .network-map-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -9606,7 +9605,6 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
   .map-toolbar label { flex-basis: 100%; }
   .network-map-workspace .network-map-canvas { min-height: 300px; }
   .network-map-detail { top: 8px; right: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); padding: 12px; }
-  .map-zoom-level { top: 10px; right: 10px; }
 }
 
 /* A full-width map with a slow automatic camera tour. */
@@ -9622,10 +9620,10 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-workspace .network-pin { width: 9px; height: 9px; background: var(--pin-color); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 6px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster { width: 25px; height: 25px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster span { color: var(--pin-color); font-size: 9px; }
-.map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: rgba(3,14,19,.92); box-shadow: 0 8px 24px #0006; }
+.map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-solid); box-shadow: var(--shadow); }
 .map-tour-controls button { white-space: nowrap; color: var(--green-hot); background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer; }
 .map-tour-controls span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.network-map-workspace .network-map-controls button { border-radius: 4px; background: rgba(3,14,19,.92); }
+.network-map-workspace .network-map-controls button { border-radius: 4px; background: var(--panel-solid); }
 @media (max-width: 600px) {
   .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; min-height: 340px; }
   .map-tour-controls { left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 8px; gap: 8px; }

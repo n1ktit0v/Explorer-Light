@@ -121,6 +121,12 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.cos(lambda) * (1800 / Math.PI)) / 3600'));
   assert.ok(!app.includes('upload.wikimedia.org'));
   assert.ok(!app.includes('network-map-hero'));
+  assert.ok(!app.includes('map-zoom-level'));
+  assert.ok(!css.includes('map-zoom-level'));
+  assert.ok(css.includes('.map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-solid);'));
+  assert.ok(css.includes('.network-map-workspace .network-map-panel { min-width: 0; margin: 0; background: var(--panel-solid); border-color: var(--line); }'));
+  assert.ok(/\.network-map-controls button \{[^}]*background: var\(--panel-solid\);/.test(css));
+  assert.ok(/\.network-map-hint \{[^}]*background: var\(--panel-solid\);/.test(css));
   assert.ok(!app.includes("'No location'"));
   assert.ok(css.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'));
   assert.ok(css.includes('background: var(--panel-solid);'));
