@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+test('layout theme toggle defaults to New and persists Original choice', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const theme = await readFile(new URL('../public/theme.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+
+  assert.ok(html.includes('data-layout-theme-option="new"'));
+  assert.ok(html.includes('data-layout-theme-option="original"'));
+  assert.ok(html.includes('>New</button>'));
+  assert.ok(html.includes('>Original</button>'));
+  assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
+  assert.ok(theme.includes("const fallbackTheme = 'new'"));
+  assert.ok(theme.includes('yerbas-explorer-layout-theme'));
+  assert.ok(theme.includes('localStorage.setItem(storageKey, theme)'));
+  assert.ok(theme.includes('yerbas-layout-theme-change'));
+  assert.ok(server.includes("['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']]"));
+});
+
+test('Original mode recreates the legacy Exor visual language', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(css.includes('html[data-layout-theme="original"]'));
+  assert.ok(css.includes('--ink: #222'));
+  assert.ok(css.includes('--panel-solid: #303030'));
+  assert.ok(css.includes('--panel-raised: #444'));
+  assert.ok(css.includes('--green: #00bc8c'));
+  assert.ok(css.includes('.original-header-panels'));
+  assert.ok(css.includes('.original-latest-table'));
+});
+
+test('Original home restores the classic Yerbas explorer hierarchy using live RPC data', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+
+  assert.ok(app.includes('async function renderOriginalHome()'));
+  assert.ok(app.includes("document.title = '42-coin Block Explorer'"));
+  assert.ok(app.includes('A listing of all verified 42-coin transactions'));
+  assert.ok(app.includes('Latest Transactions'));
+  assert.ok(app.includes("api('/ext/getsummary')"));
+  assert.ok(app.includes("api('/api/transactions?limit=500&blocks=' + pageSize + '&offsetBlocks=' + blockOffset)"));
+  assert.ok(app.includes("if (layoutTheme() === 'original' && location.pathname === '/')"));
+  assert.ok(app.includes("window.addEventListener('yerbas-layout-theme-change'"));
+});
+
+test('New and Original have independent header navigation treatments', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(!html.includes('href="/assets"'));
+  assert.ok(!html.includes('href="/smartnodes"'));
+  assert.ok(html.includes('https://github.com/42-coin/42'));
+  assert.ok(!html.includes('The-Yerbas-Endeavor'));
+  assert.ok(html.includes('class="header-link original-nav-link" href="/">Explorer</a>'));
+  assert.ok(html.includes('class="header-link original-nav-link" href="/transactions">Transactions</a>'));
+  assert.ok(html.includes('class="header-link original-nav-link" href="/markets">Markets</a>'));
+  assert.ok(css.includes('html[data-layout-theme="original"] .new-nav-link'));
+  assert.ok(css.includes('html[data-layout-theme="original"] .original-nav-link'));
+});
+
+
+test('Original palette matches the deployed legacy explorer colors', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(css.includes('--ink: #000000'));
+  assert.ok(css.includes('background: #4f7942'));
+  assert.ok(css.includes('background: #444444'));
+  assert.ok(css.includes('background: #0c0c0c'));
+  assert.ok(css.includes('background: #89c180'));
+});
+
+
+test('New theme applies the larger typography globally across Explorer pages', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(css.includes('New layout — global readability pass'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .mast-telemetry small'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .telemetry-cell > span'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .tape-age'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .asset-matrix-row'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .node-stream-row'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .market-exchange small'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .block-tx-type'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .ipfs-display-head span'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .map-node-row strong'));
+});
+
+test('global readability pass remains explicitly scoped to the New theme', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(css.includes('New layout — global readability pass'));
+  assert.ok(css.includes('html[data-layout-theme="new"] body'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .telemetry-cell > span'));
+  assert.ok(css.includes('html[data-layout-theme="original"] .original-pagination'));
+});
+
+
+test('Original latest transactions hides zero-value rows', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+
+  assert.ok(app.includes(".filter((tx) => Number(tx?.totalOutput || 0) > 0)"));
+});
+
+
+test('Original latest transactions paginates by ten blocks', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(app.includes('const pageSize = 10'));
+  assert.ok(app.includes("'&offsetBlocks=' + blockOffset"));
+  assert.ok(app.includes('new Set()'));
+  assert.ok(app.includes('.slice(0, pageSize)'));
+  assert.ok(app.includes("'<span class=\"original-page-status\">Page ' + number(page) + ' of ' + number(totalPages) + '</span>'"));
+  assert.ok(app.includes('>Older</a>'));
+  assert.ok(app.includes('>Newer</a>'));
+  assert.ok(server.includes("url.searchParams.get('offsetBlocks')"));
+  assert.ok(server.includes('recentTransactions(limit, blockLimit, blockOffset)'));
+  assert.ok(css.includes('.original-pagination'));
+});

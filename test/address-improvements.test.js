@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addressActivity, recentAddressHistory } from '../src/address-activity.js';
+import { createAiGateway } from '../src/ai.js';
+
+test('address activity uses exact native net amounts, block dates and confirmations', async () => {
+  const rpc = { async call(method) {
+    if (method === 'getaddressdeltas') return [
+      { address: 'a', txid: 'sent', satoshis: -900000000, height: 10 },
+      { address: 'a', txid: 'sent', satoshis: 300000000, height: 10 },
+      { address: 'a', txid: 'received', satoshis: 1, height: 11 },
+      { address: 'other', txid: 'received', satoshis: 999, height: 11 }
+    ];
+    if (method === 'getblockcount') return 12;
+    if (method === 'getblockhash') return 'hash';
+    if (method === 'getblockheader') return { time: 123456 };
+  } };
+  const rows = await addressActivity(rpc, 'a', ['sent', 'received', 'missing'], (key, ttl, producer) => producer());
+  assert.equal(rows[0].direction, 'sent');
+  assert.equal(rows[0].amountYerb, '6.00000000');
+  assert.equal(rows[0].confirmations, 3);
+  assert.equal(rows[0].time, 123456);
+  assert.equal(rows[1].amountYerb, '0.00000001');
+  assert.equal(rows[2].available, false);
+});
+
+test('unspent-output pages cover the full index independently of transaction pages', async () => {
+  const outputs = Array.from({ length: 67 }, (_, n) => ({ txid: String(n), outputIndex: 0 }));
+  const rpc = { async call(method) {
+    return { validateaddress: { isvalid: true }, getaddressbalance: { balance: 0, received: 0 },
+      getaddresstxids: [], getaddressutxos: outputs, listassetbalancesbyaddress: {} }[method];
+  } };
+  const gateway = createAiGateway({ rpc });
+  const all = [];
+  for (const offset of [0, 30, 60]) {
+    const { data } = await gateway.invoke('get_address', { address: 'yauGhoF3Gve84SssUBpeKGGtmWR7MYzQ9N', utxo_limit: 30, utxo_offset: offset });
+    assert.equal(data.history.utxosTotal, 67);
+    assert.equal(data.history.utxoOffset, offset);
+    all.push(...data.history.utxos);
+  }
+  assert.deepEqual(all, [...outputs].reverse());
+});
+test('empty activity never scans history and recent activity keeps its range', async () => {
+  const cache = (key, ttl, producer) => producer();
+  assert.deepEqual(await addressActivity({ call() { throw new Error('Unexpected full scan'); } }, 'a', [], cache), []);
+  const rpc = { async call(method, params) {
+    if (method === 'getaddressdeltas') { assert.deepEqual(params, [{ addresses: ['a'], start: 100, end: 200 }]); return []; }
+    if (method === 'getblockcount') return 200;
+    throw new Error('Unexpected RPC');
+  } };
+  assert.deepEqual(await addressActivity(rpc, 'a', ['tx'], cache, { start: 100, end: 200 }), [{ txid: 'tx', available: false }]);
+});
+
+test('recent address history reads only 100 blocks and never calls lifetime indexes', async () => {
+  let reads = 0;
+  const rpc = { async call(method, params) {
+    if (method === 'getblockcount') return 2000;
+    if (method === 'getblockhash') return String(params[0]);
+    if (method === 'getblock') { reads++; return { hash: params[0], height: Number(params[0]), time: 1, tx: [{ txid: 'tx' + params[0], vin: [{ coinbase: '00' }], vout: [{ valueSat: 400000000, scriptPubKey: { addresses: ['a'] } }] }] }; }
+    throw new Error('Unexpected index call: ' + method);
+  } };
+  const result = await recentAddressHistory(rpc, 'a', 40, 40, (key, ttl, producer) => producer());
+  assert.equal(reads, 100);
+  assert.equal(result.startHeight, 1901);
+  assert.equal(result.txidsTotal, 100);
+  assert.equal(result.transactions[0].amountYerb, '4.00000000');
+  assert.equal(result.transactions[0].height, 1960);
+  assert.equal(result.transactions.length, 40);
+});
+
+test('address API falls back to a 100-block scan and richlist balance without the Core address index', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('if (result.data.history.limited || !result.data.history.available) {'));
+  assert.ok(server.includes('result.data.history.balance = await addressBalanceFromRichlist(rpc, address);'));
+  assert.ok(server.includes("rpcClient.call('getrichlist', [100])"));
+  assert.ok(server.includes("fromDuffs(BigInt(row.balanceSatoshis))"));
+  assert.ok(app.includes('Core address index is unavailable on this node'));
+  assert.ok(app.includes("balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist'"));
+});
+
+test('address API falls back to the external eIquidus index when Core address RPCs are missing', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org'"));
+  assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address))"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit)"));
+  assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
+  assert.ok(server.includes('const coinToDuffs = value => {'));
+  assert.ok(server.includes('const externalRows = new Map(txRows.map(row => [row?.txid, row]));'));
+  assert.ok(app.includes('the balance above equals their total'));
+  assert.ok(server.includes('txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0)'));
+  assert.ok(app.includes('via explorer.42-coin.org'));
+  assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
+});
+
+test('rich list comes from the external eIquidus /richlist page first, local snapshot as fallback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('async function externalRichlistSnapshot()'));
+  assert.ok(server.includes("cached('external-richlist', 300000"));
+  assert.ok(server.includes("fetch(base + '/richlist'"));
+  assert.ok(server.includes("const secondTable = html.indexOf('<table', html.indexOf('<table') + 1);"));
+  assert.ok(server.includes('while ((match = rowPattern.exec(tableHtml)) !== null)'));
+  assert.ok(server.includes('/<tr><td class="text-center">(\\d+)<\\/td><td><a class="breakWord" href="\\/address\\/([^"]+)">'));
+  assert.ok(server.includes('balanceSatoshis = String(toDuffs(Number(match[3] + \'.\' + match[4])));'));
+  assert.ok(server.includes('const external = await externalRichlistSnapshot();'));
+  assert.ok(server.includes("source: 'external index ' + config.externalAddressIndex.apiBase + ' + Core getrichlist'"));
+  assert.ok(server.includes("cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]))"));
+  assert.ok(server.includes('const localRows = Array.isArray(local?.richlist) ? local.richlist : [];'));
+  assert.ok(server.includes('merged.set(address, { address, balanceSatoshis: String(toDuffs(row.balance)) });'));
+  assert.ok(!server.includes('normalizeWalletRichlist(local, height, bestblock).items)'));
+  assert.ok(server.includes("const data = await readRichlist(config.richlist.file, config.richlist.maxAgeMs);"));
+});
+
+test('tx lookup tolerates blocks that list transactions as bare txid strings', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("block.tx.some((item) => typeof item === 'string' && item === txid)"));
+  assert.ok(app.includes("const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;"));
+});

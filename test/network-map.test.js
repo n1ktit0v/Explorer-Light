@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+test('network map tolerates 42d builds without smartnodelist/protx RPC methods', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("rpc.call('smartnodelist', ['json']).catch(() => ({}))"));
+  assert.ok(server.includes("rpc.call('protx', ['list', 'registered', true]).catch(() => null)"));
+});
+
+test('network map defaults to the peers view when no view param is present', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';"));
+});
+
+test('network map hides the smartnodes tab and the status legend', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const mapView = app.slice(app.indexOf('async function renderNetworkMap('), app.indexOf('async function route('));
+  assert.ok(!mapView.includes('href="/node-map?view=smartnodes"'));
+  assert.ok(!mapView.includes('class="map-legend"'));
+  assert.ok(!mapView.includes('map-legend-item'));
+  assert.ok(!mapView.includes('network-map-tabs'));
+  assert.ok(!mapView.includes("['Offline', stats.offline, 'offline']"));
+  assert.ok(!mapView.includes("['PoSe banned', stats.poseBanned, 'pose-banned']"));
+  assert.ok(!mapView.includes('View currently connected network peers around the world.'));
+  assert.ok(!mapView.includes('registered Smartnodes around the world'));
+  assert.ok(!mapView.includes('42-coin peer geography'));
+});
+
+test('network map pins counter-scale against map zoom', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(app.includes('const screenPinScale = Math.min(1.7, 1 + (mapView.scale - 1) * 0.1)'));
+  assert.ok(app.includes("pinsElement.style.setProperty('--network-pin-scale'"));
+  assert.ok(app.includes("pinsElement.style.setProperty('--network-pin-hover-scale'"));
+  assert.ok(css.includes('scale(var(--network-pin-scale, 1))'));
+  assert.ok(css.includes('scale(var(--network-pin-hover-scale, 1.16))'));
+});
+
+import vm from 'node:vm';
+test('map search combines status, country and case-insensitive node fields', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf('function networkMapHasGeo('), app.indexOf('function networkMapFilterLabel(')), context);
+  const rows = [
+    { service: '1.2.3.4:1234', status: 'online', geo: { latitude: 37, longitude: -122, city: 'San Jose', country: 'United States', countryCode: 'US', isp: 'Example Hosting' } },
+    { service: '5.6.7.8:1234', status: 'offline', geo: null },
+    { service: '9.9.9.9:1234', status: 'online', geo: { latitude: null, longitude: null } }
+  ];
+  assert.equal(context.networkMapSearch(rows, 'online', 'HOSTING', 'US').length, 1);
+  assert.equal(context.networkMapSearch(rows, 'offline', '', 'US').length, 0);
+  assert.equal(context.networkMapSearch(rows, 'unlocated', '', '').length, 2);
+  assert.equal(context.networkMapSearch(rows, 'all', '5.6.7.8', '').length, 1);
+  assert.equal(context.networkMapSearch(rows, 'all', 'missing', '').length, 0);
+  assert.equal(context.networkMapHasGeo({ geo: { latitude: 91, longitude: 0 } }), false);
+  assert.equal(context.networkMapHasGeo({ geo: { latitude: 0, longitude: 0 } }), true);
+});
+
+test('map camera tour selects geographically distinct stops and stays within bounds', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf('function networkMapPinPosition('), app.indexOf('function networkMapLocationLabel(')), context);
+  vm.runInContext(app.slice(app.indexOf('function networkMapTourStops('), app.indexOf('async function renderNetworkMap(')), context);
+  const clusters = [
+    { latitude: 40, longitude: -74, nodes: Array(10) },
+    { latitude: 41, longitude: -73, nodes: Array(4) },
+    { latitude: 35, longitude: 139, nodes: Array(6) }
+  ];
+  const stops = context.networkMapTourStops(clusters);
+  assert.equal(stops.length, 4);
+  assert.equal(stops[0], clusters[0]);
+  assert.equal(stops[1], null);
+  assert.equal(stops[2], clusters[2]);
+  for (const cluster of [...clusters, { latitude: 89, longitude: -179 }]) {
+    const pose = context.networkMapTourPose(cluster, 1000, 500);
+    assert.ok(pose.x <= 0 && pose.x >= 1000 * (1 - pose.scale));
+    assert.ok(pose.y <= 0 && pose.y >= 500 * (1 - pose.scale));
+  }
+  assert.ok(!app.includes('id="map-directory-list"'));
+  assert.ok(app.includes("window.matchMedia('(prefers-reduced-motion: reduce)')"));
+});
+
+test('detailed basemap is a local vector asset with borders, lakes and zoom labels', async () => {
+  const svg = await readFile(new URL('../public/world-map.svg', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(svg.includes('viewBox="0 0 3600 1800"'));
+  assert.ok(svg.includes('class="map-land"'));
+  assert.ok(svg.includes('class="map-lakes"'));
+  assert.ok(svg.includes('class="map-country-labels"'));
+  assert.ok((svg.match(/<path /g) || []).length > 300);
+  assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
+  assert.ok(server.includes("['/world-map.svg', ['world-map.svg', 'image/svg+xml']]"));
+  assert.ok(app.includes("canvas.classList.toggle('map-detail-zoom'"));
+});
+
+test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-store and used with matching pin projection', async () => {
+  const svg = await readFile(new URL('../public/world-map-azimuthal.svg', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(svg.includes('viewBox="0 0 3600 3600"'));
+  assert.ok(svg.includes('class="map-land"'));
+  assert.ok(svg.includes('map-ocean-disk'));
+  assert.ok(svg.includes('class="map-ocean-disk" cx="1800" cy="1800" r="1798" fill="#005080"'));
+  assert.ok(svg.includes('<path fill="#00283f" stroke="#7ce0d0"'));
+  assert.ok(svg.includes('class="map-borders"'));
+  assert.ok((svg.match(/<path /g) || []).length >= 600);
+  assert.ok(css.includes('.map-detail-zoom .network-map-labels .map-label-major'));
+  assert.ok(/\.network-map-labels \.map-label \{[^}]*opacity: 0;/.test(css));
+  assert.ok(/\.network-map-labels \.map-label-major \{ font-size: 14px; opacity: \.95; \}/.test(css));
+  assert.ok(css.includes('.map-close-zoom .network-map-labels .map-label:not(.map-label-ocean)'));
+  const mapLabels = JSON.parse(await readFile(new URL('../public/map-labels.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(mapLabels) && mapLabels.length > 80);
+  assert.ok(mapLabels.some(l => l.text === 'Russia' && l.major));
+  assert.ok(!mapLabels.some(l => l.ocean === true));
+  assert.ok(mapLabels.every(l => Number.isFinite(l.left) && Number.isFinite(l.top) && l.left >= 0 && l.left <= 100 && l.top >= 0 && l.top <= 100));
+  assert.ok(css.includes('.network-map-vector .map-borders path'));
+  assert.ok(css.includes('.network-map-labels .map-label-ocean'));
+  assert.ok(app.includes("!l.ocean && Number.isFinite(Number(l.left)) && Number.isFinite(Number(l.top))"));
+  assert.ok(app.includes("Math.max(0, Math.min(100, Number(l.left)))"));
+  assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #005080; \}/g) || []).length === 2);
+  assert.ok(css.includes('.network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0;'));
+  assert.ok((svg.match(/<path /g) || []).length > 300);
+  assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
+  assert.ok(server.includes("url.pathname === '/api/map-svg'"));
+  assert.ok(server.includes("sendFile(req, res, 'world-map-azimuthal.svg', 'image/svg+xml', 'no-store')"));
+  assert.ok(server.includes("['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']]"));
+  assert.ok(server.includes("['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']]"));
+  assert.ok(app.includes('<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>'));
+  assert.ok(app.includes("fetch('/api/map-svg')"));
+  assert.ok(app.includes('Math.min(16, nextScale)'));
+  assert.ok(!/\.network-map-stage \{[^}]*will-change/.test(css));
+  assert.ok(css.includes('.network-map-base svg {'));
+  assert.ok(app.includes("fetch('/map-labels.json')"));
+  assert.ok(app.includes('network-map-labels'));
+  assert.ok(app.includes('const c = Math.max(0, Math.PI / 2 - phi);'));
+  assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.sin(lambda) * (1800 / Math.PI)) / 3600'));
+  assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.cos(lambda) * (1800 / Math.PI)) / 3600'));
+  assert.ok(!app.includes('upload.wikimedia.org'));
+  assert.ok(!app.includes('network-map-hero'));
+  assert.ok(!app.includes('network-map-hint'));
+  assert.ok(app.includes('<span id="map-zoom-level" class="map-zoom-level">1.0×</span>'));
+  assert.ok(app.includes('zoomBadge.textContent = mapView.scale.toFixed(1)'));
+  assert.ok(/\.map-zoom-level \{[^}]*background: var\(--panel-solid\);/.test(css));
+  assert.ok(css.includes('.map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-solid);'));
+  assert.ok(css.includes('.network-map-workspace .network-map-panel { min-width: 0; margin: 0; background: var(--panel-solid); border-color: var(--line); }'));
+  assert.ok(/\.network-map-controls button \{[^}]*background: var\(--panel-solid\);/.test(css));
+  assert.ok(/\.network-map-detail \{[^}]*background: var\(--panel-solid\);/.test(css));
+  assert.ok(!/\.network-map-detail \{[^}]*rgba\(5, 13, 8/.test(css));
+  assert.ok(!css.includes('.network-map-hint'));
+  assert.ok(!app.includes("'No location'"));
+  assert.ok(css.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'));
+  assert.ok(css.includes('background: var(--panel-solid);'));
+  assert.ok(/\.network-map-stats \{[^}]*border-radius: 18px/.test(css));
+  assert.ok(/\.network-map-canvas \{[^}]*linear-gradient\(180deg, var\(--ink-soft\), var\(--ink\)\)/.test(css));
+  assert.ok(/\.network-map-canvas \{\s*position: relative;\s*aspect-ratio: 1 \/ 1/.test(css));
+});
