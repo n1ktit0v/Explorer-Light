@@ -1941,9 +1941,7 @@ tbody tr:hover {
   width: 100%;
   height: 100%;
   object-fit: fill;
-  opacity: .18;
-  filter: invert(68%) sepia(14%) saturate(1000%) hue-rotate(82deg) brightness(92%);
-  mix-blend-mode: screen;
+  opacity: .9;
   pointer-events: none;
 }
 
@@ -9637,7 +9635,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 }
 
 /* Local vector geography stays crisp through the camera tour. */
-.network-map-workspace div.network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
+.network-map-workspace .network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
 .network-map-vector { display: block; width: 100%; height: 100%; }
 .network-map-labels { position: absolute; inset: 0; pointer-events: none; }
 .network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: .55; text-shadow: 0 1px 3px #000; white-space: nowrap; }
