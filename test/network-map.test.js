@@ -108,6 +108,11 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(svg.includes('class="map-borders"'));
   assert.ok((svg.match(/<path /g) || []).length >= 600);
   assert.ok(svg.includes('class="map-pole"'));
+  assert.ok(svg.includes('class="map-graticule"'));
+  assert.ok(svg.includes('class="map-equator" cx="1800" cy="1800" r="900'));
+  assert.ok((svg.match(/class="map-tropic"/g) || []).length === 2);
+  assert.ok(svg.includes('stroke-dasharray="16 12"'));
+  assert.ok(svg.includes('fill="#7ce0d0" stroke="#005080"'));
   assert.ok(svg.includes('class="map-text-labels"'));
   assert.ok((svg.match(/<text /g) || []).length > 80);
   assert.ok(/<text class="map-text map-text-major"[^>]*>Russia<\/text>/.test(svg));
