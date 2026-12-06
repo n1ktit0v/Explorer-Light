@@ -1,6 +1,6 @@
 (() => {
   const storageKey = 'yerbas-explorer-layout-theme';
-  const validThemes = new Set(['new', 'original']);
+  const validThemes = new Set(['new']);
   const fallbackTheme = 'new';
   const colorStorageKey = 'yerbas-explorer-color-theme';
   let colorTheme = 'light';
