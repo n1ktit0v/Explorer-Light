@@ -113,6 +113,10 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok((svg.match(/class="map-tropic"/g) || []).length === 2);
   assert.ok(svg.includes('class="map-sectors"'));
   assert.ok((svg.match(/<line /g) || []).length === 24);
+  assert.ok(svg.includes('TROPIC OF CANCER · 23.5°N') && svg.includes('EQUATOR · 0°') && svg.includes('TROPIC OF CAPRICORN · 23.5°S'));
+  assert.ok(svg.includes('font-style="italic" font-weight="300"'));
+  assert.ok((svg.match(/map-degree-labels[\s\S]*?<\/g>/)[0].match(/<text /g) || []).length === 24);
+  assert.ok(/x="1800\.0" y="3550\.0"[^>]*>0°</.test(svg));
   assert.ok(svg.includes('r="9" fill="#7ce0d0"'));
   assert.ok(svg.includes('stroke-dasharray="16 12"'));
   assert.ok(svg.includes('fill="#7ce0d0" stroke="#005080"'));
