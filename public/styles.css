@@ -2203,7 +2203,7 @@ tbody tr:hover {
   flex-wrap: wrap;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font: 8px/1.45 var(--mono);
+  font: 11px/1.6 var(--mono);
   letter-spacing: .04em;
 }
 
