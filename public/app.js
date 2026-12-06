@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 E8B4</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F1C6</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -2168,6 +2168,7 @@ async function renderNetworkMap() {
         ' data-map-top="' + position.top.toFixed(4) + '"' +
         ' title="' + esc(label + ' · ' + count + (count === 1 ? ' node' : ' nodes')) + '">' +
         (count > 1 ? '<span>' + number(count) + '</span>' : '') +
+        (cluster.city ? '<span class="network-pin-city">' + esc(cluster.city) + '</span>' : '') +
       '</button>';
     }).join('');
 
