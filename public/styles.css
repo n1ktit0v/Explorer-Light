@@ -1850,9 +1850,9 @@ tbody tr:hover {
 .network-map-stats {
   margin-bottom: 18px;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  background: rgba(9, 20, 13, .52);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid #dfe7e2;
+  background: #fff;
   box-shadow: var(--shadow);
 }
 
@@ -1864,10 +1864,10 @@ tbody tr:hover {
   justify-content: space-between;
   appearance: none;
   border: 0;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid #dfe7e2;
   border-radius: 0;
   outline: 0;
-  color: inherit;
+  color: #0c1f16;
   text-align: left;
   background: transparent;
   cursor: pointer;
@@ -1876,17 +1876,17 @@ tbody tr:hover {
 
 .network-stat:hover,
 .network-stat:focus-visible {
-  background: rgba(141, 241, 158, .045);
+  background: rgba(65, 235, 52, .1);
 }
 
 .network-stat.active {
-  background: rgba(141, 241, 158, .075);
-  box-shadow: inset 0 -2px 0 var(--green-hot);
+  background: rgba(65, 235, 52, .16);
+  box-shadow: inset 0 -2px 0 #2fbf24;
 }
 
 .network-stat.active span,
 .network-stat.active strong {
-  color: var(--green-hot);
+  color: #1d9e18;
 }
 
 .network-stat:last-child {
@@ -1894,14 +1894,14 @@ tbody tr:hover {
 }
 
 .network-stat span {
-  color: var(--muted);
+  color: #63766c;
   font: 8px/1 var(--mono);
   letter-spacing: .12em;
   text-transform: uppercase;
 }
 
 .network-stat strong {
-  color: var(--text);
+  color: #0c1f16;
   font-size: 28px;
   line-height: 1;
   letter-spacing: -.04em;
@@ -2175,15 +2175,15 @@ tbody tr:hover {
 
 @media (max-width: 980px) {
   .network-map-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .network-stat:nth-child(3n) {
+  .network-stat:nth-child(2n) {
     border-right: 0;
   }
 
-  .network-stat:nth-child(-n+3) {
-    border-bottom: 1px solid var(--line);
+  .network-stat:nth-child(-n+2) {
+    border-bottom: 1px solid #dfe7e2;
   }
 
   .network-map-canvas {
@@ -2201,16 +2201,12 @@ tbody tr:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .network-stat:nth-child(3n) {
-    border-right: 1px solid var(--line);
-  }
-
   .network-stat:nth-child(2n) {
     border-right: 0;
   }
 
-  .network-stat:nth-child(-n+4) {
-    border-bottom: 1px solid var(--line);
+  .network-stat:nth-child(-n+2) {
+    border-bottom: 1px solid #dfe7e2;
   }
 
   .network-map-canvas {

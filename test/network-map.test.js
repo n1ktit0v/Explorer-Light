@@ -22,8 +22,9 @@ test('network map hides the smartnodes tab and the status legend', async () => {
   assert.ok(!mapView.includes('network-map-tabs'));
   assert.ok(!mapView.includes("['Offline', stats.offline, 'offline']"));
   assert.ok(!mapView.includes("['PoSe banned', stats.poseBanned, 'pose-banned']"));
-  assert.ok(mapView.includes('View currently connected network peers around the world.'));
+  assert.ok(!mapView.includes('View currently connected network peers around the world.'));
   assert.ok(!mapView.includes('registered Smartnodes around the world'));
+  assert.ok(!mapView.includes('42-coin peer geography'));
 });
 
 test('network map pins counter-scale against map zoom', async () => {
@@ -119,5 +120,9 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.sin(lambda) * (1800 / Math.PI)) / 3600'));
   assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.cos(lambda) * (1800 / Math.PI)) / 3600'));
   assert.ok(!app.includes('upload.wikimedia.org'));
+  assert.ok(!app.includes('network-map-hero'));
+  assert.ok(!app.includes("'No location'"));
+  assert.ok(css.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'));
+  assert.ok(css.includes('background: #fff;'));
   assert.ok(/\.network-map-canvas \{\s*position: relative;\s*aspect-ratio: 1 \/ 1/.test(css));
 });
