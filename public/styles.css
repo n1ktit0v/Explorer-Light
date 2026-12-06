@@ -1916,6 +1916,8 @@ tbody tr:hover {
 .network-map-canvas {
   position: relative;
   aspect-ratio: 1 / 1;
+  width: min(100%, calc(100vh - 280px));
+  margin-inline: auto;
   min-height: 420px;
   overflow: hidden;
   touch-action: none;
