@@ -104,6 +104,8 @@ test('rich list comes from the external eIquidus /richlist page first, local sna
   assert.ok(server.includes('async function externalRichlistSnapshot()'));
   assert.ok(server.includes("cached('external-richlist', 300000"));
   assert.ok(server.includes("fetch(base + '/richlist'"));
+  assert.ok(server.includes("const secondTable = html.indexOf('<table', html.indexOf('<table') + 1);"));
+  assert.ok(server.includes('while ((match = rowPattern.exec(tableHtml)) !== null)'));
   assert.ok(server.includes('/<tr><td class="text-center">(\\d+)<\\/td><td><a class="breakWord" href="\\/address\\/([^"]+)">'));
   assert.ok(server.includes('balanceSatoshis = String(toDuffs(Number(match[3] + \'.\' + match[4])));'));
   assert.ok(server.includes('const external = await externalRichlistSnapshot();'));

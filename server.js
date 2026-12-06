@@ -2412,10 +2412,14 @@ async function externalRichlistSnapshot() {
     });
     if (!response.ok) return null;
     const html = await response.text();
+    // The page also renders a "Received" table with the same row markup;
+    // only the first table (Balance) is the rich list.
+    const secondTable = html.indexOf('<table', html.indexOf('<table') + 1);
+    const tableHtml = secondTable === -1 ? html : html.slice(0, secondTable);
     const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a><\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
     const items = [];
     let match;
-    while ((match = rowPattern.exec(html)) !== null) {
+    while ((match = rowPattern.exec(tableHtml)) !== null) {
       let balanceSatoshis;
       try {
         balanceSatoshis = String(toDuffs(Number(match[3] + '.' + match[4])));
