@@ -463,8 +463,16 @@ test('WBNB quotes convert through the BNB/USDT rate, not the BTC rate', async ()
   assert.ok(server.includes('async function resolveQuoteRates(markets)'));
   assert.ok(server.includes('function quoteUsdtRate(quote, rates)'));
   assert.ok(server.includes("if (BNB_QUOTED.has(normalized)) return { rate: rates?.bnbUsdt || null, source: rates?.bnbUsdtSource || null };"));
-  assert.ok(server.includes("conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : 'bnb',"));
+  assert.ok(server.includes("conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : BNB_QUOTED.has(quote) ? 'bnb' : 'sol',"));
   assert.ok(app.includes("quoteRateLine('BTC/USDT rate', reference.btcUsdt, reference.btcUsdtSource)"));
   assert.ok(app.includes("quoteRateLine('BNB/USDT rate', reference.bnbUsdt, reference.bnbUsdtSource)"));
+  assert.ok(server.includes("const SOL_QUOTED = new Set(['SOL', 'WSOL']);"));
+  assert.ok(server.includes("dexscreenerTopPairUsdt('SOL/USDT', new Set(['SOL']), 'market:sol-usdt-dexscreener')"));
+  assert.ok(server.includes("if (SOL_QUOTED.has(normalized)) return { rate: rates?.solUsdt || null, source: rates?.solUsdtSource || null };"));
+  assert.ok(server.includes("BNB_QUOTED.has(quote) ? 'bnb' : 'sol'"));
+  assert.ok(server.includes('solUsdtSource: rates.solUsdtSource || null,'));
+  assert.ok(app.includes("quoteRateLine('SOL/USDT rate', reference.solUsdt, reference.solUsdtSource)"));
+  assert.ok(app.includes("'<span><small>MARKET CAP</small>'"));
+  assert.ok(!app.includes('<small>VALUATION</small>'));
   assert.ok(app.includes('ticker.quoteUsdtSource'));
 });

@@ -2103,6 +2103,7 @@ function marketDetailFor(exchangeId, base, quote) {
 // rate; WBNB is wrapped BNB and goes through the BNB/USDT rate instead.
 const BTC_QUOTED = new Set(['BTC', 'BTCB']);
 const BNB_QUOTED = new Set(['BNB', 'WBNB']);
+const SOL_QUOTED = new Set(['SOL', 'WSOL']);
 
 async function btcUsdtPrice() {
   const base = config.markets.coingeckoApiBase.endsWith('/')
@@ -2155,6 +2156,10 @@ async function dexscreenerBnbUsdt() {
   return dexscreenerTopPairUsdt('BNB/USDT', new Set(['BNB']), 'market:bnb-usdt-dexscreener');
 }
 
+async function dexscreenerSolUsdt() {
+  return dexscreenerTopPairUsdt('SOL/USDT', new Set(['SOL']), 'market:sol-usdt-dexscreener');
+}
+
 // When the external BTC/USDT rate is unavailable, derive it from the live
 // pairs themselves: BTC/USDT = (42/USDT price) / (42/BTC price), averaged
 // across every available BTC-quoted feed so one stale pair cannot skew it.
@@ -2188,11 +2193,14 @@ async function resolveBtcUsdt(markets) {
 async function resolveQuoteRates(markets) {
   const { rate: btcUsdt, source: btcUsdtSource } = await resolveBtcUsdtWithSource(markets);
   const bnbUsdt = await dexscreenerBnbUsdt();
+  const solUsdt = await dexscreenerSolUsdt();
   return {
     btcUsdt,
     btcUsdtSource,
     bnbUsdt,
-    bnbUsdtSource: bnbUsdt ? 'dexscreener' : null
+    bnbUsdtSource: bnbUsdt ? 'dexscreener' : null,
+    solUsdt,
+    solUsdtSource: solUsdt ? 'dexscreener' : null
   };
 }
 
@@ -2200,6 +2208,7 @@ function quoteUsdtRate(quote, rates) {
   const normalized = String(quote || '').toUpperCase();
   if (BTC_QUOTED.has(normalized)) return { rate: rates?.btcUsdt || null, source: rates?.btcUsdtSource || null };
   if (BNB_QUOTED.has(normalized)) return { rate: rates?.bnbUsdt || null, source: rates?.bnbUsdtSource || null };
+  if (SOL_QUOTED.has(normalized)) return { rate: rates?.solUsdt || null, source: rates?.solUsdtSource || null };
   return { rate: null, source: null };
 }
 
@@ -2236,7 +2245,7 @@ function marketReferenceSummary(markets, rates = {}) {
       nativeQuote: quote,
       quoteUsdt: quote === 'USDT' ? null : rate,
       quoteUsdtSource: source,
-      conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : 'bnb',
+      conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : BNB_QUOTED.has(quote) ? 'bnb' : 'sol',
       highUsdt: highNative > 0 ? highNative * rate : priceUsdt,
       lowUsdt: lowNative > 0 ? lowNative * rate : priceUsdt
     });
@@ -2278,6 +2287,8 @@ function marketReferenceSummary(markets, rates = {}) {
     btcUsdtSource: rates.btcUsdtSource || null,
     bnbUsdt: rates.bnbUsdt > 0 ? rates.bnbUsdt : null,
     bnbUsdtSource: rates.bnbUsdtSource || null,
+    solUsdt: rates.solUsdt > 0 ? rates.solUsdt : null,
+    solUsdtSource: rates.solUsdtSource || null,
     sourceCount: sources.length,
     sources
   };

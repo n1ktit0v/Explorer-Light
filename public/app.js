@@ -420,7 +420,7 @@ function quoteRateLine(label, rate, source) {
 function marketValuationCell(market, hasLiveData) {
   const { marketCapUsdt, supplyYerb } = market.valuation || {};
   if (marketCapUsdt == null) {
-    return '<span><small>VALUATION</small>' + (hasLiveData ? '—' : 'EXTERNAL') + '</span>';
+    return '<span><small>MARKET CAP</small>' + (hasLiveData ? '—' : 'EXTERNAL') + '</span>';
   }
   const ticker = market.ticker || {};
   const formatRate = value => number(value, 16);
@@ -433,12 +433,12 @@ function marketValuationCell(market, hasLiveData) {
       '<span>Conversion: ' + esc(formatRate(ticker.quoteUsdt)) + ' USDT / ' + esc(quote) + (via ? ' (' + esc(via) + ')' : '') + '</span>' +
       '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>';
   }
-  return '<span class="market-valuation"><small>VALUATION</small>' +
+  return '<span class="market-valuation"><small>MARKET CAP</small>' +
     '<button type="button" class="market-valuation-trigger" aria-label="' +
-    esc(market.exchangeName + ' valuation: ' + marketMoney(marketCapUsdt) + ' USDT') +
+    esc(market.exchangeName + ' market cap: ' + marketMoney(marketCapUsdt) + ' USDT') +
     '" aria-describedby="' + id + '">' + esc(marketMoney(marketCapUsdt)) + '</button>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="' + id + '" role="tooltip" hidden>' +
-    '<strong>' + esc(market.exchangeName) + ' valuation</strong>' +
+    '<strong>' + esc(market.exchangeName) + ' market cap</strong>' +
     '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' 42</span>' + priceLines +
     '</span></span>';
 }
@@ -462,7 +462,8 @@ function marketAverageValue(reference) {
       (conversion ? '<small>' + esc(conversion) + '</small>' : '') + '</span>';
   }).join('');
   const rateLine = quoteRateLine('BTC/USDT rate', reference.btcUsdt, reference.btcUsdtSource) +
-    quoteRateLine('BNB/USDT rate', reference.bnbUsdt, reference.bnbUsdtSource);
+    quoteRateLine('BNB/USDT rate', reference.bnbUsdt, reference.bnbUsdtSource) +
+    quoteRateLine('SOL/USDT rate', reference.solUsdt, reference.solUsdtSource);
   return '<span class="market-valuation market-cap-valuation">' +
     '<button type="button" class="market-valuation-trigger" aria-label="Average 42 price: ' +
     esc(value) + ' USDT" aria-describedby="market-average-tooltip">' +
