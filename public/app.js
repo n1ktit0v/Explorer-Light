@@ -1907,11 +1907,12 @@ async function renderNetworkMap() {
           '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
+          '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
         '</div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F1C6</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A9D2</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -1928,6 +1929,7 @@ async function renderNetworkMap() {
   const stage = document.querySelector('#network-map-stage');
   const baseHost = document.querySelector('#network-map-base');
   const pinsElement = document.querySelector('#network-map-pins');
+  const pinLabels = document.querySelector('#network-map-pin-labels');
   const detail = document.querySelector('#network-map-detail');
   const filterStatus = document.querySelector('#network-map-filter-status');
 
@@ -2055,6 +2057,15 @@ async function renderNetworkMap() {
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
+    if (pinLabels) {
+      const rect = canvas.getBoundingClientRect();
+      pinLabels.querySelectorAll('.network-pin-city').forEach((el) => {
+        const l = Number(el.dataset.pinLeft), t = Number(el.dataset.pinTop);
+        if (!Number.isFinite(l) || !Number.isFinite(t)) return;
+        el.style.left = (mapView.x + (l / 100) * rect.width * mapView.scale) + 'px';
+        el.style.top = (mapView.y + (t / 100) * rect.height * mapView.scale) + 'px';
+      });
+    }
 
     if (pinsElement) {
       // The map stage scales geographic positions. Counter-scale the pins so
@@ -2168,9 +2179,17 @@ async function renderNetworkMap() {
         ' data-map-top="' + position.top.toFixed(4) + '"' +
         ' title="' + esc(label + ' · ' + count + (count === 1 ? ' node' : ' nodes')) + '">' +
         (count > 1 ? '<span>' + number(count) + '</span>' : '') +
-        (cluster.city ? '<span class="network-pin-city">' + esc(cluster.city) + '</span>' : '') +
       '</button>';
     }).join('');
+
+    if (pinLabels) {
+      pinLabels.innerHTML = currentClusters.map((cluster, index) => {
+        const position = networkMapPinPosition(cluster.latitude, cluster.longitude);
+        return cluster.city
+          ? '<span class="network-pin-city" data-pin-left="' + position.left.toFixed(4) + '" data-pin-top="' + position.top.toFixed(4) + '">' + esc(cluster.city) + '</span>'
+          : '';
+      }).join('');
+    }
 
     const plottedMatching = matchingItems.filter(networkMapHasGeo).length;
     if (filterStatus) {
