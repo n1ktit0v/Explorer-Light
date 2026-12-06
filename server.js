@@ -1683,8 +1683,8 @@ async function altquickMarketDetail(pair) {
 
 const PANCAKESWAP_BSC_TOKEN = '0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2';
 const PANCAKESWAP_PAIRS = [
-  { base: '42', quote: 'WBNB', tickerId: '42_WBNB', quoteSymbol: 'WBNB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' },
-  { base: '42', quote: 'BTCB', tickerId: '42_BTCB', quoteSymbol: 'BTCB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c' }
+  { base: '42', quote: 'BTCB', tickerId: '42_BTCB', quoteSymbol: 'BTCB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c' },
+  { base: '42', quote: 'WBNB', tickerId: '42_WBNB', quoteSymbol: 'WBNB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' }
 ];
 
 function pancakeswapPairFor(tickerId) {
@@ -1988,7 +1988,7 @@ async function xbtsMarketSummary(pair) {
   if (!config.markets.enabled) return listing;
   return cached('market:xbts:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
-      const body = await xbtsGet('/ticker/' + pair.apiPair).catch(() => null);
+      const body = await xbtsGet('/api/ticker/' + pair.apiPair).catch(() => null);
       const ticker = body?.[pair.base + '_' + pair.quote] || body?.[pair.apiPair.toUpperCase()] || null;
       const last = marketNumber(ticker?.last);
       if (!(last > 0)) return listing;
@@ -2038,8 +2038,8 @@ async function xbtsMarketDetail(pair) {
 }
 
 const MARKET_FEEDS = [
-  ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
   ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
+  ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
   ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })),
   ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair })),
   ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))

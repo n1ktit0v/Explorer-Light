@@ -66,18 +66,21 @@ test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () 
   assert.ok(server.includes("exchange: 'xbts'"));
   assert.ok(server.includes("exchangeName: 'XBTS'"));
   assert.ok(server.includes("apiPair: '42_btc', tradeUrl: 'https://ex.xbts.io/market/XBTSX.42_XBTSX.BTC'"));
-  assert.ok(server.includes("xbtsGet('/ticker/' + pair.apiPair)"));
+  assert.ok(server.includes("xbtsGet('/api/ticker/' + pair.apiPair)"));
   assert.ok(server.includes("cached('market:xbts:' + pair.tickerId"));
   assert.ok(server.includes('xbtsMarketSummary(feed.pair)'));
 });
 
-test('market feeds are ordered AltQuick, NoFinex, XBTS, PancakeSwap, Raydium', async () => {
+test('market feeds are ordered NoFinex, AltQuick, XBTS, PancakeSwap (BTCB then WBNB), Raydium', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = server.indexOf('const MARKET_FEEDS');
   const feedBlock = server.slice(start, server.indexOf('];', start));
-  const order = ['ALTQUICK_PAIRS', 'NOFINEX_PAIRS', 'XBTS_PAIRS', 'PANCAKESWAP_PAIRS', 'RAYDIUM_PAIRS']
+  const order = ['NOFINEX_PAIRS', 'ALTQUICK_PAIRS', 'XBTS_PAIRS', 'PANCAKESWAP_PAIRS', 'RAYDIUM_PAIRS']
     .map(name => feedBlock.indexOf(name));
   assert.ok(order.every((pos, index) => pos >= 0 && (index === 0 || pos > order[index - 1])));
+  const pairsStart = server.indexOf('const PANCAKESWAP_PAIRS');
+  const pairsBlock = server.slice(pairsStart, server.indexOf('];', pairsStart));
+  assert.ok(pairsBlock.indexOf("quote: 'BTCB'") >= 0 && pairsBlock.indexOf("quote: 'BTCB'") < pairsBlock.indexOf("quote: 'WBNB'"));
 });
 
 test('market browser and API routes are exposed', async () => {
