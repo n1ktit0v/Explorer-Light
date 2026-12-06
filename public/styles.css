@@ -9640,7 +9640,8 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-labels { position: absolute; inset: 0; pointer-events: none; }
 .network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: .55; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .network-map-labels .map-label-major { font-size: 13px; opacity: .85; }
-.network-map-vector .map-land path { fill: #193e42; stroke: #5e9290; stroke-opacity: .65; stroke-width: .65; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.network-map-vector .map-land path { fill: #0e333c; stroke: #5e9290; stroke-opacity: .65; stroke-width: .65; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.network-map-vector .map-ocean-disk { fill: #193e42; }
 .network-map-vector .map-lakes path { fill: #071c24; stroke: #568986; stroke-opacity: .5; stroke-width: .4; vector-effect: non-scaling-stroke; }
 .map-ocean-labels { fill: #70aaa9; opacity: .38; font: 24px sans-serif; letter-spacing: 5px; text-anchor: middle; pointer-events: none; }
 .map-country-labels { fill: #c2ded8; font: 17px sans-serif; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #102b32; stroke-width: 3px; stroke-linejoin: round; }
@@ -9727,7 +9728,8 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
   padding-inline: 9px;
   font-size: 11px;
 }
-.network-map-vector .map-land path { fill: #214950; stroke: #8bb8b3; stroke-opacity: .8; stroke-width: .75; }
+.network-map-vector .map-land path { fill: #0e333c; stroke: #8bb8b3; stroke-opacity: .8; stroke-width: .75; }
+.network-map-vector .map-ocean-disk { fill: #214950; }
 .map-ocean-labels { opacity: .25; }
 .network-map-workspace .network-pin.cluster { border-width: 2px; background: #081b24; }
 .network-map-workspace .network-pin.cluster span { font-size: 11px; font-weight: 700; }

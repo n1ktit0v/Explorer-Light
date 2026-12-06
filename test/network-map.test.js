@@ -102,6 +102,10 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(svg.includes('viewBox="0 0 3600 3600"'));
   assert.ok(svg.includes('class="map-land"'));
   assert.ok(svg.includes('map-ocean-disk'));
+  assert.ok(svg.includes('class="map-ocean-disk" cx="1800" cy="1800" r="1798" fill="#193e42"'));
+  assert.ok(svg.includes('<path fill="#0e333c"'));
+  assert.ok(css.includes('.network-map-vector .map-ocean-disk { fill: #193e42; }'));
+  assert.ok(css.includes('.network-map-vector .map-ocean-disk { fill: #214950; }'));
   assert.ok((svg.match(/<path /g) || []).length > 300);
   assert.ok(!/<script|<foreignObject|\son\w+=|href=/i.test(svg));
   assert.ok(server.includes("url.pathname === '/api/map-svg'"));
