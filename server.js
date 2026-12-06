@@ -3006,23 +3006,37 @@ async function handleApi(req, res, url) {
       try {
         const height = await rpc.call('getblockcount');
         const bestblock = await rpc.call('getblockhash', [height]);
+        const merged = new Map();
+        for (const item of external.items) merged.set(item.address, item);
+        // The external eIquidus index lists no P2SH ("5...") addresses; merge in
+        // the Core getrichlist rows so those holders are not lost.
+        try {
+          const local = await cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]));
+          for (const item of normalizeWalletRichlist(local, height, bestblock).items) {
+            if (!merged.has(item.address)) merged.set(item.address, item);
+          }
+        } catch { /* external index only */ }
         const supply = await coreSupplyYerb();
-        const listed = BigInt(external.listedSatoshis);
+        const items = [...merged.values()]
+          .sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1))
+          .slice(0, 100)
+          .map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis }));
+        const listed = items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n);
         const supplyDuffs = supply !== null ? BigInt(String(toDuffs(supply))) : null;
         const total = supplyDuffs !== null && supplyDuffs >= listed ? supplyDuffs : listed;
         return sendJson(res, 200, {
           height,
           bestblock,
-          addresses: external.items.length,
+          addresses: items.length,
           txouts: 0,
           totalSatoshis: String(total),
           unattributedSatoshis: String(total > listed ? total - listed : 0n),
-          items: external.items.map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis })),
+          items,
           stale: false,
           generatedAt: new Date().toISOString(),
           schemaVersion: 1,
-          source: 'external index ' + config.externalAddressIndex.apiBase,
-          policy: 'Top addresses from the public 42-coin explorer index; total supply from the Core UTXO set. Addresses are not individual owners.'
+          source: 'external index ' + config.externalAddressIndex.apiBase + ' + Core getrichlist',
+          policy: 'Top addresses from the public 42-coin explorer index merged with Core getrichlist (P2SH holders included); total supply from the Core UTXO set. Addresses are not individual owners.'
         });
       } catch {
         // Fall through to the local snapshot below.
