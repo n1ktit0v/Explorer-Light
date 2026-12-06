@@ -8093,8 +8093,8 @@ body::after {
 }
 
 .layout-toggle button.is-active {
-  color: #061008;
-  background: var(--green);
+  color: var(--text);
+  background: var(--panel-solid);
 }
 
 .original-nav-link {
