@@ -1942,6 +1942,12 @@ tbody tr:hover {
   will-change: transform;
 }
 
+/* No transitions mid-gesture: opacity fades of labels/pins would repaint every frame. */
+.network-map-canvas.is-animating .map-text,
+.network-map-canvas.is-animating .network-pin {
+  transition: none !important;
+}
+
 .network-map-base {
   position: absolute;
   inset: 0;

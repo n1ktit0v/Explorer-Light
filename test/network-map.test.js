@@ -128,6 +128,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes('Math.min(16, nextScale)'));
   assert.ok(!/^\.network-map-stage \{[^}]*will-change/m.test(css));
   assert.ok(css.includes('.network-map-canvas.is-animating .network-map-stage'));
+  assert.ok(css.includes('.network-map-canvas.is-animating .map-text'));
   assert.ok(app.includes("canvas.classList.add('is-animating')"));
   assert.ok(app.includes('void stage.offsetWidth'));
   assert.ok(css.includes('.network-map-base svg {'));
