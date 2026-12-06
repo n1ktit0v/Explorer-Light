@@ -130,6 +130,8 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(server.includes("['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']]"));
   assert.ok(app.includes('<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>'));
   assert.ok(app.includes("fetch('/api/map-svg')"));
+  assert.ok(app.includes('Math.min(16, nextScale)'));
+  assert.ok(!/\.network-map-stage \{[^}]*will-change/.test(css));
   assert.ok(css.includes('.network-map-base svg {'));
   assert.ok(app.includes("fetch('/map-labels.json')"));
   assert.ok(app.includes('network-map-labels'));
