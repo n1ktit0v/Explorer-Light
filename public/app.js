@@ -1911,7 +1911,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 C2F7</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 D5A3</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -2072,7 +2072,7 @@ async function renderNetworkMap() {
 
     const rect = canvas.getBoundingClientRect();
     const oldScale = mapView.scale;
-    const scale = Math.max(1, Math.min(16, nextScale));
+    const scale = Math.max(1, Math.min(12, nextScale));
 
     if (Math.abs(scale - oldScale) < 0.0001) return;
 
