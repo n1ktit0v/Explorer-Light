@@ -529,8 +529,8 @@ async function renderMarkets() {
         { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
         { label: 'MARKET CAP', renderValue: () => marketCapValue(reference, false), note: 'reference price × Core supply' },
         { label: 'SOURCES', value: number(reference.sourceCount), note: 'live exchanges' },
-        { label: 'LOW', value: marketPrice(reference.lowUsdt), note: 'cross-exchange' },
-        { label: 'HIGH', value: marketPrice(reference.highUsdt), note: 'cross-exchange' },
+        { label: 'LOW 24H', value: marketPrice(reference.low24hUsdt ?? reference.lowUsdt), note: 'cross-exchange' },
+        { label: 'HIGH 24H', value: marketPrice(reference.high24hUsdt ?? reference.highUsdt), note: 'cross-exchange' },
         { label: 'RANGE', value: marketPercent(reference.rangePct), note: 'high vs low around mean' }
       ])
     : '';

@@ -411,7 +411,7 @@ test('reference average converts BTC-quoted pairs through the BTC/USDT rate and 
   assert.ok(config.includes("coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3'"));
   assert.ok(server.includes("const BTC_QUOTED = new Set(['BTC', 'BTCB']);"));
   assert.ok(server.includes("marketReferenceSummary(marketRows, rates)"));
-  assert.ok(server.includes("priceUsdt: last * rate"));
+  assert.ok(server.includes("const priceUsdt = last * rate;"));
   assert.ok(server.includes('function impliedBtcUsdt(markets)'));
   assert.ok(server.includes('async function resolveBtcUsdtWithSource(markets)'));
   assert.ok(server.includes("if (coingecko) return { rate: coingecko, source: 'coingecko' };"));
@@ -440,6 +440,19 @@ test('BTC/USDT rate falls back to DexScreener search before the implied 42-pair 
   assert.ok(app.includes("' USDT (via ' + esc(BTC_RATE_SOURCES[source] || source)"));
 });
 
+test('reference exposes cross-exchange 24h low/high in USDT across all converted sources', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('highUsdt: highNative > 0 ? highNative * rate : priceUsdt,'));
+  assert.ok(server.includes('lowUsdt: lowNative > 0 ? lowNative * rate : priceUsdt'));
+  assert.ok(server.includes('const high24hUsdt = highs24h.length ? Math.max(...highs24h) : highUsdt;'));
+  assert.ok(server.includes('const low24hUsdt = lows24h.length ? Math.min(...lows24h) : lowUsdt;'));
+  assert.ok(server.includes('high24hUsdt,\n    low24hUsdt,') || server.includes('low24hUsdt,\n    high24hUsdt,'));
+  assert.ok(app.includes("{ label: 'LOW 24H', value: marketPrice(reference.low24hUsdt ?? reference.lowUsdt), note: 'cross-exchange' },"));
+  assert.ok(app.includes("{ label: 'HIGH 24H', value: marketPrice(reference.high24hUsdt ?? reference.highUsdt), note: 'cross-exchange' },"));
+});
+
 test('WBNB quotes convert through the BNB/USDT rate, not the BTC rate', async () => {
   const { readFile } = await import('node:fs/promises');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
@@ -450,7 +463,7 @@ test('WBNB quotes convert through the BNB/USDT rate, not the BTC rate', async ()
   assert.ok(server.includes('async function resolveQuoteRates(markets)'));
   assert.ok(server.includes('function quoteUsdtRate(quote, rates)'));
   assert.ok(server.includes("if (BNB_QUOTED.has(normalized)) return { rate: rates?.bnbUsdt || null, source: rates?.bnbUsdtSource || null };"));
-  assert.ok(server.includes("conversion: BTC_QUOTED.has(quote) ? 'btc' : 'bnb'"));
+  assert.ok(server.includes("conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : 'bnb',"));
   assert.ok(app.includes("quoteRateLine('BTC/USDT rate', reference.btcUsdt, reference.btcUsdtSource)"));
   assert.ok(app.includes("quoteRateLine('BNB/USDT rate', reference.bnbUsdt, reference.bnbUsdtSource)"));
   assert.ok(app.includes('ticker.quoteUsdtSource'));

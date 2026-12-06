@@ -2222,30 +2222,23 @@ function marketReferenceSummary(markets, rates = {}) {
     const quote = String(market.quote || '').toUpperCase();
     const last = marketNumber(market.ticker?.last);
     if (last === null || last <= 0) continue;
-    if (quote === 'USDT') {
-      sources.push({
-        exchange: market.exchange,
-        exchangeName: market.exchangeName,
-        pair: market.pair,
-        priceUsdt: last,
-        nativeLast: last,
-        nativeQuote: 'USDT',
-        conversion: 'direct'
-      });
-      continue;
-    }
-    const { rate, source } = quoteUsdtRate(quote, rates);
-    if (!(rate > 0)) continue;
+    const { rate, source } = quote === 'USDT' ? { rate: 1, source: null } : quoteUsdtRate(quote, rates);
+    if (quote !== 'USDT' && !(rate > 0)) continue;
+    const priceUsdt = last * rate;
+    const highNative = marketNumber(market.ticker?.high);
+    const lowNative = marketNumber(market.ticker?.low);
     sources.push({
       exchange: market.exchange,
       exchangeName: market.exchangeName,
       pair: market.pair,
-      priceUsdt: last * rate,
+      priceUsdt,
       nativeLast: last,
       nativeQuote: quote,
-      quoteUsdt: rate,
+      quoteUsdt: quote === 'USDT' ? null : rate,
       quoteUsdtSource: source,
-      conversion: BTC_QUOTED.has(quote) ? 'btc' : 'bnb'
+      conversion: quote === 'USDT' ? 'direct' : BTC_QUOTED.has(quote) ? 'btc' : 'bnb',
+      highUsdt: highNative > 0 ? highNative * rate : priceUsdt,
+      lowUsdt: lowNative > 0 ? lowNative * rate : priceUsdt
     });
   }
 
@@ -2255,6 +2248,10 @@ function marketReferenceSummary(markets, rates = {}) {
     : null;
   const lowUsdt = prices.length ? Math.min(...prices) : null;
   const highUsdt = prices.length ? Math.max(...prices) : null;
+  const highs24h = sources.map((source) => source.highUsdt).filter((value) => value > 0);
+  const lows24h = sources.map((source) => source.lowUsdt).filter((value) => value > 0);
+  const high24hUsdt = highs24h.length ? Math.max(...highs24h) : highUsdt;
+  const low24hUsdt = lows24h.length ? Math.min(...lows24h) : lowUsdt;
   const rangePct = priceUsdt && lowUsdt !== null && highUsdt !== null
     ? ((highUsdt - lowUsdt) / priceUsdt) * 100
     : null;
@@ -2274,6 +2271,8 @@ function marketReferenceSummary(markets, rates = {}) {
     supplyYerb,
     lowUsdt,
     highUsdt,
+    low24hUsdt,
+    high24hUsdt,
     rangePct,
     btcUsdt: rates.btcUsdt > 0 ? rates.btcUsdt : null,
     btcUsdtSource: rates.btcUsdtSource || null,
