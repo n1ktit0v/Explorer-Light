@@ -136,7 +136,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes("canvas.classList.add('is-animating')"));
   assert.ok(app.includes('void stage.offsetWidth'));
   assert.ok(css.includes('.network-map-base svg {'));
-  assert.ok(css.includes('width: min(100%, calc(100vh - 280px));'));
+  assert.ok(css.includes('width: min(100%, calc((100vh - 280px) * 1.15));'));
   assert.ok(!app.includes("fetch('/map-labels.json')"));
   assert.ok(app.includes('const c = Math.max(0, Math.PI / 2 - phi);'));
   assert.ok(app.includes('(1800 + k * Math.cos(phi) * Math.sin(lambda) * (1800 / Math.PI)) / 3600'));
