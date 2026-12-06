@@ -2007,13 +2007,12 @@ tbody tr:hover {
 .network-pin-city {
   position: absolute;
   transform: translate(8px, -50%);
-  padding: 2px 4px;
-  border: 0;
+  padding: 2px 6px;
+  border: 1px solid #fff;
   border-radius: 4px;
   background: transparent;
-  color: var(--text);
+  color: #fff;
   font: 600 9px/1.4 var(--mono);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6);
   white-space: nowrap;
   pointer-events: none;
 }
