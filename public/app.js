@@ -1917,7 +1917,7 @@ async function renderNetworkMap() {
           '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
           '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '</div>' +
-        '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view \u00b7 F8D4</button>' +
+        '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view \u00b7 A3C7</button>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
         '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
       '</div>' +
@@ -2686,7 +2686,7 @@ async function refreshExplorerPage() {
   }
 }
 
-setInterval(refreshExplorerPage, 5000);
+setInterval(refreshExplorerPage, 60000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshExplorerPage();
 });
