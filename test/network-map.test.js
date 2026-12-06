@@ -123,6 +123,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(!app.includes('network-map-hero'));
   assert.ok(!app.includes("'No location'"));
   assert.ok(css.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'));
-  assert.ok(css.includes('background: #fff;'));
+  assert.ok(css.includes('background: var(--panel-solid);'));
+  assert.ok(/\.network-map-stats \{[^}]*border-radius: 4px 18px 4px 18px/.test(css));
   assert.ok(/\.network-map-canvas \{\s*position: relative;\s*aspect-ratio: 1 \/ 1/.test(css));
 });
