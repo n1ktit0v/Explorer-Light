@@ -127,7 +127,8 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes("fetch('/api/map-svg')"));
   assert.ok(app.includes('Math.min(16, nextScale)'));
   assert.ok(!/^\.network-map-stage \{[^}]*will-change/m.test(css));
-  assert.ok(css.includes('.network-map-canvas.is-animating .network-map-stage'));
+  assert.ok(css.includes('.network-map-canvas.is-animating .map-text-labels'));
+  assert.ok(css.includes('.network-map-canvas.is-animating .map-borders'));
   assert.ok(app.includes("canvas.classList.add('is-animating')"));
   assert.ok(css.includes('.network-map-base svg {'));
   assert.ok(!app.includes("fetch('/map-labels.json')"));

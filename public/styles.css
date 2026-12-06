@@ -1936,10 +1936,11 @@ tbody tr:hover {
   transform-origin: 0 0;
 }
 
-/* GPU-composite the stage only while it is moving; in idle the inline SVG
-   re-rasterizes crisply at the final zoom. */
-.network-map-canvas.is-animating .network-map-stage {
-  will-change: transform;
+/* While the map is moving, hide the dense decorative layers (country borders
+   and text labels) so each frame re-rasterizes cheaply and stays crisp. */
+.network-map-canvas.is-animating .map-borders,
+.network-map-canvas.is-animating .map-text-labels {
+  visibility: hidden;
 }
 
 .network-map-base {
