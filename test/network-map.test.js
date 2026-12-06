@@ -128,7 +128,9 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(server.includes("sendFile(req, res, 'world-map-azimuthal.svg', 'image/svg+xml', 'no-store')"));
   assert.ok(server.includes("['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']]"));
   assert.ok(server.includes("['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']]"));
-  assert.ok(app.includes('<img class="network-map-base" src="/api/map-svg"'));
+  assert.ok(app.includes('<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>'));
+  assert.ok(app.includes("fetch('/api/map-svg')"));
+  assert.ok(css.includes('.network-map-base svg {'));
   assert.ok(app.includes("fetch('/map-labels.json')"));
   assert.ok(app.includes('network-map-labels'));
   assert.ok(app.includes('const c = Math.max(0, Math.PI / 2 - phi);'));

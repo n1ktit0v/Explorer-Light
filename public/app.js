@@ -1907,7 +1907,7 @@ async function renderNetworkMap() {
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
         '<div id="network-map-stage" class="network-map-stage">' +
-          '<img class="network-map-base" src="/api/map-svg" alt="" aria-hidden="true">' +
+          '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
           '<div class="network-map-labels" aria-hidden="true">' +
             (Array.isArray(mapLabels) ? mapLabels : [])
               .filter(l => l && !l.ocean && Number.isFinite(Number(l.left)) && Number.isFinite(Number(l.top)))
@@ -1936,9 +1936,17 @@ async function renderNetworkMap() {
     '</section></div>';
   const canvas = document.querySelector('#network-map-canvas');
   const stage = document.querySelector('#network-map-stage');
+  const baseHost = document.querySelector('#network-map-base');
   const pinsElement = document.querySelector('#network-map-pins');
   const detail = document.querySelector('#network-map-detail');
   const filterStatus = document.querySelector('#network-map-filter-status');
+
+  // Inline the vector basemap so it stays crisp at any zoom (an <img> would rasterize once and blur).
+  if (baseHost && !baseHost.firstChild) {
+    fetch('/api/map-svg').then(r => (r.ok ? r.text() : '')).then(svgText => {
+      if (svgText) baseHost.innerHTML = svgText;
+    }).catch(() => {});
+  }
 
   let currentClusters = [];
   let mapView = { scale: 1, x: 0, y: 0 };
