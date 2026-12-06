@@ -1902,6 +1902,7 @@ async function renderNetworkMap() {
       '<label>Country<select id="map-country"><option value="">All countries</option>' + countryOptions + '</select></label>' +
       '<button type="button" id="map-clear">Clear filters</button>' +
       '<a class="map-refresh" href="/node-map?view=' + view + '">Refresh snapshot</a>' +
+      '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 12 hours' : '') + '</span>' +
     '</form>' +
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
