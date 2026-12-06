@@ -3009,11 +3009,17 @@ async function handleApi(req, res, url) {
         const merged = new Map();
         for (const item of external.items) merged.set(item.address, item);
         // The external eIquidus index lists no P2SH ("5...") addresses; merge in
-        // the Core getrichlist rows so those holders are not lost.
+        // the Core getrichlist rows so those holders are not lost. Keep the raw
+        // addresses (no falcon reinterpretation) so the list matches Core output.
         try {
           const local = await cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]));
-          for (const item of normalizeWalletRichlist(local, height, bestblock).items) {
-            if (!merged.has(item.address)) merged.set(item.address, item);
+          const localRows = Array.isArray(local?.richlist) ? local.richlist : [];
+          for (const row of localRows) {
+            const address = String(row?.address || '');
+            if (!address || merged.has(address)) continue;
+            try {
+              merged.set(address, { address, balanceSatoshis: String(toDuffs(row.balance)) });
+            } catch { /* skip unparseable balance */ }
           }
         } catch { /* external index only */ }
         const supply = await coreSupplyYerb();

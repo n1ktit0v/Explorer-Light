@@ -111,8 +111,9 @@ test('rich list comes from the external eIquidus /richlist page first, local sna
   assert.ok(server.includes('const external = await externalRichlistSnapshot();'));
   assert.ok(server.includes("source: 'external index ' + config.externalAddressIndex.apiBase + ' + Core getrichlist'"));
   assert.ok(server.includes("cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]))"));
-  assert.ok(server.includes('for (const item of normalizeWalletRichlist(local, height, bestblock).items) {'));
-  assert.ok(server.includes('if (!merged.has(item.address)) merged.set(item.address, item);'));
+  assert.ok(server.includes('const localRows = Array.isArray(local?.richlist) ? local.richlist : [];'));
+  assert.ok(server.includes('merged.set(address, { address, balanceSatoshis: String(toDuffs(row.balance)) });'));
+  assert.ok(!server.includes('normalizeWalletRichlist(local, height, bestblock).items)'));
   assert.ok(server.includes("const data = await readRichlist(config.richlist.file, config.richlist.maxAgeMs);"));
 });
 
