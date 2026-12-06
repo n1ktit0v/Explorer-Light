@@ -9,7 +9,7 @@ test('layout theme toggle offers only New (Light) plus the Dark color toggle', a
 
   assert.ok(html.includes('data-layout-theme-option="new"'));
   assert.ok(!html.includes('data-layout-theme-option="original"'));
-  assert.ok(html.includes('>New</button>'));
+  assert.ok(html.includes('>Light</button>'));
   assert.ok(!html.includes('>Original</button>'));
   assert.ok(theme.includes("new Set(['new'])"));
   assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
