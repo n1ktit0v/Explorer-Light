@@ -112,7 +112,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(/<text class="map-text map-text-major"[^>]*>Russia<\/text>/.test(svg));
   assert.ok(css.includes('font-size: calc(56px * var(--map-text-scale, 1))'));
   assert.ok(app.includes("canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4))"));
-  assert.ok(css.includes('.map-close-zoom .network-map-base .map-text { opacity: .8; }'));
+  assert.ok(css.includes('.map-close-zoom .network-map-base .map-text { opacity: .45; }'));
   assert.ok(!app.includes('network-map-labels'));
   assert.ok(css.includes('.network-map-vector .map-borders path'));
   assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #005080; \}/g) || []).length === 2);
