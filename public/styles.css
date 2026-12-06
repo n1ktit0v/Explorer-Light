@@ -9623,11 +9623,12 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-vector { display: block; width: 100%; height: 100%; }
 .network-map-labels { position: absolute; inset: 0; pointer-events: none; }
 .network-map-labels { z-index: 6; }
-.network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: .55; transition: opacity .8s ease; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.network-map-labels .map-label { position: absolute; transform: translate(-50%, -50%); font: 11px var(--mono); color: #c2ded8; opacity: 0; transition: opacity .8s ease; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.network-map-labels .map-label-major { font-size: 13px; opacity: .8; }
 .network-map-labels .map-label-ocean { color: #9fd8e8; opacity: .4; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
-.map-detail-zoom .network-map-labels .map-label-major { font-size: 14px; opacity: .9; }
-.map-close-zoom .network-map-labels .map-label:not(.map-label-ocean) { opacity: .7; }
-.map-close-zoom .network-map-labels .map-label-major { font-size: 15px; opacity: .95; }
+.map-detail-zoom .network-map-labels .map-label-major { font-size: 14px; opacity: .95; }
+.map-close-zoom .network-map-labels .map-label:not(.map-label-ocean) { opacity: .75; }
+.map-close-zoom .network-map-labels .map-label-major { font-size: 15px; opacity: 1; }
 .network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0; stroke-opacity: .7; stroke-width: .65; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .network-map-vector .map-borders path { fill: none; stroke: #7ce0d0; stroke-opacity: .5; stroke-width: .5; vector-effect: non-scaling-stroke; }
 .network-map-vector .map-ocean-disk { fill: #005080; }
