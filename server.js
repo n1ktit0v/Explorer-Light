@@ -2398,6 +2398,39 @@ async function eiquidusFetchJson(path) {
   return response.json();
 }
 
+// The public eIquidus index renders /richlist as HTML; parse its table rows
+// into the explorer snapshot schema (balances in satoshis).
+async function externalRichlistSnapshot() {
+  if (!config.externalAddressIndex.enabled) return null;
+  return cached('external-richlist', 300000, async () => {
+    const base = config.externalAddressIndex.apiBase.endsWith('/')
+      ? config.externalAddressIndex.apiBase.slice(0, -1)
+      : config.externalAddressIndex.apiBase;
+    const response = await fetch(base + '/richlist', {
+      headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
+    });
+    if (!response.ok) return null;
+    const html = await response.text();
+    const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a><\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
+    const items = [];
+    let match;
+    while ((match = rowPattern.exec(html)) !== null) {
+      let balanceSatoshis;
+      try {
+        balanceSatoshis = String(toDuffs(Number(match[3] + '.' + match[4])));
+      } catch {
+        continue;
+      }
+      items.push({ rank: Number(match[1]), address: match[2], balanceSatoshis });
+    }
+    if (!items.length) return null;
+    items.sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1));
+    const listedSatoshis = String(items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
+    return { items, listedSatoshis };
+  }).catch(() => null);
+}
+
 async function localAddressTxDetails(address, txids) {
   const tip = await cached('address-delta-tip', 5000, () => rpc.call('getblockcount'));
   return Promise.all(txids.map(async txid => {
@@ -2964,6 +2997,33 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/richlist') {
+    const external = await externalRichlistSnapshot();
+    if (external) {
+      try {
+        const height = await rpc.call('getblockcount');
+        const bestblock = await rpc.call('getblockhash', [height]);
+        const supply = await coreSupplyYerb();
+        const listed = BigInt(external.listedSatoshis);
+        const supplyDuffs = supply !== null ? BigInt(String(toDuffs(supply))) : null;
+        const total = supplyDuffs !== null && supplyDuffs >= listed ? supplyDuffs : listed;
+        return sendJson(res, 200, {
+          height,
+          bestblock,
+          addresses: external.items.length,
+          txouts: 0,
+          totalSatoshis: String(total),
+          unattributedSatoshis: String(total > listed ? total - listed : 0n),
+          items: external.items.map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis })),
+          stale: false,
+          generatedAt: new Date().toISOString(),
+          schemaVersion: 1,
+          source: 'external index ' + config.externalAddressIndex.apiBase,
+          policy: 'Top addresses from the public 42-coin explorer index; total supply from the Core UTXO set. Addresses are not individual owners.'
+        });
+      } catch {
+        // Fall through to the local snapshot below.
+      }
+    }
     try {
       const data = await readRichlist(config.richlist.file, config.richlist.maxAgeMs);
       const active = await cached('richlist-block:' + data.bestblock, config.cacheMs,

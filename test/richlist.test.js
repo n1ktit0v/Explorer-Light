@@ -86,7 +86,8 @@ test('public HTTP routes serve snapshots without starting scans and reject a reo
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url),
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), RPC_HOST: '127.0.0.1', RPC_PROTOCOL: 'http',
       RPC_PORT: String(fake.address().port), RPC_USER: 'test', RPC_PASSWORD: 'test', RICHLIST_FILE: file,
-      CACHE_MS: '0', MARKETS_ENABLED: 'false', MARKETS_HISTORY_FILE: file + '.markets' },
+      CACHE_MS: '0', MARKETS_ENABLED: 'false', MARKETS_HISTORY_FILE: file + '.markets',
+      ADDRESS_INDEX_API_ENABLED: 'false' },
     stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(async () => { if (child.exitCode === null) { child.kill(); await once(child, 'exit'); } });
   let output = '';

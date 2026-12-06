@@ -98,6 +98,19 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
 });
 
+test('rich list comes from the external eIquidus /richlist page first, local snapshot as fallback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('async function externalRichlistSnapshot()'));
+  assert.ok(server.includes("cached('external-richlist', 300000"));
+  assert.ok(server.includes("fetch(base + '/richlist'"));
+  assert.ok(server.includes('/<tr><td class="text-center">(\\d+)<\\/td><td><a class="breakWord" href="\\/address\\/([^"]+)">'));
+  assert.ok(server.includes('balanceSatoshis = String(toDuffs(Number(match[3] + \'.\' + match[4])));'));
+  assert.ok(server.includes('const external = await externalRichlistSnapshot();'));
+  assert.ok(server.includes("source: 'external index ' + config.externalAddressIndex.apiBase"));
+  assert.ok(server.includes("const data = await readRichlist(config.richlist.file, config.richlist.maxAgeMs);"));
+});
+
 test('tx lookup tolerates blocks that list transactions as bare txid strings', async () => {
   const { readFile } = await import('node:fs/promises');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
