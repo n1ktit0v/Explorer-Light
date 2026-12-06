@@ -108,6 +108,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(svg.includes('class="map-borders"'));
   assert.ok((svg.match(/<path /g) || []).length >= 600);
   assert.ok(css.includes('.map-detail-zoom .network-map-labels .map-label-major'));
+  assert.ok(/\.network-map-labels \.map-label \{[^}]*opacity: \.55;/.test(css));
   assert.ok(css.includes('.map-close-zoom .network-map-labels .map-label:not(.map-label-ocean)'));
   const mapLabels = JSON.parse(await readFile(new URL('../public/map-labels.json', import.meta.url), 'utf8'));
   assert.ok(Array.isArray(mapLabels) && mapLabels.length > 80);
