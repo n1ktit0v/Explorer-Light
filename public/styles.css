@@ -9618,7 +9618,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .map-toolbar label:first-child { flex-grow: 2; }
 .map-toolbar input, .map-toolbar select { width: 100%; min-width: 0; padding: 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit; }
 .map-empty { padding: 14px 0; line-height: 1.6; font-size: 14px; }
-.network-map-canvas { touch-action: pan-y; }
+.network-map-canvas { touch-action: none; }
 .network-map-canvas.is-zoomed { touch-action: none; }
 .network-map-canvas:focus-visible { outline: 2px solid var(--green-hot); outline-offset: -3px; }
 button.map-legend-item { color: inherit; font: inherit; background: transparent; border: 1px solid transparent; padding: 6px; cursor: pointer; }

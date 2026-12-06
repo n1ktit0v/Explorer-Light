@@ -1912,7 +1912,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A7D1</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 B5E3</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -2323,6 +2323,22 @@ async function renderNetworkMap() {
     canvas?.classList.remove('is-dragging');
   }
 
+  let pinchState = null;
+  canvas?.addEventListener('touchstart', (event) => {
+    if (event.touches.length === 2) {
+      pauseTour();
+      const t0 = event.touches[0], t1 = event.touches[1];
+      pinchState = { d: Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY), scale: mapView.scale };
+    }
+  }, { passive: true });
+  canvas?.addEventListener('touchmove', (event) => {
+    if (!pinchState || event.touches.length !== 2) return;
+    event.preventDefault();
+    const t0 = event.touches[0], t1 = event.touches[1];
+    const d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+    zoomMapAt((t0.clientX + t1.clientX) / 2, (t0.clientY + t1.clientY) / 2, pinchState.scale * (d / pinchState.d));
+  }, { passive: false });
+  canvas?.addEventListener('touchend', () => { pinchState = null; });
   canvas?.addEventListener('pointerup', finishMapDrag);
   canvas?.addEventListener('pointercancel', finishMapDrag);
   window.addEventListener('resize', applyMapView, { passive: true });
