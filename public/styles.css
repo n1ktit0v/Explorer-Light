@@ -9635,7 +9635,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .network-map-canvas:focus-visible { outline: 2px solid var(--green-hot); outline-offset: -3px; }
 button.map-legend-item { color: inherit; font: inherit; background: transparent; border: 1px solid transparent; padding: 6px; cursor: pointer; }
 button.map-legend-item.active { border-color: var(--line-strong); border-radius: 4px; }
-.network-map-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.network-map-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1000px) {
   .network-map-workspace { grid-template-columns: minmax(0, 1fr); }
   .network-map-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
