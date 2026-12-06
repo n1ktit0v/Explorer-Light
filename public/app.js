@@ -1912,7 +1912,7 @@ async function renderNetworkMap() {
         '<div class="network-map-controls" aria-label="Map controls">' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
-          '<button type="button" data-map-zoom="reset">Reset view \u00b7 F2A4</button>' +
+          '<button type="button" data-map-zoom="reset">Reset view \u00b7 A7D1</button>' +
         '</div>' +
         '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
@@ -1944,7 +1944,7 @@ async function renderNetworkMap() {
   let mapView = { scale: 1, x: 0, y: 0 };
   let mapAnimTimer = null;
   // On touch devices the composited layer blurs while zooming; keep it vector-crisp instead.
-  const finePointer = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+  const finePointer = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
   let tourResumeTimer = null;
   let dragState = null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
