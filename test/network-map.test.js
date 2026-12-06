@@ -114,10 +114,12 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   const mapLabels = JSON.parse(await readFile(new URL('../public/map-labels.json', import.meta.url), 'utf8'));
   assert.ok(Array.isArray(mapLabels) && mapLabels.length > 80);
   assert.ok(mapLabels.some(l => l.text === 'Russia' && l.major));
-  assert.ok(mapLabels.some(l => l.ocean === true));
+  assert.ok(!mapLabels.some(l => l.ocean === true));
+  assert.ok(mapLabels.every(l => Number.isFinite(l.left) && Number.isFinite(l.top) && l.left >= 0 && l.left <= 100 && l.top >= 0 && l.top <= 100));
   assert.ok(css.includes('.network-map-vector .map-borders path'));
   assert.ok(css.includes('.network-map-labels .map-label-ocean'));
-  assert.ok(app.includes("l.ocean ? ' map-label-ocean' : l.major ? ' map-label-major' : ''"));
+  assert.ok(app.includes("!l.ocean && Number.isFinite(Number(l.left)) && Number.isFinite(Number(l.top))"));
+  assert.ok(app.includes("Math.max(0, Math.min(100, Number(l.left)))"));
   assert.ok((css.match(/\.network-map-vector \.map-ocean-disk \{ fill: #005080; \}/g) || []).length === 2);
   assert.ok(css.includes('.network-map-vector .map-land path { fill: #00283f; stroke: #7ce0d0;'));
   assert.ok((svg.match(/<path /g) || []).length > 300);

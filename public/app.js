@@ -1909,9 +1909,11 @@ async function renderNetworkMap() {
         '<div id="network-map-stage" class="network-map-stage">' +
           '<img class="network-map-base" src="/api/map-svg" alt="" aria-hidden="true">' +
           '<div class="network-map-labels" aria-hidden="true">' +
-            (Array.isArray(mapLabels) ? mapLabels : []).map(l =>
-              '<span class="map-label' + (l.ocean ? ' map-label-ocean' : l.major ? ' map-label-major' : '') + '" style="left:' + Number(l.left) + '%;top:' + Number(l.top) + '%">' + esc(String(l.text)) + '</span>'
-            ).join('') +
+            (Array.isArray(mapLabels) ? mapLabels : [])
+              .filter(l => l && !l.ocean && Number.isFinite(Number(l.left)) && Number.isFinite(Number(l.top)))
+              .map(l =>
+                '<span class="map-label' + (l.major ? ' map-label-major' : '') + '" style="left:' + Math.max(0, Math.min(100, Number(l.left))) + '%;top:' + Math.max(0, Math.min(100, Number(l.top))) + '%">' + esc(String(l.text)) + '</span>'
+              ).join('') +
           '</div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
