@@ -1850,7 +1850,7 @@ tbody tr:hover {
 .network-map-stats {
   margin-bottom: 18px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 1px solid var(--line);
   background: rgba(9, 20, 13, .52);
   box-shadow: var(--shadow);
@@ -9600,7 +9600,7 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .map-zoom-level { position: absolute; top: 20px; right: 20px; font: 12px var(--mono); padding: 8px; background: rgba(0,0,0,.6); border-radius: 4px; }
 button.map-legend-item { color: inherit; font: inherit; background: transparent; border: 1px solid transparent; padding: 6px; cursor: pointer; }
 button.map-legend-item.active { border-color: var(--line-strong); border-radius: 4px; }
-.network-map-stats { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.network-map-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 1000px) {
   .network-map-workspace { grid-template-columns: minmax(0, 1fr); }
   .network-map-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
