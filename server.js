@@ -1483,6 +1483,7 @@ async function nofinexMarketSummary(pair) {
       const high = Math.max(...prices);
       const low = Math.min(...prices);
       const volume = trades.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+      const quoteVolume = trades.reduce((sum, row) => sum + (row.price ?? 0) * (row.amount ?? 0), 0);
       const dayAgo = trades[0].timestamp - MARKET_HISTORY_DAY_SECONDS;
       const lastDay = trades.filter(row => row.timestamp >= dayAgo);
       const oldest = lastDay.length ? lastDay[lastDay.length - 1] : trades[trades.length - 1];
@@ -1499,7 +1500,8 @@ async function nofinexMarketSummary(pair) {
           change24hPct,
           high,
           low,
-          baseVolume: volume > 0 ? volume : null
+          baseVolume: volume > 0 ? volume : null,
+          quoteVolume: quoteVolume > 0 ? quoteVolume : null
         }
       };
     } catch (error) {
@@ -1878,13 +1880,18 @@ async function raydiumMarketSummary(pair) {
   return cached('market:raydium:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
       const pool = await raydiumPool(pair.poolId).catch(() => null);
-      const last = marketNumber(pool?.price);
+      // Raydium pool price is mintB per mintA; when mintA is the quote token
+      // (WSOL) the 42 price in quote units is the inverse.
+      const poolPrice = marketNumber(pool?.price);
+      const mintAIsQuote = String(pool?.mintA?.symbol || '').toUpperCase() === String(pair.quote || '').toUpperCase();
+      const orient = value => value > 0 ? (mintAIsQuote ? 1 / value : value) : null;
+      const last = orient(poolPrice);
       if (!(last > 0)) return listing;
       const volume = marketNumber(pool?.day?.volume);
       const tvl = marketNumber(pool?.tvl);
       const month = pool?.month || {};
-      const high = marketNumber(month.priceMax) > 0 ? marketNumber(month.priceMax) : null;
-      const low = marketNumber(month.priceMin) > 0 ? marketNumber(month.priceMin) : null;
+      const high = orient(marketNumber(month.priceMax));
+      const low = orient(marketNumber(month.priceMin));
       return {
         ...listing,
         available: true,

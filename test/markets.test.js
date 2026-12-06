@@ -57,6 +57,17 @@ test('Raydium Solana feed (42/WSOL pool) is server-side, cached, and normalized'
   assert.ok(server.includes("raydiumGet('/pools/info/ids?ids=' + poolId)"));
   assert.ok(server.includes("cached('market:raydium:' + pair.tickerId"));
   assert.ok(server.includes('raydiumMarketSummary(feed.pair)'));
+  assert.ok(server.includes('const mintAIsQuote = String(pool?.mintA?.symbol || \'\').toUpperCase() === String(pair.quote || \'\').toUpperCase();'));
+  assert.ok(server.includes('const orient = value => value > 0 ? (mintAIsQuote ? 1 / value : value) : null;'));
+  assert.ok(server.includes('const high = orient(marketNumber(month.priceMax));'));
+  assert.ok(server.includes('const low = orient(marketNumber(month.priceMin));'));
+});
+
+test('NoFinex ticker reports quote-denominated volume next to base volume', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('const quoteVolume = trades.reduce((sum, row) => sum + (row.price ?? 0) * (row.amount ?? 0), 0);'));
+  assert.ok(server.includes('quoteVolume: quoteVolume > 0 ? quoteVolume : null'));
 });
 
 test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () => {
