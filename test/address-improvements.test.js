@@ -89,7 +89,7 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org'"));
   assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
-  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit)"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + offset + '/' + limit)"));
   assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
   assert.ok(server.includes('const coinToDuffs = value => {'));
   assert.ok(server.includes('const externalRows = new Map(txRows.map(row => [row?.txid, row]));'));
