@@ -1192,6 +1192,12 @@ function outputAddresses(vout) {
   return '<span class="muted">' + esc(script.type || 'script') + '</span>';
 }
 
+function yerbAuto(value) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return yerb(value, 3);
+  return yerb(value, parsed !== 0 && Math.abs(parsed) < 0.001 ? 8 : 3);
+}
+
 function yerb(value, digits = 8) {
   if (value === null || value === undefined || value === '') return Number(0).toFixed(digits);
   const parsed = Number(value);
@@ -1508,7 +1514,7 @@ async function renderAddress(address) {
       const info = detail?.available
         ? '<span class="address-tx-facts"><time>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</time>' +
           '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : 'No net change') +
-          ' ' + esc(yerb(detail.amountYerb, 3)) + ' 42</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
+          ' ' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
         : '<span class="address-tx-facts">Transaction details unavailable</span>';
       return '<div class="address-activity-row"><a class="ledger-row tx-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
@@ -1546,8 +1552,8 @@ async function renderAddress(address) {
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     historyNotice +
     '<div class="address-summary">' + telemetryRail([
-      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 3) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (explorer.42-coin.org)' ? 'via explorer.42-coin.org' : 'current' },
-      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 3) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
+      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerbAuto(balance.balanceYerb) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (explorer.42-coin.org)' ? 'via explorer.42-coin.org' : 'current' },
+      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerbAuto(balance.receivedYerb) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed' },
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
     ]) + '</div>' +

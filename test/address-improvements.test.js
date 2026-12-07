@@ -159,3 +159,13 @@ test('external address index also tries the falcon-reinterpreted address form', 
   assert.ok(server.includes('candidates.push(falconAddress)'));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
 });
+
+test('address page keeps full precision for tiny balances instead of rounding to 0,000', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function yerbAuto(value)'));
+  assert.ok(app.includes("Math.abs(parsed) < 0.001 ? 8 : 3"));
+  assert.ok(app.includes('yerbAuto(balance.balanceYerb)'));
+  assert.ok(app.includes('yerbAuto(balance.receivedYerb)'));
+  assert.ok(app.includes('yerbAuto(detail.amountYerb)'));
+});
