@@ -130,3 +130,13 @@ test('accent palette follows the eIquidus Lumen style instead of green', async (
   assert.ok(!css.includes('141, 241, 158'));
   assert.ok(css.includes('--holo-cyan: #158cba;'));
 });
+
+test('network page groups peers by client version', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes('peer-version-group'));
+  assert.ok(app.includes('grouped by client version'));
+  assert.ok(app.includes("peer.subversion || 'Unknown version'"));
+  assert.ok(css.includes('.peer-version-head'));
+});

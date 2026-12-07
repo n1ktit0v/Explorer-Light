@@ -2508,11 +2508,25 @@ async function renderNetworkHealth() {
     '<nav class="rail-pagination"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty', value => number(value, 8)) + '</div>' +
-    railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections') +
+    railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
     '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 12 hours.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
-    peers.map(peer => '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>' + esc(peer.subversion || 'Unknown version') + ' · protocol ' + number(peer.version) + '</span>' +
-      '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode "' + peer.address + '" onetry', 'addnode command') : '') + '</div>').join('');
+    (() => {
+      const groups = new Map();
+      for (const peer of peers) {
+        const key = peer.subversion || 'Unknown version';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(peer);
+      }
+      const sortedGroups = [...groups.entries()]
+        .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+      return sortedGroups.map(([version, list]) =>
+        '<section class="peer-version-group"><h3 class="peer-version-head"><code>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</span></h3>' +
+        list.map(peer => '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
+          '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode "' + peer.address + '" onetry', 'addnode command') : '') + '</div>').join('') +
+        '</section>'
+      ).join('');
+    })();
 }
 
 async function renderMovements() {
