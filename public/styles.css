@@ -7899,9 +7899,13 @@ body::after {
 
 .block-tx-type {
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: .08em;
   color: var(--holo-cyan);
+}
+
+.block-tx-head .ledger-index {
+  font-size: 14px;
 }
 
 .block-tx-id {
@@ -7910,7 +7914,7 @@ body::after {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-soft);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .block-tx-id:hover {
@@ -7925,7 +7929,7 @@ body::after {
 
 .block-tx-summary small {
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: .08em;
   color: var(--muted);
 }
@@ -7934,7 +7938,7 @@ body::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -7961,19 +7965,19 @@ body::after {
 
 .block-output-index {
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: .08em;
   color: var(--green);
 }
 
 .block-output-row > strong {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 620;
 }
 
 .block-output-row > strong small {
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 9px;
   color: var(--muted);
 }
 
@@ -7985,7 +7989,7 @@ body::after {
 
 .block-output-address > span {
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: .08em;
   color: var(--holo-cyan);
 }
@@ -7994,7 +7998,7 @@ body::after {
 .block-output-address .muted {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .block-output-address a {
@@ -9431,7 +9435,16 @@ html[data-layout-theme="new"] .block-tx-summary small,
 html[data-layout-theme="new"] .block-output-index,
 html[data-layout-theme="new"] .block-output-row > strong small,
 html[data-layout-theme="new"] .block-output-address > span {
-  font-size: 10px;
+  font-size: 12px;
+}
+
+html[data-layout-theme="new"] .block-tx-head .ledger-index {
+  font-size: 15px;
+}
+
+html[data-layout-theme="new"] .block-tx-id,
+html[data-layout-theme="new"] .block-output-address a {
+  font-size: 13px;
 }
 
 html[data-layout-theme="new"] .block-card-hash,
@@ -9439,12 +9452,12 @@ html[data-layout-theme="new"] .block-tx-summary strong,
 html[data-layout-theme="new"] .block-output-address .muted,
 html[data-layout-theme="new"] .output-destination,
 html[data-layout-theme="new"] .output-rail-address {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 html[data-layout-theme="new"] .block-output-row > strong,
 html[data-layout-theme="new"] .output-rail-row > strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 html[data-layout-theme="new"] .output-card-head span,
