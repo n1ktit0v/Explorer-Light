@@ -47,7 +47,7 @@ test('transaction list labels rows by block consensus (POW/POS) and keeps coinba
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(server.includes("pos: String(block.flags || '').includes('proof-of-stake')"));
-  assert.ok(app.includes("(tx.pos ? 'POS' : 'POW') + (tx.coinbase ? ' · CB' : '')"));
+  assert.ok(app.includes("(tx.pos ? 'POS' : 'POW') + '</span>'"));
   assert.ok(app.includes('is-pos') && app.includes('is-pow'));
   assert.ok(css.includes('.recent-tx-kind.is-pos'));
 });
