@@ -195,7 +195,7 @@ button {
   height: 7px;
   border-radius: 50%;
   background: var(--muted);
-  box-shadow: 0 0 0 4px rgba(127, 153, 134, .08);
+  box-shadow: 0 0 0 4px rgba(139, 160, 174, .08);
 }
 
 .rpc-state.online {
@@ -598,7 +598,7 @@ button {
 .error-card {
   border: 1px solid var(--line);
   background:
-    linear-gradient(180deg, rgba(18, 36, 25, .72), rgba(10, 22, 14, .78));
+    linear-gradient(180deg, rgba(15, 26, 35, .72), rgba(9, 17, 24, .78));
   box-shadow: var(--shadow);
 }
 
@@ -747,7 +747,7 @@ tbody tr:hover {
   border: 1px solid var(--line);
   background:
     radial-gradient(circle at 90% 20%, rgba(21, 140, 186, .07), transparent 20rem),
-    linear-gradient(145deg, rgba(17, 35, 23, .9), rgba(8, 19, 12, .9));
+    linear-gradient(145deg, rgba(13, 24, 33, .9), rgba(8, 15, 22, .9));
   box-shadow: var(--shadow);
 }
 
@@ -859,7 +859,7 @@ tbody tr:hover {
   padding: 22px;
   overflow: auto;
   border-top: 1px solid var(--line);
-  color: #b9d2be;
+  color: #b9cdd8;
   background: rgba(3, 9, 5, .42);
   font: 11px/1.6 var(--mono);
 }
@@ -4307,7 +4307,7 @@ tbody tr:hover {
 
 .mast-nav a {
   padding: 2px 4px;
-  color: #7f9b88;
+  color: #8ba0ae;
   transition: color .12s ease, background .12s ease;
 }
 
@@ -6166,7 +6166,7 @@ body {
 }
 
 html {
-  background: #030907;
+  background: #070b10;
 }
 
 body {
