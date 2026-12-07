@@ -1145,8 +1145,9 @@ async function renderBlock(identifier) {
               const burned = isUnspendable(vout);
               return '<div class="block-output-row' + (burned ? ' is-burned' : '') + '">' +
                 '<span class="block-output-index">OUT ' + number(vout?.n) + '</span>' +
-                '<strong>' + yerb(vout?.value) + ' <small>42</small></strong>' +
-                (burned ? '<span class="block-burned-badge">BURNED · unspendable</span>' : '') +
+                (burned && Number(vout?.value || 0) === 0
+                  ? '<span class="block-burned-badge">BURNED · unspendable</span>'
+                  : '<strong>' + yerb(vout?.value) + ' <small>42</small></strong>' + (burned ? '<span class="block-burned-badge">BURNED · ' + yerbAuto(vout?.value) + ' 42</span>' : '')) +
                 '<div class="block-output-address">' +
                   '<span>' + (burned ? 'OP_RETURN / DATA' : 'DESTINATION') + '</span>' +
                   outputAddresses(vout) +
