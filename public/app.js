@@ -1212,7 +1212,7 @@ async function renderTransactions() {
   document.title = 'Transactions · 42-coin Explorer';
   renderLoading('Reading recent confirmed transactions from 42-coin Core');
 
-  const data = await api('/api/transactions?limit=200&blocks=42');
+  const data = await api('/api/transactions?limit=200&blocks=100');
   setRpcState('online', 'Core online');
 
   const items = Array.isArray(data.items) ? data.items : [];
@@ -1243,7 +1243,7 @@ async function renderTransactions() {
         { label: 'LOADED', value: number(items.length), note: 'recent transactions' },
         { label: 'BLOCKS SCANNED', value: number(data.blocksScanned), note: 'decoded directly' },
         { label: 'CHAIN TIP', value: number(data.tip), note: '42-coin Core' },
-        { label: 'DATABASE', value: 'NONE', note: 'RPC-only' }
+        { label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' }
       ]) +
       '<section class="ledger-section">' +
         railHeading('RECENT ACTIVITY', 'Confirmed transactions', 'newest blocks first') +
