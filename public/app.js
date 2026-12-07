@@ -1012,20 +1012,26 @@ async function renderHome() {
   const requestedPage = Math.max(1, Number.parseInt(new URLSearchParams(location.search).get('page') || '1', 10) || 1);
   const marketPromise = api('/api/market-reference').catch(() => null);
   const status = await api('/api/status');
+  const supplyPromise = api('/api/v1/supply').catch(() => null);
+  const miningPromise = api('/api/getmininginfo').catch(() => null);
   const totalBlocks = Math.max(1, Number(status.blocks || 0) + 1);
   const totalPages = Math.max(1, Math.ceil(totalBlocks / pageSize));
   const page = Math.min(requestedPage, totalPages);
   const offset = (page - 1) * pageSize;
   const blocks = await api('/api/blocks?limit=' + pageSize + '&offset=' + offset);
   const market = await marketPromise;
+  const supply = await supplyPromise;
+  const mining = await miningPromise;
+  const powDifficulty = mining?.difficulty?.['proof-of-work'] ?? status.difficulty;
+  const posDifficulty = mining?.difficulty?.['proof-of-stake'] ?? null;
 
   setRpcState('online', 'Core online');
 
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'CHAIN TIP', value: number(status.blocks), note: status.chain || 'mainnet' },
-    { label: 'DIFFICULTY', value: number(status.difficulty, 6), note: 'network target' },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerbAuto(supply.totalAmountYerb) + ' 42' : '—', note: 'UTXO set total · ' + (status.chain || 'mainnet') + ' #' + number(status.blocks) },
+    { label: 'DIFFICULTY', value: 'PoW ' + number(powDifficulty, 8) + (posDifficulty != null ? ' · PoS ' + number(posDifficulty, 8) : ''), note: 'proof-of-work / proof-of-stake targets' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },
     { label: 'MEMPOOL', value: number(status.mempool?.transactions), note: bytes(status.mempool?.bytes) },
     { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
