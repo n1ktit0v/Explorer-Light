@@ -5037,6 +5037,15 @@ tbody tr:hover {
   color: var(--green);
 }
 
+.network-range-nav {
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.network-range-nav a {
+  padding: 4px 8px;
+}
+
 .asset-facts-rail {
   display: grid;
   grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.5fr);
