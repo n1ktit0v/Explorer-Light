@@ -43,6 +43,13 @@ function csvEnv(name, fallback) {
 
 function defaultMarketHistoryFile() {
   const stateDir = '/var/lib/yerbas-explorer-light';
+  try {
+    if (!fs.existsSync(stateDir)) {
+      fs.mkdirSync(stateDir, { recursive: true, mode: 0o750 });
+    }
+  } catch {
+    // Without permission to create the state dir, fall back to a temp file.
+  }
   if (fs.existsSync(stateDir)) {
     return path.join(stateDir, 'market-history.json');
   }
