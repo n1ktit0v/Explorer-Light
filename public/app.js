@@ -1115,8 +1115,7 @@ async function renderBlock(identifier) {
 
   const transactions = Array.isArray(block.tx) ? block.tx : [];
   const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
-  const consensusBadge = '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + ' BLOCK</span>';
-  const actions = consensusBadge + '<a href="/">LIVE CHAIN</a>';
+  const actions = '<a href="/">LIVE CHAIN</a>';
 
   const txGroups = transactions.length
     ? transactions.map((tx, index) => {

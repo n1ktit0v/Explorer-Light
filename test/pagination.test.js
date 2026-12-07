@@ -37,7 +37,6 @@ test('block detail page shows a PoW/PoS consensus badge and telemetry cell', asy
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
 
   assert.ok(app.includes("String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow'"));
-  assert.ok(app.includes("' BLOCK</span>'"));
   assert.ok(app.includes("{ label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus }"));
-  assert.ok(css.includes('.ledger-actions .tape-consensus'));
+  assert.ok(!app.includes("' BLOCK</span>'"));
 });
