@@ -6,9 +6,9 @@
   <meta name="description" content="42-coin Explorer Light public API documentation">
   <meta name="theme-color" content="#030907">
   <title>Public API · 42-coin Explorer</title>
-  <link rel="icon" type="image/png" href="/yerbas-logo.png?v=42png1">
-  <link rel="apple-touch-icon" href="/yerbas-logo.png?v=42png1">
-  <script src="/theme.js?v=yerbas-brand1"></script>
+  <link rel="icon" type="image/png" href="/42-coin-logo.png?v=42png1">
+  <link rel="apple-touch-icon" href="/42-coin-logo.png?v=42png1">
+  <script src="/theme.js?v=42-brand1"></script>
   <link rel="stylesheet" href="/styles.css?v=c765617">
 </head>
 <body>
@@ -18,7 +18,7 @@
     <div class="header-inner">
       <a class="brand" href="/" aria-label="42-coin Explorer Light home">
         <span class="brand-mark" aria-hidden="true">
-          <img src="/yerbas-logo.png?v=42png1" alt="" width="44" height="44">
+          <img src="/42-coin-logo.png?v=42png1" alt="" width="44" height="44">
         </span>
         <span class="brand-copy">
           <strong>42-coin</strong>
@@ -51,7 +51,7 @@
       </div>
       <div class="detail-actions">
         <a class="text-link" href="/api/v1">API index JSON</a>
-        <a class="text-link" href="/.well-known/yerbas-ai.json">AI manifest</a>
+        <a class="text-link" href="/.well-known/42-coin-ai.json">AI manifest</a>
         <a class="text-link" href="/">Explorer</a>
       </div>
     </section>
@@ -80,9 +80,8 @@
         <article class="api-row"><div><code>GET /api/v1/supply</code><p>UTXO-set supply data from <code>gettxoutsetinfo</code>.</p></div><a href="/api/v1/supply">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/emission?height=</code><p>Block subsidy/emission details; defaults to the current tip.</p></div><a href="/api/v1/emission">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/smartnodes?status=ENABLED&amp;page=1&amp;count=50&amp;collateral=&amp;q=</code><p>Live deterministic smartnode directory merged from Core smartnodelist and ProTx data. Defaults to active/ENABLED nodes.</p></div><a href="/api/v1/smartnodes?status=ENABLED&count=25">Try</a></article>
-        <article class="api-row"><div><code>GET /api/v1/network-map?view=smartnodes</code><p>Approximate geolocated Smartnodes or connected peers for the public network map.</p></div><a href="/api/v1/network-map?view=smartnodes">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/network/peers</code><p>Current peer connections reported by this 42-coin Core node.</p></div><a href="/api/v1/network/peers">Try</a></article>
-        <article class="api-row"><div><code>GET /api/v1/market-price</code><p>Normalized live NoFinex 42/USDT price, 24h range/volume, bid/ask, and market-cap estimate.</p></div><a href="/api/v1/market-price">Try</a></article>
+        <article class="api-row"><div><code>GET /api/v1/market-price</code><p>Cross-exchange average 42/USDT price from all live feeds, 24h range, per-source breakdown, and market-cap estimate.</p></div><a href="/api/v1/market-price">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/markets</code><p>Configured AltQuick, NoFinex, XBTS, PancakeSwap BSC, and Raydium Solana market feeds with normalized ticker and valuation data.</p></div><a href="/api/v1/markets">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/market/nofinex/42/USDT</code><p>NoFinex 42/USDT ticker, order book, recent trades, and Core-based market-cap estimate.</p></div><a href="/api/v1/market/nofinex/42/USDT">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/market/altquick/42/BTC</code><p>AltQuick 42/BTC (BTC_42) ticker, order book, and recent trades.</p></div><a href="/api/v1/market/altquick/42/BTC">Try</a></article>
@@ -127,23 +126,7 @@
         <article class="api-row"><div><code>GET /ext/getnetworkpeers</code><p>Current peers only. Explorer-Light does not maintain a 24-hour peer/geolocation database.</p></div><a href="/ext/getnetworkpeers">Try</a></article>
         <article class="api-row"><div><code>GET /ext/getbasicstats</code><p>Block count, supply, live NoFinex 42/USDT price, and smartnode total.</p></div><a href="/ext/getbasicstats">Try</a></article>
         <article class="api-row"><div><code>GET /ext/getsummary</code><p>Difficulty, supply, hash rate, connections, block count, and smartnode counts.</p></div><a href="/ext/getsummary">Try</a></article>
-        <article class="api-row"><div><code>GET /ext/getcurrentprice</code><p>Compatibility route returning the current NoFinex 42/USDT market price and bid/ask.</p></div><a href="/ext/getcurrentprice">Try</a></article>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <div class="panel-title">
-          <span class="panel-index">DB0</span>
-          <div><p class="eyebrow">INTENTIONALLY NOT EMULATED</p><h2>Database-dependent legacy calls</h2></div>
-        </div>
-        <span class="panel-meta">HTTP 501</span>
-      </div>
-      <div class="api-list">
-        <article class="api-row unavailable"><div><code>/ext/getdistribution</code><p>Old explorer wealth-distribution database aggregation.</p></div><span>not available</span></article>
-        <article class="api-row unavailable"><div><code>/ext/getlasttxs/...</code><p>Old explorer globally indexed transaction scan.</p></div><span>not available</span></article>
-        <article class="api-row unavailable"><div><code>/ext/getmasternoderewards/...</code><p>Old explorer database-derived reward history.</p></div><span>not available</span></article>
-        <article class="api-row unavailable"><div><code>/ext/getmasternoderewardstotal/...</code><p>Old explorer database-derived reward aggregation.</p></div><span>not available</span></article>
+        <article class="api-row"><div><code>GET /ext/getcurrentprice</code><p>Compatibility route returning the current cross-exchange 42/USDT market price.</p></div><a href="/ext/getcurrentprice">Try</a></article>
       </div>
     </section>
 
@@ -155,7 +138,7 @@
 
   <footer class="site-footer">
     <div class="footer-brand">
-      <span class="footer-mark"><img src="/yerbas-logo.png?v=42png1" alt="" width="44" height="44"></span>
+      <span class="footer-mark"><img src="/42-coin-logo.png?v=42png1" alt="" width="44" height="44"></span>
       <span>
         <strong>42-coin Explorer</strong>
         <small>v-c765617 [07.12.2026 21:27]</small>

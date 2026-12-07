@@ -1,26 +1,26 @@
-# Yerbas Explorer Light
+# 42-coin Explorer Light
 
-A deliberately small, **RPC-first** block explorer and read-only AI data gateway for Yerbas (YERB).
+A deliberately small, **RPC-first** block explorer and read-only AI data gateway for 42-coin (YERB).
 
-Explorer Light treats Yerbas Core and the blockchain as the source of truth. It talks directly to \`yerbasd\` over JSON-RPC and does **not** require MongoDB, PostgreSQL, MySQL, SQLite, Redis, Express, React, or runtime npm packages.
+Explorer Light treats 42-coin Core and the blockchain as the source of truth. It talks directly to \`42d\` over JSON-RPC and does **not** require MongoDB, PostgreSQL, MySQL, SQLite, Redis, Express, React, or runtime npm packages.
 
 ## Design goals
 
 - Zero explorer database.
 - Zero runtime npm dependencies.
-- Blocks and transactions come directly from Yerbas Core.
+- Blocks and transactions come directly from 42-coin Core.
 - Responsive desktop/mobile explorer UI.
 - Small in-memory cache for live data only.
 - Versioned, machine-readable AI tool API.
 - No arbitrary RPC proxy.
 - No wallet access, private keys, signing, transaction creation, broadcasting, or shell execution.
-- Use native Yerbas Core indexes instead of duplicating blockchain data in an explorer database.
+- Use native 42-coin Core indexes instead of duplicating blockchain data in an explorer database.
 
 ## Requirements
 
 - Node.js 18.18+; Node 24 is used by CI.
-- A synced Yerbas Core node with JSON-RPC enabled.
-- Yerbas mainnet RPC defaults to port \`9998\`.
+- A synced 42-coin Core node with JSON-RPC enabled.
+- 42-coin mainnet RPC defaults to port \`9998\`.
 
 ### Recommended Core configuration
 
@@ -36,14 +36,14 @@ rpcbind=127.0.0.1
 rpcallowip=127.0.0.1
 \`\`\`
 
-These are **Yerbas Core indexes**, not Explorer Light databases.
+These are **42-coin Core indexes**, not Explorer Light databases.
 
 - \`txindex=1\` supports arbitrary historical transaction lookup.
 - \`addressindex=1\` supports address balance, transaction IDs, UTXOs, and deltas.
 
 Changing index settings on an existing node can require a Core reindex.
 
-If Explorer Light runs as the same OS user as \`yerbasd\`, it automatically tries the RPC cookie at \`~/.yerbascore/.cookie\`. Otherwise configure an RPC user/password in \`.env\`.
+If Explorer Light runs as the same OS user as \`42d\`, it automatically tries the RPC cookie at \`~/.42coin/.cookie\`. Otherwise configure an RPC user/password in \`.env\`.
 
 ## Bot and scraper protection
 
@@ -66,7 +66,7 @@ The installer script backs up the active nginx site, validates changes with `ngi
 The complete hardened install is one generic command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/The-Yerbas-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/The-42-coin-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash
 ```
 
 The wrapper prompts for the public explorer hostname, for example:
@@ -75,15 +75,15 @@ The wrapper prompts for the public explorer hostname, for example:
 [Explorer-Light] Enter the public explorer domain (example: explorer.example.org): explorer.example.org
 ```
 
-Enter only the hostname — no `http://`, `https://`, path, or port. The default one-click flow enables Let's Encrypt HTTPS automatically and uses the default `yerbasadmin` sudo/build account. For unattended installs, set `EXPLORER_DOMAIN=explorer.example.org` or pass `--domain explorer.example.org`.
+Enter only the hostname — no `http://`, `https://`, path, or port. The default one-click flow enables Let's Encrypt HTTPS automatically and uses the default `exploreradmin` sudo/build account. For unattended installs, set `EXPLORER_DOMAIN=explorer.example.org` or pass `--domain explorer.example.org`.
 
 The default installation performs the **entire explorer-node bootstrap and host hardening**:
 
-- Creates a dedicated sudo/build administrator named `yerbasadmin` by default; override it with `--admin-user NAME`.
+- Creates a dedicated sudo/build administrator named `exploreradmin` by default; override it with `--admin-user NAME`.
 - Copies the invoking user's authorized SSH keys, or root's authorized keys when run directly as root.
 - Uses that non-root administrator for source builds and Explorer validation.
 - Enables UFW with inbound deny-by-default.
-- Opens only SSH, HTTP, HTTPS, and Yerbas mainnet P2P `15420/tcp`; Core RPC `9998` is never opened publicly.
+- Opens only SSH, HTTP, HTTPS, and 42-coin mainnet P2P `15420/tcp`; Core RPC `9998` is never opened publicly.
 - Enables Fail2ban SSH protection.
 - Adds an nginx bot guard: GPTBot is denied, obvious scrapers are throttled to 1 req/s per IP with burst 5, normal clients to 10 req/s with burst 40, and each IP is capped at 20 concurrent requests.
 - Gives the legacy read-only `/api/get*` compatibility surface a separate 25 req/s, burst-150 lane for MiningPoolStats-style polling and block scans.
@@ -94,21 +94,21 @@ The default installation performs the **entire explorer-node bootstrap and host 
 - Applies conservative kernel/network sysctl hardening.
 - If SSH key migration is verified, disables root SSH login, password login, keyboard-interactive login, and restricts SSH access to the new administrator.
 - If no usable authorized key is found, SSH login policy is deliberately left unchanged to avoid locking the operator out.
-- Downloads the latest matching official Yerbas Core Linux release for Ubuntu 22.04, 24.04, or 26.04. If no matching binary exists, it falls back to a headless source build.
-- Creates the dedicated `yerbas` Core service user and `explorer-light` web service user.
+- Downloads the latest matching official 42-coin Core Linux release for Ubuntu 22.04, 24.04, or 26.04. If no matching binary exists, it falls back to a headless source build.
+- Creates the dedicated `core42` Core service user and `explorer-light` web service user.
 - Generates localhost-only Core RPC credentials.
-- Writes Core configuration to `/home/yerbas/.yerbascore/yerbas.conf`.
+- Writes Core configuration to `/home/core42/.42coin/42.conf`.
 - Enables `txindex=1`, `addressindex=1`, `spentindex=1`, and `timestampindex=1`.
-- Discovers the latest release from `The-Yerbas-Endeavor/YERB-Bootstrap`.
+- Discovers the latest release from `The-42-coin-Endeavor/YERB-Bootstrap`.
 - Downloads `bootstrap-index.zip` and `powcache.dat`.
 - Verifies both files against the SHA-256 digests published by GitHub Releases.
-- Extracts the indexed blockchain snapshot into `/home/yerbas/.yerbascore` **before Core starts**.
-- Starts Core, waits for RPC, and then waits for the Yerbas blockchain to catch up before bringing the explorer online. The default synchronization window is up to 3 hours, with progress reports while Core loads/catches up.
-- Only after Core is synchronized does it clone Explorer Light to `/opt/yerbas-explorer-light`.
-- Writes the matching RPC host, port, username, and generated password to `/opt/yerbas-explorer-light/.env`.
+- Extracts the indexed blockchain snapshot into `/home/core42/.42coin` **before Core starts**.
+- Starts Core, waits for RPC, and then waits for the 42-coin blockchain to catch up before bringing the explorer online. The default synchronization window is up to 3 hours, with progress reports while Core loads/catches up.
+- Only after Core is synchronized does it clone Explorer Light to `/opt/42-coin-explorer-light`.
+- Writes the matching RPC host, port, username, and generated password to `/opt/42-coin-explorer-light/.env`.
 - Runs `npm test` and `npm run check` as the non-root build administrator, then locks the deployed tree down for the service account.
 - Installs and starts the Explorer Light systemd service.
-- Uses systemd `StateDirectory=yerbas-explorer-light` for a small writable rolling market-history file while keeping the deployed application tree read-only.
+- Uses systemd `StateDirectory=42-coin-explorer-light` for a small writable rolling market-history file while keeping the deployed application tree read-only.
 - Configures nginx as the only public HTTP entry point.
 - Requests a Let's Encrypt certificate by default when the generic one-click wrapper is used with a public domain.
 
@@ -149,7 +149,7 @@ Useful installer options:
 ## Run the test build
 
 \`\`\`bash
-git clone https://github.com/The-Yerbas-Endeavor/Explorer-Light.git
+git clone https://github.com/The-42-coin-Endeavor/Explorer-Light.git
 cd Explorer-Light
 git checkout feature/rpc-first-test-build
 
@@ -181,7 +181,7 @@ Expected shape:
 
 ## Explorer API
 
-The browser never receives Yerbas RPC credentials. Explorer Light exposes a small read-only API:
+The browser never receives 42-coin RPC credentials. Explorer Light exposes a small read-only API:
 
 - \`GET /api/health\`
 - \`GET /api/status\`
@@ -194,12 +194,12 @@ Transactions opened from a known block do not require \`txindex\`; Explorer Ligh
 
 ## AI gateway
 
-Explorer Light is prepared as the public read-only data boundary for Yerbas AI implementations.
+Explorer Light is prepared as the public read-only data boundary for 42-coin AI implementations.
 
 Discovery:
 
 \`\`\`text
-GET /.well-known/yerbas-ai.json
+GET /.well-known/42-coin-ai.json
 \`\`\`
 
 Status:
@@ -246,7 +246,7 @@ Current tools:
 
 The AI gateway contains no LLM dependency. An external AI or agent chooses among the published tools; Explorer Light executes only the fixed read-only allowlist.
 
-Earlier Yerbas AI prototypes can migrate through the compatibility aliases under \`/ext/ai/*\`.
+Earlier 42-coin AI prototypes can migrate through the compatibility aliases under \`/ext/ai/*\`.
 
 See [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md) for schemas, examples, security boundaries, Core index requirements, and future MCP/agent integration points.
 
@@ -268,12 +268,12 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | --- | --- | --- |
 | \`HOST\` | \`127.0.0.1\` | Explorer bind address |
 | \`PORT\` | \`3001\` | Explorer HTTP port |
-| \`RPC_PROTOCOL\` | \`http\` | Yerbas RPC protocol |
-| \`RPC_HOST\` | \`127.0.0.1\` | Yerbas RPC host |
-| \`RPC_PORT\` | \`9998\` | Yerbas mainnet RPC port |
+| \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
+| \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
+| \`RPC_PORT\` | \`9998\` | 42-coin mainnet RPC port |
 | \`RPC_USER\` | empty | Optional RPC username |
 | \`RPC_PASSWORD\` | empty | Optional RPC password |
-| \`RPC_COOKIE_FILE\` | \`~/.yerbascore/.cookie\` | Cookie-auth path |
+| \`RPC_COOKIE_FILE\` | \`~/.42coin/.cookie\` | Cookie-auth path |
 | \`RPC_TIMEOUT_MS\` | \`7000\` | RPC timeout |
 | \`RECENT_BLOCKS\` | \`12\` | Blocks shown on home page |
 | \`CACHE_MS\` | \`5000\` | In-memory live-data cache |
@@ -289,7 +289,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`COINGECKO_API_BASE\` | \`https://api.coingecko.com/api/v3\` | CoinGecko base for the BTC/USDT conversion rate (free tier needs a key; falls back to DexScreener, then to the rate implied by the live 42 pairs) |
 | \`MARKETS_CACHE_MS\` | \`30000\` | External market response cache |
 | \`MARKETS_TIMEOUT_MS\` | \`10000\` | External market request timeout |
-| \`MARKETS_HISTORY_FILE\` | \`/var/lib/yerbas-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |
+| \`MARKETS_HISTORY_FILE\` | \`/var/lib/42-coin-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |
 | \`MARKETS_HISTORY_SNAPSHOT_MS\` | \`3600000\` | Rolling market snapshot interval |
 | \`MARKETS_HISTORY_RETENTION_DAYS\` | \`30\` | Rolling market history retention |
 | \`AI_API_ENABLED\` | \`true\` | Enable read-only AI endpoints |
@@ -310,7 +310,7 @@ Browser                        AI / agent / MCP adapter
           UI + fixed read-only APIs
                      |
                      v
-          Yerbas Core JSON-RPC :9998
+          42-coin Core JSON-RPC :9998
                      |
            +---------+---------+
            |         |         |
@@ -324,7 +324,7 @@ Explorer Light database usage: **none**.
 The included \`deploy/\` examples provide a local systemd service and nginx reverse proxy.
 
 - Keep Explorer Light bound to \`127.0.0.1\` when nginx is on the same server.
-- Keep Yerbas RPC bound to localhost.
+- Keep 42-coin RPC bound to localhost.
 - Do not expose RPC port \`9998\` publicly.
 - Put HTTPS and any public rate limiting in front of Explorer Light at nginx.
 - Do not add RPC credentials to frontend JavaScript.
@@ -333,15 +333,15 @@ The included \`deploy/\` examples provide a local systemd service and nginx reve
 
 1. \`/api/health\` reports the current block height.
 2. Home page shows current height, difficulty, peer count, mempool count, and recent blocks.
-3. Block and transaction pages resolve against the live Yerbas node.
-4. \`/.well-known/yerbas-ai.json\` returns the AI manifest.
+3. Block and transaction pages resolve against the live 42-coin node.
+4. \`/.well-known/42-coin-ai.json\` returns the AI manifest.
 6. \`/api/ai/status\` reports a synced, read-only gateway.
 7. \`get_network_summary\` returns live Core data.
 8. \`get_emission\` returns the Core block subsidy.
 9. \`get_smartnodes_by_collateral\` returns public Smartnode data without wallet metadata.
 10. With \`addressindex=1\`, \`get_address\` returns address history without an Explorer database.
 12. Unknown AI tool names such as \`sendrawtransaction\` are rejected.
-13. Stop \`yerbasd\` and confirm the explorer reports RPC unavailable without crashing.
+13. Stop \`42d\` and confirm the explorer reports RPC unavailable without crashing.
 
 ## Next AI layers
 
@@ -360,7 +360,7 @@ Signing keys and spending authority do **not** belong in Explorer Light.
 
 ## Public API
 
-Explorer Light exposes a read-only public API backed directly by Yerbas Core and native indexes.
+Explorer Light exposes a read-only public API backed directly by 42-coin Core and native indexes.
 
 - Documentation: `/info`
 - Versioned API index: `/api/v1`
@@ -373,7 +373,7 @@ Database-dependent legacy routes that cannot be reproduced faithfully without re
 
 ### Smartnode explorer
 
-- `/smartnodes` lists deterministic smartnodes currently known to Yerbas Core and defaults to `ENABLED` nodes.
+- `/smartnodes` lists deterministic smartnodes currently known to 42-coin Core and defaults to `ENABLED` nodes.
 - `/masternodes` is retained as a compatibility browser alias.
 - The page merges live `smartnodelist json` data with `protx list registered true` data.
 - Filters include status, collateral amount, search text, and sorting.

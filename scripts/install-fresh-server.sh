@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Yerbas Explorer Light fresh-server installer
+# 42-coin Explorer Light fresh-server installer
 #
 # Supported:
 #   Ubuntu 22.04 / 24.04 / 26.04 (official Core release binaries)
 #   Debian/other Ubuntu versions (source-build fallback)
 #
 # Installs:
-#   - Yerbas Core
+#   - 42-coin Core
 #   - official Explorer bootstrap-index blockchain snapshot
 #   - powcache.dat
 #   - Core indexes used by explorer/AI
@@ -19,11 +19,11 @@ set -Eeuo pipefail
 #   - optional Let's Encrypt HTTPS
 #
 # Example:
-#   sudo ./install-fresh-server.sh --domain explorer2.yerbas.org
+#   sudo ./install-fresh-server.sh --domain explorer2.42-coin.org
 #
 # HTTPS, once DNS points at this server:
 #   sudo ./install-fresh-server.sh \
-#     --domain explorer2.yerbas.org \
+#     --domain explorer2.42-coin.org \
 #     --https \
 #     --email admin@example.org
 
@@ -36,21 +36,21 @@ FORCE_SOURCE_BUILD=0
 SKIP_BOOTSTRAP=0
 KEEP_DOWNLOADS=0
 JOBS=""
-ADMIN_USER="yerbasadmin"
+ADMIN_USER="exploreradmin"
 SSH_HARDENED=0
 CORE_SYNC_TIMEOUT_SECONDS="${CORE_SYNC_TIMEOUT_SECONDS:-10800}"
 
-CORE_REPO="https://github.com/The-Yerbas-Endeavor/yerbas.git"
-CORE_RELEASE_API="https://api.github.com/repos/The-Yerbas-Endeavor/yerbas/releases/latest"
-BOOTSTRAP_RELEASE_API="https://api.github.com/repos/The-Yerbas-Endeavor/YERB-Bootstrap/releases/latest"
-EXPLORER_REPO="https://github.com/The-Yerbas-Endeavor/Explorer-Light.git"
+CORE_REPO="https://github.com/42-coin/42.git"
+CORE_RELEASE_API="https://api.github.com/repos/42-coin/42/releases/latest"
+BOOTSTRAP_RELEASE_API="https://api.github.com/repos/The-42-coin-Endeavor/YERB-Bootstrap/releases/latest"
+EXPLORER_REPO="https://github.com/The-42-coin-Endeavor/Explorer-Light.git"
 
-CORE_USER="yerbas"
+CORE_USER="core42"
 EXPLORER_USER="explorer-light"
-CORE_HOME="/home/yerbas"
-CORE_DATA="/home/yerbas/.yerbascore"
-CORE_SRC="/usr/local/src/yerbas-core"
-EXPLORER_DIR="/opt/yerbas-explorer-light"
+CORE_HOME="/home/core42"
+CORE_DATA="/home/core42/.42coin"
+CORE_SRC="/usr/local/src/42-coin-core"
+EXPLORER_DIR="/opt/42-coin-explorer-light"
 RPC_PORT="9998"
 APP_PORT="3001"
 
@@ -102,10 +102,10 @@ Options:
   --skip-bootstrap       Do not download bootstrap-index.zip / powcache.dat.
   --keep-downloads       Keep installer downloads under /var/tmp.
   --jobs N               Source-build parallel jobs.
-  --admin-user NAME       Sudo/build administrator. Default: yerbasadmin
+  --admin-user NAME       Sudo/build administrator. Default: exploreradmin
   -h, --help             Show help.
 
-The default path uses the latest matching official Yerbas Core Ubuntu release
+The default path uses the latest matching official 42-coin Core Ubuntu release
 and the latest YERB-Bootstrap bootstrap-index.zip release.
 EOF
 }
@@ -185,7 +185,7 @@ case "$ID" in
 esac
 
 export DEBIAN_FRONTEND=noninteractive
-WORKDIR="$(mktemp -d /var/tmp/yerbas-explorer-install.XXXXXX)"
+WORKDIR="$(mktemp -d /var/tmp/42-coin-explorer-install.XXXXXX)"
 
 MEM_MB="$(awk '/MemTotal:/ {print int($2/1024)}' /proc/meminfo)"
 FREE_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
@@ -308,7 +308,7 @@ APT::Periodic::Unattended-Upgrade "1";
 EOF
   systemctl enable --now unattended-upgrades.service >/dev/null 2>&1 || true
 
-  cat > /etc/sysctl.d/99-yerbas-explorer-hardening.conf <<'EOF'
+  cat > /etc/sysctl.d/99-42-coin-explorer-hardening.conf <<'EOF'
 kernel.kptr_restrict=2
 kernel.dmesg_restrict=1
 kernel.yama.ptrace_scope=1
@@ -335,17 +335,17 @@ findtime = 10m
 bantime = 1h
 EOF
 
-  cat > /etc/fail2ban/filter.d/yerbas-explorer-limit-req.conf <<'EOF'
+  cat > /etc/fail2ban/filter.d/42-coin-explorer-limit-req.conf <<'EOF'
 [Definition]
 failregex = limiting requests, excess: .* by zone "explorer_(?:all|legacy|scraper|heavy)", client: <HOST>,
 ignoreregex =
 EOF
 
-  cat > /etc/fail2ban/jail.d/yerbas-explorer-limit-req.local <<'EOF'
-[yerbas-explorer-limit-req]
+  cat > /etc/fail2ban/jail.d/42-coin-explorer-limit-req.local <<'EOF'
+[42-coin-explorer-limit-req]
 enabled = true
 port = http,https
-filter = yerbas-explorer-limit-req
+filter = 42-coin-explorer-limit-req
 logpath = /var/log/nginx/error.log
 maxretry = 30
 findtime = 10m
@@ -373,13 +373,13 @@ EOF
   ufw allow "$ssh_port/tcp" comment 'SSH'
   ufw allow 80/tcp
   ufw allow 443/tcp
-  ufw allow 15420/tcp comment 'Yerbas P2P' || true
+  ufw allow 15420/tcp comment '42-coin P2P' || true
   ufw --force enable
 
   if (( SSH_HARDENED )); then
     log "Hardening SSH for key-only administration"
 
-    cat > /etc/ssh/sshd_config.d/99-yerbas-explorer-hardening.conf <<EOF
+    cat > /etc/ssh/sshd_config.d/99-42-coin-explorer-hardening.conf <<EOF
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -437,8 +437,8 @@ install_core_from_release() {
   local asset_name
   local archive
   local extract_dir
-  local yerbasd_bin
-  local yerbas_cli_bin
+  local 42d_bin
+  local core_cli_bin
   local tag
 
   [[ "$ID" == "ubuntu" ]] || return 1
@@ -457,7 +457,7 @@ install_core_from_release() {
 
   release_json="$(curl -fsSL "$CORE_RELEASE_API")" || return 1
   tag="$(printf '%s' "$release_json" | jq -r '.tag_name // empty')"
-  pattern="^yerbas-ubuntu-$VERSION_ID-$arch-release-.*\\.tar\\.gz$"
+  pattern="^42d-ubuntu-$VERSION_ID-$arch-release-.*\\.tar\\.gz$"
 
   url="$(printf '%s' "$release_json" | jq -r --arg p "$pattern" \
     'first(.assets[] | select(.name | test($p)) | .browser_download_url) // empty')"
@@ -473,22 +473,22 @@ install_core_from_release() {
   extract_dir="$WORKDIR/core-release"
   mkdir -p "$extract_dir"
 
-  log "Downloading official Yerbas Core $tag for Ubuntu $VERSION_ID / $arch"
+  log "Downloading official 42-coin Core $tag for Ubuntu $VERSION_ID / $arch"
   curl -fL --retry 3 --retry-delay 2 --progress-bar "$url" -o "$archive"
   verify_sha256 "$archive" "$digest"
 
   tar -xzf "$archive" -C "$extract_dir"
 
-  yerbasd_bin="$(find "$extract_dir" -type f -name yerbasd -print -quit)"
-  yerbas_cli_bin="$(find "$extract_dir" -type f -name yerbas-cli -print -quit)"
+  42d_bin="$(find "$extract_dir" -type f -name 42d -print -quit)"
+  core_cli_bin="$(find "$extract_dir" -type f -name 42-cli -print -quit)"
 
-  [[ -n "$yerbasd_bin" && -f "$yerbasd_bin" ]] || die "Official Core archive did not contain yerbasd."
-  [[ -n "$yerbas_cli_bin" && -f "$yerbas_cli_bin" ]] || die "Official Core archive did not contain yerbas-cli."
+  [[ -n "$42d_bin" && -f "$42d_bin" ]] || die "Official Core archive did not contain 42d."
+  [[ -n "$core_cli_bin" && -f "$core_cli_bin" ]] || die "Official Core archive did not contain 42-cli."
 
-  install -m 0755 "$yerbasd_bin" /usr/local/bin/yerbasd
-  install -m 0755 "$yerbas_cli_bin" /usr/local/bin/yerbas-cli
+  install -m 0755 "$42d_bin" /usr/local/bin/42d
+  install -m 0755 "$core_cli_bin" /usr/local/bin/42-cli
 
-  log "Installed official Yerbas Core release $tag"
+  log "Installed official 42-coin Core release $tag"
   return 0
 }
 
@@ -549,8 +549,8 @@ install_core_from_source() {
 
   make -j"$JOBS"
 
-  install -m 0755 src/yerbasd /usr/local/bin/yerbasd
-  install -m 0755 src/yerbas-cli /usr/local/bin/yerbas-cli
+  install -m 0755 src/42d /usr/local/bin/42d
+  install -m 0755 src/42-cli /usr/local/bin/42-cli
 
   cd /
   rm -rf "$CORE_SRC"
@@ -564,22 +564,22 @@ else
   fi
 fi
 
-[[ -x /usr/local/bin/yerbasd ]] || die "yerbasd was not installed."
-[[ -x /usr/local/bin/yerbas-cli ]] || die "yerbas-cli was not installed."
+[[ -x /usr/local/bin/42d ]] || die "42d was not installed."
+[[ -x /usr/local/bin/42-cli ]] || die "42-cli was not installed."
 
-log "Configuring Yerbas Core"
+log "Configuring 42-coin Core"
 
 # Make re-runs safe: never replace bootstrap/index files underneath a running node.
-systemctl stop yerbasd.service >/dev/null 2>&1 || true
+systemctl stop 42d.service >/dev/null 2>&1 || true
 
 RPC_USER="explorer"
 RPC_PASSWORD=""
 
 # Preserve generated RPC credentials across retries so an already-installed
 # Explorer and Core cannot drift onto different passwords.
-if [[ -s "$CORE_DATA/yerbas.conf" ]]; then
-  EXISTING_RPC_USER="$(awk -F= '$1 == "rpcuser" {v=substr($0,index($0,"=")+1)} END {print v}' "$CORE_DATA/yerbas.conf")"
-  EXISTING_RPC_PASSWORD="$(awk -F= '$1 == "rpcpassword" {v=substr($0,index($0,"=")+1)} END {print v}' "$CORE_DATA/yerbas.conf")"
+if [[ -s "$CORE_DATA/42.conf" ]]; then
+  EXISTING_RPC_USER="$(awk -F= '$1 == "rpcuser" {v=substr($0,index($0,"=")+1)} END {print v}' "$CORE_DATA/42.conf")"
+  EXISTING_RPC_PASSWORD="$(awk -F= '$1 == "rpcpassword" {v=substr($0,index($0,"=")+1)} END {print v}' "$CORE_DATA/42.conf")"
   if [[ -n "$EXISTING_RPC_USER" && -n "$EXISTING_RPC_PASSWORD" ]]; then
     RPC_USER="$EXISTING_RPC_USER"
     RPC_PASSWORD="$EXISTING_RPC_PASSWORD"
@@ -591,7 +591,7 @@ fi
 
 install -d -m 0700 -o "$CORE_USER" -g "$CORE_USER" "$CORE_DATA"
 
-cat > "$CORE_DATA/yerbas.conf" <<EOF
+cat > "$CORE_DATA/42.conf" <<EOF
 server=1
 listen=1
 disablewallet=1
@@ -611,8 +611,8 @@ rpcuser=$RPC_USER
 rpcpassword=$RPC_PASSWORD
 EOF
 
-chown "$CORE_USER:$CORE_USER" "$CORE_DATA/yerbas.conf"
-chmod 0600 "$CORE_DATA/yerbas.conf"
+chown "$CORE_USER:$CORE_USER" "$CORE_DATA/42.conf"
+chmod 0600 "$CORE_DATA/42.conf"
 
 install_bootstrap_tree() {
   local source_root="$1"
@@ -621,7 +621,7 @@ install_bootstrap_tree() {
   [[ -d "$source_root/blocks" ]] || die "Bootstrap tree has no blocks/ directory: $source_root"
   [[ -d "$source_root/chainstate" ]] || die "Bootstrap tree has no chainstate/ directory: $source_root"
 
-  # Official snapshots across Yerbas release generations have used both a
+  # Official snapshots across 42-coin release generations have used both a
   # conventional indexes/ tree and older Core database directories. Move every
   # known chain/index component that is present, while never importing config,
   # wallets, peers, or other host-specific files.
@@ -744,9 +744,9 @@ else
   warn "Bootstrap download was skipped; Core will sync the blockchain from peers."
 fi
 
-cat > /etc/systemd/system/yerbasd.service <<EOF
+cat > /etc/systemd/system/42d.service <<EOF
 [Unit]
-Description=Yerbas Core
+Description=42-coin Core
 After=network-online.target
 Wants=network-online.target
 
@@ -754,8 +754,8 @@ Wants=network-online.target
 Type=simple
 User=$CORE_USER
 Group=$CORE_USER
-ExecStart=/usr/local/bin/yerbasd -datadir=$CORE_DATA -conf=$CORE_DATA/yerbas.conf
-ExecStop=/usr/local/bin/yerbas-cli -datadir=$CORE_DATA -conf=$CORE_DATA/yerbas.conf stop
+ExecStart=/usr/local/bin/42d -datadir=$CORE_DATA -conf=$CORE_DATA/42.conf
+ExecStop=/usr/local/bin/42-cli -datadir=$CORE_DATA -conf=$CORE_DATA/42.conf stop
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=120
@@ -770,12 +770,12 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now yerbasd
+systemctl enable --now 42d
 
 log "Publishing temporary Explorer sync page"
 
-install -d -m 0755 /var/www/yerbas-explorer-sync
-cat > /var/www/yerbas-explorer-sync/index.html <<'EOF'
+install -d -m 0755 /var/www/42-coin-explorer-sync
+cat > /var/www/42-coin-explorer-sync/index.html <<'EOF'
 <!doctype html>
 <html lang="en">
 <head>
@@ -783,7 +783,7 @@ cat > /var/www/yerbas-explorer-sync/index.html <<'EOF'
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="refresh" content="60">
   <meta name="theme-color" content="#07110b">
-  <title>Yerbas Explorer Light · Core Syncing</title>
+  <title>42-coin Explorer Light · Core Syncing</title>
   <style>
     :root{color-scheme:dark;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;color:#edf8ef;
@@ -804,7 +804,7 @@ cat > /var/www/yerbas-explorer-sync/index.html <<'EOF'
   <main>
     <div class="signal"><span class="dot"></span><span>YERBAS MAINNET · CORE STARTING</span></div>
     <h1>Loading the chain.</h1>
-    <p><strong>Yerbas Explorer Light is installed.</strong> Yerbas Core is loading and synchronizing the blockchain first so the explorer starts from authoritative chain data.</p>
+    <p><strong>42-coin Explorer Light is installed.</strong> 42-coin Core is loading and synchronizing the blockchain first so the explorer starts from authoritative chain data.</p>
     <div class="rail"></div>
     <div class="meta"><span>RPC-FIRST</span><span>DATABASE 0</span><span>AUTO-REFRESH 60S</span></div>
   </main>
@@ -818,11 +818,11 @@ else
   SYNC_LISTEN_LINE="listen 80;"
 fi
 
-cat > /etc/nginx/sites-available/yerbas-explorer-light <<EOF
+cat > /etc/nginx/sites-available/42-coin-explorer-light <<EOF
 server {
     $SYNC_LISTEN_LINE
     server_name $DOMAIN;
-    root /var/www/yerbas-explorer-sync;
+    root /var/www/42-coin-explorer-sync;
     index index.html;
 
     location / {
@@ -832,19 +832,19 @@ server {
 EOF
 
 rm -f /etc/nginx/sites-enabled/default
-ln -sfn /etc/nginx/sites-available/yerbas-explorer-light /etc/nginx/sites-enabled/yerbas-explorer-light
+ln -sfn /etc/nginx/sites-available/42-coin-explorer-light /etc/nginx/sites-enabled/42-coin-explorer-light
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
 
-log "Temporary website is online while Yerbas Core synchronizes"
+log "Temporary website is online while 42-coin Core synchronizes"
 
-log "Waiting for Yerbas Core RPC to become available"
+log "Waiting for 42-coin Core RPC to become available"
 CORE_RPC_READY=0
 for attempt in $(seq 1 900); do
-  if sudo -u "$CORE_USER" /usr/local/bin/yerbas-cli \
+  if sudo -u "$CORE_USER" /usr/local/bin/42-cli \
       -datadir="$CORE_DATA" \
-      -conf="$CORE_DATA/yerbas.conf" \
+      -conf="$CORE_DATA/42.conf" \
       getblockchaininfo > "$WORKDIR/blockchaininfo.json" 2>/dev/null; then
     CORE_RPC_READY=1
     break
@@ -856,9 +856,9 @@ for attempt in $(seq 1 900); do
   sleep 2
 done
 
-(( CORE_RPC_READY )) || die "Yerbas Core RPC did not become ready. Check: journalctl -u yerbasd -n 100 --no-pager"
+(( CORE_RPC_READY )) || die "42-coin Core RPC did not become ready. Check: journalctl -u 42d -n 100 --no-pager"
 
-log "Yerbas Core RPC is responding"
+log "42-coin Core RPC is responding"
 jq '{
   chain,
   blocks,
@@ -868,7 +868,7 @@ jq '{
   initialblockdownload
 }' "$WORKDIR/blockchaininfo.json" || cat "$WORKDIR/blockchaininfo.json"
 
-log "Waiting for Yerbas Core to finish blockchain synchronization before installing Explorer Light"
+log "Waiting for 42-coin Core to finish blockchain synchronization before installing Explorer Light"
 log "This can take an hour or more after loading the bootstrap; timeout is $CORE_SYNC_TIMEOUT_SECONDS seconds."
 
 SYNC_STARTED="$(date +%s)"
@@ -876,18 +876,18 @@ SYNC_LAST_REPORT=0
 CORE_SYNC_READY=0
 
 while true; do
-  if sudo -u "$CORE_USER" /usr/local/bin/yerbas-cli \
+  if sudo -u "$CORE_USER" /usr/local/bin/42-cli \
       -datadir="$CORE_DATA" \
-      -conf="$CORE_DATA/yerbas.conf" \
+      -conf="$CORE_DATA/42.conf" \
       getblockchaininfo > "$WORKDIR/blockchaininfo.json" 2>/dev/null; then
 
     BLOCKS="$(jq -r '.blocks // 0' "$WORKDIR/blockchaininfo.json")"
     HEADERS="$(jq -r '.headers // 0' "$WORKDIR/blockchaininfo.json")"
     VERIFY="$(jq -r '.verificationprogress // 0' "$WORKDIR/blockchaininfo.json")"
 
-    CONNECTIONS="$(sudo -u "$CORE_USER" /usr/local/bin/yerbas-cli \
+    CONNECTIONS="$(sudo -u "$CORE_USER" /usr/local/bin/42-cli \
       -datadir="$CORE_DATA" \
-      -conf="$CORE_DATA/yerbas.conf" \
+      -conf="$CORE_DATA/42.conf" \
       getconnectioncount 2>/dev/null || printf '0')"
 
     SYNC_NOW="$(date +%s)"
@@ -916,13 +916,13 @@ while true; do
   fi
 
   if (( SYNC_ELAPSED >= CORE_SYNC_TIMEOUT_SECONDS )); then
-    die "Yerbas Core did not finish synchronizing within $CORE_SYNC_TIMEOUT_SECONDS seconds. Leave yerbasd running and re-run the installer later."
+    die "42-coin Core did not finish synchronizing within $CORE_SYNC_TIMEOUT_SECONDS seconds. Leave 42d running and re-run the installer later."
   fi
 
   sleep 15
 done
 
-log "Yerbas Core blockchain synchronization is ready"
+log "42-coin Core blockchain synchronization is ready"
 jq '{
   chain,
   blocks,
@@ -933,7 +933,7 @@ jq '{
 }' "$WORKDIR/blockchaininfo.json" || cat "$WORKDIR/blockchaininfo.json"
 
 log "Installing Explorer Light branch $EXPLORER_BRANCH as $ADMIN_USER"
-systemctl stop yerbas-explorer-light.service >/dev/null 2>&1 || true
+systemctl stop 42-coin-explorer-light.service >/dev/null 2>&1 || true
 rm -rf "$EXPLORER_DIR"
 install -d -m 0755 -o "$ADMIN_USER" -g "$ADMIN_USER" "$EXPLORER_DIR"
 sudo -u "$ADMIN_USER" git clone --depth 1 --branch "$EXPLORER_BRANCH" "$EXPLORER_REPO" "$EXPLORER_DIR"
@@ -943,7 +943,7 @@ cat > "$EXPLORER_DIR/.env" <<EOF
 HOST=127.0.0.1
 PORT=$APP_PORT
 
-# Local Yerbas Core RPC generated by the installer.
+# Local 42-coin Core RPC generated by the installer.
 RPC_PROTOCOL=http
 RPC_HOST=127.0.0.1
 RPC_PORT=$RPC_PORT
@@ -962,11 +962,11 @@ MARKETS_ENABLED=true
 NOFINEX_API_BASE=https://www.nofinex.com
 MARKETS_CACHE_MS=30000
 MARKETS_TIMEOUT_MS=10000
-MARKETS_HISTORY_FILE=/var/lib/yerbas-explorer-light/market-history.json
+MARKETS_HISTORY_FILE=/var/lib/42-coin-explorer-light/market-history.json
 MARKETS_HISTORY_SNAPSHOT_MS=3600000
 MARKETS_HISTORY_RETENTION_DAYS=30
 
-# Read-only Yerbas AI gateway.
+# Read-only 42-coin AI gateway.
 AI_API_ENABLED=true
 AI_MAX_BODY_BYTES=32768
 
@@ -989,11 +989,11 @@ chmod 0640 "$EXPLORER_DIR/.env"
 
 NODE_BIN="$(command -v node)"
 
-cat > /etc/systemd/system/yerbas-explorer-light.service <<EOF
+cat > /etc/systemd/system/42-coin-explorer-light.service <<EOF
 [Unit]
-Description=Yerbas Explorer Light
-After=network-online.target yerbasd.service
-Wants=network-online.target yerbasd.service
+Description=42-coin Explorer Light
+After=network-online.target 42d.service
+Wants=network-online.target 42d.service
 
 [Service]
 Type=simple
@@ -1014,7 +1014,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-StateDirectory=yerbas-explorer-light
+StateDirectory=42-coin-explorer-light
 StateDirectoryMode=0750
 
 [Install]
@@ -1022,8 +1022,8 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable yerbas-explorer-light
-systemctl restart yerbas-explorer-light
+systemctl enable 42-coin-explorer-light
+systemctl restart 42-coin-explorer-light
 
 log "Configuring nginx"
 if [[ "$DOMAIN" == "_" ]]; then
@@ -1032,7 +1032,7 @@ else
   LISTEN_LINE="listen 80;"
 fi
 
-cat > /etc/nginx/conf.d/yerbas-explorer-bot-zones.conf <<'EOF'
+cat > /etc/nginx/conf.d/42-coin-explorer-bot-zones.conf <<'EOF'
 map $http_user_agent $explorer_block_gptbot {
     default 0;
     ~*GPTBot 1;
@@ -1074,7 +1074,7 @@ limit_conn_zone $explorer_heavy_key zone=explorer_heavy_conn:10m;
 EOF
 
 install -d -m 0755 /etc/nginx/snippets
-cat > /etc/nginx/snippets/yerbas-explorer-bot-guard.conf <<'EOF'
+cat > /etc/nginx/snippets/42-coin-explorer-bot-guard.conf <<'EOF'
 if ($explorer_block_gptbot) {
     return 403;
 }
@@ -1090,17 +1090,17 @@ limit_conn_status 429;
 limit_req_log_level warn;
 EOF
 
-cat > /etc/nginx/sites-available/yerbas-explorer-light <<EOF
-limit_req_zone \$binary_remote_addr zone=yerbas_ai_query:10m rate=10r/s;
+cat > /etc/nginx/sites-available/42-coin-explorer-light <<EOF
+limit_req_zone \$binary_remote_addr zone=42_ai_query:10m rate=10r/s;
 
 server {
     $LISTEN_LINE
     server_name $DOMAIN;
 
     location ~ ^/(api/ai(?:/v1)?/query|ext/ai/query)\$ {
-        limit_req zone=yerbas_ai_query burst=20 nodelay;
+        limit_req zone=42_ai_query burst=20 nodelay;
         client_max_body_size 64k;
-        include /etc/nginx/snippets/yerbas-explorer-bot-guard.conf;
+        include /etc/nginx/snippets/42-coin-explorer-bot-guard.conf;
 
         proxy_pass http://127.0.0.1:$APP_PORT;
         proxy_http_version 1.1;
@@ -1112,7 +1112,7 @@ server {
     }
 
     location / {
-        include /etc/nginx/snippets/yerbas-explorer-bot-guard.conf;
+        include /etc/nginx/snippets/42-coin-explorer-bot-guard.conf;
 
         proxy_pass http://127.0.0.1:$APP_PORT;
         proxy_http_version 1.1;
@@ -1127,8 +1127,8 @@ EOF
 
 rm -f /etc/nginx/sites-enabled/default
 ln -sfn \
-  /etc/nginx/sites-available/yerbas-explorer-light \
-  /etc/nginx/sites-enabled/yerbas-explorer-light
+  /etc/nginx/sites-available/42-coin-explorer-light \
+  /etc/nginx/sites-enabled/42-coin-explorer-light
 
 nginx -t
 systemctl enable --now nginx
@@ -1156,13 +1156,13 @@ if (( HTTPS )); then
   systemctl enable --now certbot.timer >/dev/null 2>&1 || true
 fi
 
-rm -rf /var/www/yerbas-explorer-sync
+rm -rf /var/www/42-coin-explorer-sync
 
 log "Running final local checks"
-systemctl is-active --quiet yerbasd \
-  || die "yerbasd failed. Run: journalctl -u yerbasd -n 100 --no-pager"
-systemctl is-active --quiet yerbas-explorer-light \
-  || die "Explorer failed. Run: journalctl -u yerbas-explorer-light -n 100 --no-pager"
+systemctl is-active --quiet 42d \
+  || die "42d failed. Run: journalctl -u 42d -n 100 --no-pager"
+systemctl is-active --quiet 42-coin-explorer-light \
+  || die "Explorer failed. Run: journalctl -u 42-coin-explorer-light -n 100 --no-pager"
 systemctl is-active --quiet nginx \
   || die "nginx failed."
 
@@ -1176,8 +1176,8 @@ for attempt in $(seq 1 60); do
 done
 
 (( EXPLORER_HEALTH_READY )) || {
-  systemctl status yerbas-explorer-light --no-pager || true
-  journalctl -u yerbas-explorer-light -n 60 --no-pager || true
+  systemctl status 42-coin-explorer-light --no-pager || true
+  journalctl -u 42-coin-explorer-light -n 60 --no-pager || true
   die "Explorer health endpoint did not become ready."
 }
 
@@ -1196,7 +1196,7 @@ done
 jq . "$WORKDIR/ai-status.json"
 
 printf '\n============================================================\n'
-printf ' Yerbas Explorer Light installation complete\n'
+printf ' 42-coin Explorer Light installation complete\n'
 printf '============================================================\n\n'
 
 if [[ "$DOMAIN" == "_" ]]; then
@@ -1208,14 +1208,14 @@ else
 fi
 
 echo
-echo "Yerbas Core configuration:"
-echo "  $CORE_DATA/yerbas.conf"
+echo "42-coin Core configuration:"
+echo "  $CORE_DATA/42.conf"
 echo
 echo "Explorer RPC configuration:"
 echo "  $EXPLORER_DIR/.env"
 echo
 echo "Core synchronization:"
-echo "  sudo -u $CORE_USER yerbas-cli -datadir=$CORE_DATA -conf=$CORE_DATA/yerbas.conf getblockchaininfo"
+echo "  sudo -u $CORE_USER 42-cli -datadir=$CORE_DATA -conf=$CORE_DATA/42.conf getblockchaininfo"
 echo
 echo "Explorer:"
 echo "  curl -s http://127.0.0.1:$APP_PORT/api/health | jq"
@@ -1224,13 +1224,13 @@ echo "AI:"
 echo "  curl -s http://127.0.0.1:$APP_PORT/api/ai/v1/status | jq"
 echo
 echo "Services:"
-echo "  systemctl status yerbasd --no-pager"
-echo "  systemctl status yerbas-explorer-light --no-pager"
+echo "  systemctl status 42d --no-pager"
+echo "  systemctl status 42-coin-explorer-light --no-pager"
 echo "  systemctl status nginx --no-pager"
 echo
 echo "Logs:"
-echo "  journalctl -u yerbasd -f"
-echo "  journalctl -u yerbas-explorer-light -f"
+echo "  journalctl -u 42d -f"
+echo "  journalctl -u 42-coin-explorer-light -f"
 echo
 echo "Administration:"
 echo "  SSH/sudo administrator: $ADMIN_USER"
@@ -1243,9 +1243,9 @@ fi
 echo
 echo "Security:"
 echo "  UFW is enabled with inbound deny-by-default."
-echo "  Only SSH, HTTP/HTTPS, and Yerbas P2P 15420/tcp are opened."
+echo "  Only SSH, HTTP/HTTPS, and 42-coin P2P 15420/tcp are opened."
 echo "  Fail2ban SSH protection and unattended security updates are enabled."
-echo "  Yerbas RPC is bound to 127.0.0.1 only."
+echo "  42-coin RPC is bound to 127.0.0.1 only."
 echo "  Explorer Light is bound to 127.0.0.1 behind nginx."
 echo "  The Explorer .env contains generated RPC credentials and is not web-accessible."
 echo "  The AI gateway remains read-only and exposes no arbitrary RPC."

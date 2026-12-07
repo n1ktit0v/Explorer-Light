@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTimedCache } from '../src/timed-cache.js';
-import { RpcError, YerbasRpc } from '../src/rpc.js';
+import { RpcError, CoreRpc } from '../src/rpc.js';
 test('RPC errors preserve Core codes even with HTTP 500', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (url, options) => new Response(JSON.stringify({ id: JSON.parse(options.body).id, error: { code: -5, message: 'No such transaction' }, result: null }), { status: 500 });
   try {
-    const rpc = new YerbasRpc({ protocol: 'http', host: 'localhost', port: 1, user: 'test', password: 'test', timeoutMs: 1000 });
+    const rpc = new CoreRpc({ protocol: 'http', host: 'localhost', port: 1, user: 'test', password: 'test', timeoutMs: 1000 });
     await assert.rejects(rpc.call('getrawtransaction'), error => error.code === -5 && error.method === 'getrawtransaction' && error.message === 'No such transaction');
     globalThis.fetch = async () => new Response('not JSON', { status: 503 });
     await assert.rejects(rpc.call('getblockcount'), /invalid response/);

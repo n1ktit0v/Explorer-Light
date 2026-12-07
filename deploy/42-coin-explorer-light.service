@@ -1,0 +1,23 @@
+[Unit]
+Description=42-coin Explorer Light
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=explorer-light
+Group=explorer-light
+WorkingDirectory=/opt/42-coin-explorer-light
+EnvironmentFile=-/opt/42-coin-explorer-light/.env
+ExecStart=/usr/bin/node /opt/42-coin-explorer-light/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/42-coin-explorer-light
+StateDirectory=42-coin-explorer-light
+
+[Install]
+WantedBy=multi-user.target

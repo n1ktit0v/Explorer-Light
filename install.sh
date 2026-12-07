@@ -5,7 +5,7 @@ set -Eeuo pipefail
 # When no domain is supplied through EXPLORER_DOMAIN or --domain, the wrapper
 # prompts for the public hostname using /dev/tty so curl | sudo bash remains interactive.
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/The-Yerbas-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/The-42-coin-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash
 #
 # Optional overrides:
 #   EXPLORER_DOMAIN=example.org
@@ -15,16 +15,16 @@ set -Eeuo pipefail
 #
 # Extra arguments passed after "bash -s --" are forwarded to the full installer.
 
-INSTALLER_URL="https://raw.githubusercontent.com/The-Yerbas-Endeavor/Explorer-Light/feature/rpc-first-test-build/scripts/install-fresh-server.sh"
+INSTALLER_URL="https://raw.githubusercontent.com/The-42-coin-Endeavor/Explorer-Light/feature/rpc-first-test-build/scripts/install-fresh-server.sh"
 
 DOMAIN="${EXPLORER_DOMAIN:-}"
-ADMIN_USER="${EXPLORER_ADMIN_USER:-yerbasadmin}"
+ADMIN_USER="${EXPLORER_ADMIN_USER:-exploreradmin}"
 HTTPS="${EXPLORER_HTTPS:-1}"
 EMAIL="${EXPLORER_EMAIL:-}"
 
 [[ "$EUID" -eq 0 ]] || {
   echo "[Explorer-Light ERROR] Run through sudo, for example:" >&2
-  echo "curl -fsSL https://raw.githubusercontent.com/The-Yerbas-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash" >&2
+  echo "curl -fsSL https://raw.githubusercontent.com/The-42-coin-Endeavor/Explorer-Light/feature/rpc-first-test-build/install.sh | sudo bash" >&2
   exit 1
 }
 
@@ -68,7 +68,7 @@ elif ! valid_domain "$DOMAIN"; then
   exit 1
 fi
 
-tmp="$(mktemp /tmp/yerbas-explorer-installer.XXXXXX)"
+tmp="$(mktemp /tmp/42-coin-explorer-installer.XXXXXX)"
 cleanup() {
   rm -f "$tmp"
 }

@@ -14,9 +14,9 @@ test('header theme toggle keeps only the Dark color toggle button', async () => 
   assert.ok(theme.includes("new Set(['new'])"));
   assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
   assert.ok(theme.includes("const fallbackTheme = 'new'"));
-  assert.ok(theme.includes('yerbas-explorer-layout-theme'));
+  assert.ok(theme.includes('42-coin-explorer-layout-theme'));
   assert.ok(theme.includes('localStorage.setItem(storageKey, theme)'));
-  assert.ok(theme.includes('yerbas-layout-theme-change'));
+  assert.ok(theme.includes('42-coin-layout-theme-change'));
   assert.ok(server.includes("['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']]"));
 });
 
@@ -32,7 +32,7 @@ test('Original mode recreates the legacy Exor visual language', async () => {
   assert.ok(css.includes('.original-latest-table'));
 });
 
-test('Original home restores the classic Yerbas explorer hierarchy using live RPC data', async () => {
+test('Original home restores the classic 42-coin explorer hierarchy using live RPC data', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(app.includes('async function renderOriginalHome()'));
@@ -42,7 +42,7 @@ test('Original home restores the classic Yerbas explorer hierarchy using live RP
   assert.ok(app.includes("api('/ext/getsummary')"));
   assert.ok(app.includes("api('/api/transactions?limit=500&blocks=' + pageSize + '&offsetBlocks=' + blockOffset)"));
   assert.ok(app.includes("if (layoutTheme() === 'original' && location.pathname === '/')"));
-  assert.ok(app.includes("window.addEventListener('yerbas-layout-theme-change'"));
+  assert.ok(app.includes("window.addEventListener('42-coin-layout-theme-change'"));
 });
 
 test('New and Original have independent header navigation treatments', async () => {
@@ -52,7 +52,7 @@ test('New and Original have independent header navigation treatments', async () 
   assert.ok(!html.includes('href="/assets"'));
   assert.ok(!html.includes('href="/smartnodes"'));
   assert.ok(html.includes('https://github.com/42-coin/42'));
-  assert.ok(!html.includes('The-Yerbas-Endeavor'));
+  assert.ok(!html.includes('The-42-coin-Endeavor'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/">Explorer</a>'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/transactions">Transactions</a>'));
   assert.ok(html.includes('class="header-link original-nav-link" href="/markets">Markets</a>'));
@@ -184,5 +184,7 @@ test('API docs do not advertise masternode endpoints (42-coin has smartnodes onl
   const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('GET /api/getmasternodecount'));
   assert.ok(!html.includes('GET /ext/getmasternodelist'));
-  assert.ok(html.includes('/ext/getmasternoderewards/'));
+  assert.ok(!html.includes('/ext/getmasternoderewards/'));
+  assert.ok(!html.includes('DB0'));
+  assert.ok(!html.includes('network-map?view=smartnodes'));
 });

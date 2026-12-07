@@ -35,7 +35,7 @@ async function refreshHarness() {
     pageApiPaths: new Set(['/api/status']),
     refreshResponses: null,
     pageGeneration: 1,
-    location: { href: 'https://explorer.yerbas.org/?page=2', reload: () => assert.fail('Must not reload the document') },
+    location: { href: 'https://explorer.42-coin.org/?page=2', reload: () => assert.fail('Must not reload the document') },
     window: { scrollX: 0, scrollY: 625, scrollTo: (x, y) => { scroll = [x, y]; } },
     setInterval: (callback, delay) => { timer = { callback, delay }; },
     requestPageData: async () => {

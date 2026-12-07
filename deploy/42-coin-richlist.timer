@@ -1,11 +1,11 @@
 [Unit]
-Description=Daily Yerbas rich list refresh
+Description=Daily 42-coin rich list refresh
 
 [Timer]
 OnCalendar=daily
 Persistent=true
 RandomizedDelaySec=15m
-Unit=yerbas-richlist.service
+Unit=42-coin-richlist.service
 
 [Install]
 WantedBy=timers.target

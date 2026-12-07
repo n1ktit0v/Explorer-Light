@@ -41,8 +41,18 @@ function csvEnv(name, fallback) {
     .filter(Boolean);
 }
 
+// State dir moved from the old yerbas-explorer-light path; keep reading the old
+// directory when it exists so existing market history is not orphaned.
+function stateDirPath() {
+  const preferred = '/var/lib/42-coin-explorer-light';
+  const legacy = '/var/lib/yerbas-explorer-light';
+  if (fs.existsSync(preferred)) return preferred;
+  if (fs.existsSync(legacy)) return legacy;
+  return preferred;
+}
+
 function defaultMarketHistoryFile() {
-  const stateDir = '/var/lib/yerbas-explorer-light';
+  const stateDir = stateDirPath();
   try {
     if (!fs.existsSync(stateDir)) {
       fs.mkdirSync(stateDir, { recursive: true, mode: 0o750 });
@@ -53,7 +63,7 @@ function defaultMarketHistoryFile() {
   if (fs.existsSync(stateDir)) {
     return path.join(stateDir, 'market-history.json');
   }
-  return path.join(os.tmpdir(), 'yerbas-explorer-light-market-history.json');
+  return path.join(os.tmpdir(), '42-coin-explorer-light-market-history.json');
 }
 
 loadDotEnv();
@@ -67,7 +77,7 @@ export const config = Object.freeze({
     port: intEnv('RPC_PORT', 9998, 1, 65535),
     user: process.env.RPC_USER || '',
     password: process.env.RPC_PASSWORD || '',
-    cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.yerbascore', '.cookie'),
+    cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.42coin', '.cookie'),
     timeoutMs: intEnv('RPC_TIMEOUT_MS', 7000, 1000, 60000)
   }),
   falcon: Object.freeze({
@@ -118,8 +128,8 @@ export const config = Object.freeze({
     historyRetentionDays: intEnv('MARKETS_HISTORY_RETENTION_DAYS', 30, 7, 90)
   }),
   richlist: Object.freeze({
-    file: process.env.RICHLIST_FILE || (fs.existsSync('/var/lib/yerbas-explorer-light')
-      ? '/var/lib/yerbas-explorer-light/richlist.json'
+    file: process.env.RICHLIST_FILE || (fs.existsSync(stateDirPath())
+      ? path.join(stateDirPath(), 'richlist.json')
       : path.resolve('data/richlist.json')),
     maxAgeMs: intEnv('RICHLIST_MAX_AGE_MS', 172800000, 60000, 604800000),
     scanTimeoutMs: intEnv('RICHLIST_SCAN_TIMEOUT_MS', 1800000, 60000, 7200000)

@@ -19,7 +19,7 @@ test('JSON metadata resolves only IPFS and safe relative image references', () =
 });
 
 test('persistent image cache survives restart and enforces stored-byte budget', async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'yerbas-images-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), '42-coin-images-'));
   try {
     const image = { data: Buffer.from('GIF89a1234'), contentType: 'image/gif', gateway: 'https://ipfs.io' };
     const first = new DiskImageCache(directory, 200);

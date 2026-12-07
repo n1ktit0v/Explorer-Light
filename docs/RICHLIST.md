@@ -25,7 +25,7 @@ cleanly, replace its binary with the tested build, and restart using the same
 data directory. Never replace or delete chainstate. Confirm normal sync and:
 
 ```sh
-yerbas-cli getrichlist 1
+42-cli getrichlist 1
 ```
 
 This call needs neither a wallet nor addressindex. It should return the snapshot
@@ -44,27 +44,27 @@ refresh keeps the previous file. The scan timeout defaults to 30 minutes;
 `RICHLIST_SCAN_TIMEOUT_MS` can be raised to two hours after measuring the node.
 A timed-out client does not necessarily cancel a running Core scan.
 
-Set in `/opt/yerbas-explorer-light/.env`:
+Set in `/opt/42-coin-explorer-light/.env`:
 
 ```ini
-RICHLIST_FILE=/var/lib/yerbas-explorer-light/richlist.json
+RICHLIST_FILE=/var/lib/42-coin-explorer-light/richlist.json
 RICHLIST_MAX_AGE_MS=172800000
 RICHLIST_SCAN_TIMEOUT_MS=1800000
 ```
 
 The bundled timer assumes the hardened install's `explorer-light` service user,
-its existing access to Core RPC, and installation at `/opt/yerbas-explorer-light`.
+its existing access to Core RPC, and installation at `/opt/42-coin-explorer-light`.
 Adjust User/Group and paths to match older installations. The web process must
 run as the same user as the updater because the snapshot is mode 0600.
 
 ```sh
-sudo install -m 0644 deploy/yerbas-richlist.service /etc/systemd/system/
-sudo install -m 0644 deploy/yerbas-richlist.timer /etc/systemd/system/
+sudo install -m 0644 deploy/42-coin-richlist.service /etc/systemd/system/
+sudo install -m 0644 deploy/42-coin-richlist.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl start yerbas-richlist.service
-sudo journalctl -u yerbas-richlist.service -n 30 --no-pager
+sudo systemctl start 42-coin-richlist.service
+sudo journalctl -u 42-coin-richlist.service -n 30 --no-pager
 # Enable after verifying the initial scan and its resource usage:
-sudo systemctl enable --now yerbas-richlist.timer
+sudo systemctl enable --now 42-coin-richlist.timer
 ```
 
 Check `/richlist` and `/api/v1/richlist`. Both API aliases serve the saved file;

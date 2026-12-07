@@ -2,7 +2,7 @@
 
 Explorer-Light can explore a 42-coin wallet and render its post-quantum
 Falcon-512 outputs as first-class addresses, mirroring the support added in
-`The-Yerbas-Endeavor`/`n1ktit0v` but-x `vibe/42-coin-falcon-924be0`.
+`The-42-coin-Endeavor`/`n1ktit0v` but-x `vibe/42-coin-falcon-924be0`.
 
 ## How it works
 

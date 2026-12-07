@@ -2,7 +2,7 @@ import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
 
 export const AI_API_VERSION = '0.1.0';
-export const AI_PROTOCOL = 'yerbas-ai-tools';
+export const AI_PROTOCOL = '42-coin-ai-tools';
 
 export class AiToolError extends Error {
   constructor(message, options = {}) {
@@ -104,12 +104,12 @@ function rpcReason(error) {
 export const AI_TOOL_DEFINITIONS = Object.freeze([
   {
     name: 'get_network_summary',
-    description: 'Return a compact live Yerbas chain, peer, mempool, smartnode, and current-emission summary.',
+    description: 'Return a compact live 42-coin chain, peer, mempool, smartnode, and current-emission summary.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
   },
   {
     name: 'get_recent_blocks',
-    description: 'Return compact summaries for the most recent Yerbas blocks.',
+    description: 'Return compact summaries for the most recent 42-coin blocks.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -120,7 +120,7 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
   },
   {
     name: 'get_block',
-    description: 'Return a Yerbas block by height or hash. Full transaction objects are optional.',
+    description: 'Return a 42-coin block by height or hash. Full transaction objects are optional.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -133,7 +133,7 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
   },
   {
     name: 'get_transaction',
-    description: 'Return a public Yerbas transaction. Supplying block_hash avoids requiring txindex for historical transactions.',
+    description: 'Return a public 42-coin transaction. Supplying block_hash avoids requiring txindex for historical transactions.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -146,7 +146,7 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
   },
   {
     name: 'get_address',
-    description: 'Validate a Yerbas address and, when Core addressindex is enabled, return balance, txids, and UTXOs.',
+    description: 'Validate a 42-coin address and, when Core addressindex is enabled, return balance, txids, and UTXOs.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -164,7 +164,7 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
   },
   {
     name: 'get_supply',
-    description: 'Return the current UTXO-set supply snapshot reported by Yerbas Core.',
+    description: 'Return the current UTXO-set supply snapshot reported by 42-coin Core.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
   },
   {
@@ -713,7 +713,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
         protocol: AI_PROTOCOL,
         version: AI_API_VERSION,
         readOnly: true,
-        source: 'Yerbas Core RPC / public blockchain data',
+        source: '42-coin Core RPC / public blockchain data',
         generatedAt: new Date().toISOString()
       }
     };
@@ -723,11 +723,11 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     return {
       protocol: AI_PROTOCOL,
       version: AI_API_VERSION,
-      name: 'Yerbas Explorer Light AI Gateway',
+      name: '42-coin Explorer Light AI Gateway',
       readOnly: true,
-      sourceOfTruth: 'Yerbas Core / Yerbas blockchain',
+      sourceOfTruth: '42-coin Core / 42-coin blockchain',
       endpoints: {
-        manifest: '/.well-known/yerbas-ai.json',
+        manifest: '/.well-known/42-coin-ai.json',
         status: '/api/ai/v1/status',
         tools: '/api/ai/v1/tools',
         query: '/api/ai/v1/query',
@@ -760,7 +760,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     ]);
     return {
       ok: true,
-      service: 'Yerbas Explorer Light AI Gateway',
+      service: '42-coin Explorer Light AI Gateway',
       protocol: AI_PROTOCOL,
       version: AI_API_VERSION,
       readOnly: true,

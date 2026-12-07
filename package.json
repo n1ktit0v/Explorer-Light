@@ -1,8 +1,8 @@
 {
-  "name": "yerbas-explorer-light",
+  "name": "42-coin-explorer-light",
   "version": "0.1.0",
   "private": true,
-  "description": "Database-free RPC-first block explorer for Yerbas",
+  "description": "Database-free RPC-first block explorer for 42-coin",
   "type": "module",
   "engines": {
     "node": ">=18.18"

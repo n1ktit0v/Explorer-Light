@@ -1,0 +1,19 @@
+[Unit]
+Description=Refresh 42-coin richest-address snapshot
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=explorer-light
+Group=explorer-light
+WorkingDirectory=/opt/42-coin-explorer-light
+EnvironmentFile=/opt/42-coin-explorer-light/.env
+ExecStart=/usr/bin/node /opt/42-coin-explorer-light/scripts/update-richlist.js
+StateDirectory=42-coin-explorer-light
+Environment=RICHLIST_FILE=/var/lib/42-coin-explorer-light/richlist.json
+TimeoutStartSec=2h
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only

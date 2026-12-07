@@ -18,17 +18,17 @@ import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
 import { ImageCache } from './src/image-cache.js';
 import { config } from './src/config.js';
-import { batchVerbose, callVerbose, RpcError, YerbasRpc } from './src/rpc.js';
+import { batchVerbose, callVerbose, RpcError, CoreRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
-const rpc = new YerbasRpc(config.rpc);
+const rpc = new CoreRpc(config.rpc);
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
 const PEER_REFRESH_MS = 12 * 60 * 60 * 1000;
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
-const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/yerbas-explorer-light/address-received');
+const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-coin-explorer-light/address-received');
 const networkGeoCache = new Map();
 const previousOutputCache = new Map();
 function cachedPreviousOutput(key, ttl, producer) {
@@ -42,7 +42,7 @@ function cachedPreviousOutput(key, ttl, producer) {
 }
 const networkHistory = new NetworkHistory(process.env.NETWORK_HISTORY_FILE || path.join(path.dirname(config.markets.historyFile), 'network-history.json'));
 const ipfsImageCache = new ImageCache();
-const ipfsDiskCache = new DiskImageCache(process.env.IPFS_IMAGE_CACHE_DIR || '/var/lib/yerbas-explorer-light/ipfs-images');
+const ipfsDiskCache = new DiskImageCache(process.env.IPFS_IMAGE_CACHE_DIR || '/var/lib/42-coin-explorer-light/ipfs-images');
 
 function securityHeaders(extra = {}) {
   return {
@@ -492,7 +492,7 @@ function isHash(value) {
 }
 
 function isAiPath(pathname) {
-  return pathname === '/.well-known/yerbas-ai.json'
+  return pathname === '/.well-known/42-coin-ai.json'
     || pathname === '/api/ai/v1/status'
     || pathname === '/api/ai/v1/tools'
     || pathname === '/api/ai/v1/query'
@@ -692,7 +692,7 @@ async function handleAi(req, res, url) {
     return sendJson(res, 404, { error: 'Not found.' });
   }
 
-  if (url.pathname === '/.well-known/yerbas-ai.json') {
+  if (url.pathname === '/.well-known/42-coin-ai.json') {
     if (!['GET', 'HEAD'].includes(req.method || '')) {
       return sendJson(res, 405, { error: 'Method not allowed.' });
     }
@@ -2868,24 +2868,40 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/v1/market-price') {
-    const market = await nofinexMarketSummary(NOFINEX_PAIRS[0]);
+    const summaries = await currentMarketSummaries(false);
+    const supplyYerb = await coreSupplyYerb();
+    const rows = supplyYerb === null ? summaries : summaries.map(market => ({
+      ...market,
+      valuation: { ...(market.valuation || {}), supplyYerb }
+    }));
+    const reference = marketReferenceSummary(rows, await resolveQuoteRates(summaries));
+    const primary = summaries.find(market => market.available !== false && market.base === '42' && market.ticker?.last > 0) || null;
     return sendJson(res, 200, {
-      available: true,
-      exchange: market.exchange,
-      exchangeName: market.exchangeName,
-      pair: market.pair,
-      priceUsdt: market.ticker.last,
-      bidUsdt: market.ticker.bid,
-      askUsdt: market.ticker.ask,
-      high24hUsdt: market.ticker.high,
-      low24hUsdt: market.ticker.low,
-      change24hPct: market.ticker.change24hPct,
-      volume24hYerb: market.ticker.baseVolume,
-      volume24hUsdt: market.ticker.quoteVolume,
-      marketCapUsdt: market.valuation.marketCapUsdt,
-      source: market.source,
-      tradeUrl: market.tradeUrl,
-      asOf: market.asOf
+      available: reference.sourceCount > 0,
+      base: '42',
+      quote: 'USDT',
+      exchange: reference.sources[0]?.exchange,
+      exchangeName: reference.sourceCount === 1 ? reference.sources[0].exchangeName : 'cross-exchange average',
+      pair: '42/USDT',
+      priceUsdt: reference.priceUsdt,
+      high24hUsdt: reference.high24hUsdt,
+      low24hUsdt: reference.low24hUsdt,
+      marketCapUsdt: reference.marketCapUsdt,
+      sourceCount: reference.sourceCount,
+      sources: reference.sources.map(source => ({
+        exchange: source.exchange,
+        exchangeName: source.exchangeName,
+        pair: source.pair,
+        priceUsdt: source.priceUsdt,
+        nativeLast: source.nativeLast,
+        nativeQuote: source.nativeQuote,
+        quoteUsdt: source.quoteUsdt,
+        quoteUsdtSource: source.quoteUsdtSource,
+        conversion: source.conversion
+      })),
+      source: reference.sourceCount ? 'cross-exchange average of ' + reference.sourceCount + ' live feed' + (reference.sourceCount === 1 ? '' : 's') : 'no live market feed',
+      tradeUrl: primary?.tradeUrl || null,
+      asOf: Date.now()
     });
   }
 
@@ -2896,8 +2912,12 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/getdifficulty') {
-    const info = await rpc.call('getblockchaininfo');
-    return sendText(res, 200, info.difficulty);
+    const mining = await rpc.call('getmininginfo').catch(() => null);
+    const chain = await rpc.call('getblockchaininfo');
+    return sendJson(res, 200, {
+      'proof-of-work': mining?.difficulty?.['proof-of-work'] ?? chain.difficulty,
+      'proof-of-stake': mining?.difficulty?.['proof-of-stake'] ?? null
+    });
   }
 
   if (path === '/api/getconnectioncount') {
@@ -2997,19 +3017,17 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/ext/getbasicstats') {
-    const [chain, supply, count, market] = await Promise.all([
+    const [chain, supply, summaries] = await Promise.all([
       rpc.call('getblockchaininfo'),
       supplyData(),
-      rpc.call('smartnode', ['count']).catch(() => null),
-      nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
+      currentMarketSummaries(false)
     ]);
-    const total = typeof count === 'object' && count !== null ? (count.total ?? null) : count;
+    const reference = marketReferenceSummary(summaries, await resolveQuoteRates(summaries));
     return sendJson(res, 200, {
       block_count: chain.blocks,
       money_supply: supply.totalAmountYerb ?? null,
-      last_price_usdt: market?.ticker?.last ?? null,
-      last_price_usd: market?.ticker?.last ?? null,
-      masternode_count: total
+      last_price_usdt: reference.priceUsdt,
+      last_price_usd: reference.priceUsdt
     });
   }
 
@@ -3043,17 +3061,21 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/ext/getcurrentprice') {
-    const market = await nofinexMarketSummary(NOFINEX_PAIRS[0]);
+    const summaries = await currentMarketSummaries(false);
+    const reference = marketReferenceSummary(summaries, await resolveQuoteRates(summaries));
     return sendJson(res, 200, {
-      available: true,
-      exchange: market.exchangeName,
-      pair: market.pair,
-      last_price_usdt: market.ticker.last,
-      last_price_usd: market.ticker.last,
-      bid: market.ticker.bid,
-      ask: market.ticker.ask,
-      change_24h: market.ticker.change24hPct,
-      source: market.source
+      available: reference.sourceCount > 0,
+      exchange: reference.sourceCount === 1 ? reference.sources[0].exchangeName : 'cross-exchange average',
+      pair: '42/USDT',
+      last_price_usdt: reference.priceUsdt,
+      last_price_usd: reference.priceUsdt,
+      source: reference.sourceCount ? 'cross-exchange average of ' + reference.sourceCount + ' live feed' + (reference.sourceCount === 1 ? '' : 's') : 'no live market feed',
+      sources: reference.sources.map(source => ({
+        exchange: source.exchangeName,
+        pair: source.pair,
+        priceUsdt: source.priceUsdt,
+        conversion: source.conversion
+      }))
     });
   }
 
@@ -3462,7 +3484,7 @@ const staticFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
-  ['/yerbas-logo.png', ['yerbas-logo.png', 'image/png']],
+  ['/42-coin-logo.png', ['42-coin-logo.png', 'image/png']],
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]
 ]);
 

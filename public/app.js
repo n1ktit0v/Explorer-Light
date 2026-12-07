@@ -971,7 +971,7 @@ async function renderOriginalHome() {
           '<strong>' + number(summary.difficulty, 8) + '</strong>' +
         '</article>' +
         '<article class="original-panel-card original-panel-logo" aria-label="42-coin">' +
-          '<img src="/yerbas-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="42-coin">' +
+          '<img src="/42-coin-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="42-coin">' +
         '</article>' +
       '</section>' +
       '<section class="original-page-heading">' +
@@ -2681,7 +2681,7 @@ searchForm.addEventListener('submit', async (event) => {
   }
 });
 
-window.addEventListener('yerbas-layout-theme-change', () => {
+window.addEventListener('42-coin-layout-theme-change', () => {
   route();
 });
 

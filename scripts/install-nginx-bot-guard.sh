@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SITE="/etc/nginx/sites-available/yerbas-explorer-light"
-ZONES="/etc/nginx/conf.d/yerbas-explorer-bot-zones.conf"
-SNIPPET="/etc/nginx/snippets/yerbas-explorer-bot-guard.conf"
-FILTER="/etc/fail2ban/filter.d/yerbas-explorer-limit-req.conf"
-JAIL="/etc/fail2ban/jail.d/yerbas-explorer-limit-req.local"
+SITE="/etc/nginx/sites-available/42-coin-explorer-light"
+ZONES="/etc/nginx/conf.d/42-coin-explorer-bot-zones.conf"
+SNIPPET="/etc/nginx/snippets/42-coin-explorer-bot-guard.conf"
+FILTER="/etc/fail2ban/filter.d/42-coin-explorer-limit-req.conf"
+JAIL="/etc/fail2ban/jail.d/42-coin-explorer-limit-req.local"
 BACKUP_DIR=""
 
 log() {
@@ -20,7 +20,7 @@ die() {
 [[ "$(id -u)" -eq 0 ]] || die "Run this script with sudo."
 [[ -f "$SITE" ]] || die "Explorer nginx site not found at $SITE."
 
-BACKUP_DIR="$(mktemp -d /var/tmp/yerbas-explorer-bot-guard.XXXXXX)"
+BACKUP_DIR="$(mktemp -d /var/tmp/42-coin-explorer-bot-guard.XXXXXX)"
 cp -a "$SITE" "$BACKUP_DIR/site"
 [[ -f "$ZONES" ]] && cp -a "$ZONES" "$BACKUP_DIR/zones" || true
 [[ -f "$SNIPPET" ]] && cp -a "$SNIPPET" "$BACKUP_DIR/snippet" || true
@@ -110,7 +110,7 @@ limit_conn_status 429;
 limit_req_log_level warn;
 EOF
 
-if ! grep -Fq 'include /etc/nginx/snippets/yerbas-explorer-bot-guard.conf;' "$SITE"; then
+if ! grep -Fq 'include /etc/nginx/snippets/42-coin-explorer-bot-guard.conf;' "$SITE"; then
   python3 - "$SITE" <<'PY'
 from pathlib import Path
 import re
@@ -125,7 +125,7 @@ inserted = 0
 for line in lines:
     if re.match(r'^\s*proxy_pass\s+http://127\.0\.0\.1:\d+;', line):
         indent = re.match(r'^\s*', line).group(0)
-        out.append(indent + 'include /etc/nginx/snippets/yerbas-explorer-bot-guard.conf;\n')
+        out.append(indent + 'include /etc/nginx/snippets/42-coin-explorer-bot-guard.conf;\n')
         inserted += 1
     out.append(line)
 
@@ -143,10 +143,10 @@ ignoreregex =
 EOF
 
 cat > "$JAIL" <<'EOF'
-[yerbas-explorer-limit-req]
+[42-coin-explorer-limit-req]
 enabled = true
 port = http,https
-filter = yerbas-explorer-limit-req
+filter = 42-coin-explorer-limit-req
 logpath = /var/log/nginx/error.log
 maxretry = 30
 findtime = 10m

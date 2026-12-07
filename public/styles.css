@@ -3711,7 +3711,7 @@ tbody tr:hover {
 
 /* ==========================================================================
    Explorer 2.1 compact density pass
-   Smaller surfaces, more data per viewport, explicit Yerbas addresses.
+   Smaller surfaces, more data per viewport, explicit 42-coin addresses.
    ========================================================================== */
 
 .hero {
@@ -7616,7 +7616,7 @@ body::after {
     drop-shadow(0 2px 2px rgba(0, 0, 0, .32));
 }
 
-/* 6+ confirmations: solid Yerbas-green confirmed block. */
+/* 6+ confirmations: solid 42-coin-green confirmed block. */
 .chain-tape-row.is-confirmed .tape-confirmation {
   color: var(--green-hot);
 }
@@ -8149,7 +8149,7 @@ body::after {
 
 
 /* ==========================================================================
-   Original layout theme — legacy Yerbas/eIquidus Exor visual language
+   Original layout theme — legacy 42-coin/eIquidus Exor visual language
    ========================================================================== */
 
 html[data-layout-theme="original"] {
@@ -8846,7 +8846,7 @@ html[data-layout-theme="original"] .footer-meta {
 
 
 /* ==========================================================================
-   Original palette refinement — match explorer.yerbas.org
+   Original palette refinement — match explorer.42-coin.org
    ========================================================================== */
 
 html[data-layout-theme="original"] {
@@ -9931,7 +9931,7 @@ html[data-layout-theme] .telemetry-cell > strong:has(.market-cap-valuation) { ov
 
 #market-average-tooltip small { display: block; font-size: inherit; letter-spacing: normal; }
 
-/* Shared Yerbas website palette, with separate color and layout preferences. */
+/* Shared 42-coin website palette, with separate color and layout preferences. */
 html[data-layout-theme="new"] {
   color-scheme: light;
   --ink: #ffffff;

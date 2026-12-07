@@ -42,7 +42,7 @@ export async function batchVerbose(rpc, calls) {
   }
 }
 
-export class YerbasRpc {
+export class CoreRpc {
   constructor(options) {
     this.options = options;
     this.nextId = 1;

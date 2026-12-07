@@ -1,6 +1,6 @@
-# Yerbas Explorer Light AI Gateway
+# 42-coin Explorer Light AI Gateway
 
-Explorer Light includes a deliberately small, read-only machine interface for Yerbas AI integrations.
+Explorer Light includes a deliberately small, read-only machine interface for 42-coin AI integrations.
 
 The AI gateway is **not** part of consensus. It does not hold keys, sign transactions, create transactions, broadcast transactions, open wallets, execute shell commands, or proxy arbitrary JSON-RPC methods.
 
@@ -15,20 +15,20 @@ AI / agent / MCP adapter / application
               |
               | fixed read-only RPC allowlist
               v
-          Yerbas Core
+          42-coin Core
               |
               v
-      Yerbas blockchain / Core indexes
+      42-coin blockchain / Core indexes
 \`\`\`
 
-Yerbas Core and the blockchain remain the source of truth. Explorer Light does not create a second blockchain database.
+42-coin Core and the blockchain remain the source of truth. Explorer Light does not create a second blockchain database.
 
 ## Discovery and status
 
 ### Manifest
 
 \`\`\`http
-GET /.well-known/yerbas-ai.json
+GET /.well-known/42-coin-ai.json
 \`\`\`
 
 Returns the protocol version, tool schemas, endpoint locations, Core index recommendations, denied capabilities, and future integration flags.
@@ -40,7 +40,7 @@ GET /api/ai/v1/status
 GET /ext/ai/status
 \`\`\`
 
-The \`/ext/ai/status\` route is a compatibility alias for earlier Yerbas AI prototypes.
+The \`/ext/ai/status\` route is a compatibility alias for earlier 42-coin AI prototypes.
 
 ### Tools
 
@@ -74,10 +74,10 @@ Response shape:
   "tool": "get_network_summary",
   "data": {},
   "meta": {
-    "protocol": "yerbas-ai-tools",
+    "protocol": "42-coin-ai-tools",
     "version": "0.1.0",
     "readOnly": true,
-    "source": "Yerbas Core RPC / public blockchain data",
+    "source": "42-coin Core RPC / public blockchain data",
     "generatedAt": "..."
   }
 }
@@ -155,7 +155,7 @@ When the containing block is already known, supply \`block_hash\`. Explorer Ligh
 {
   "tool":"get_address",
   "arguments":{
-    "address":"<Yerbas address>",
+    "address":"<42-coin address>",
     "tx_limit":50,
     "utxo_limit":50
   }
@@ -246,9 +246,9 @@ Uses Core's public asset registry through \`getassetdata\`.
 
 Explorer Light does not hard-code an exchange or external market service. An administrator may configure a trusted read-only JSON endpoint with \`AI_MARKET_PRICE_URL\`. Until then this tool reports \`available: false\`.
 
-## Recommended Yerbas Core indexes
+## Recommended 42-coin Core indexes
 
-Explorer Light itself remains database-free. For a public AI/explorer node, enable the indexes already supported by Yerbas Core:
+Explorer Light itself remains database-free. For a public AI/explorer node, enable the indexes already supported by 42-coin Core:
 
 \`\`\`ini
 server=1
@@ -312,7 +312,7 @@ Set \`AI_API_ENABLED=false\` to remove the AI routes from the public interface.
 Discovery:
 
 \`\`\`bash
-curl -s http://127.0.0.1:3001/.well-known/yerbas-ai.json | python3 -m json.tool
+curl -s http://127.0.0.1:3001/.well-known/42-coin-ai.json | python3 -m json.tool
 \`\`\`
 
 Status:
@@ -352,4 +352,4 @@ curl -s \
 
 The discovery manifest identifies future adapter points without enabling privileged functionality.
 
-A future MCP adapter can translate MCP tool calls to the fixed tool set above. A future Yerbas agent identity layer can use public keys and signed messages outside consensus. Any future payment-capable agent must be a separate, explicitly authorized service with strict wallet policy; spending authority does not belong in Explorer Light.
+A future MCP adapter can translate MCP tool calls to the fixed tool set above. A future 42-coin agent identity layer can use public keys and signed messages outside consensus. Any future payment-capable agent must be a separate, explicitly authorized service with strict wallet policy; spending authority does not belong in Explorer Light.

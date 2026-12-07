@@ -1,9 +1,9 @@
 import { config } from '../src/config.js';
-import { YerbasRpc } from '../src/rpc.js';
+import { CoreRpc } from '../src/rpc.js';
 import { refreshRichlist } from '../src/richlist.js';
 
 // Run through the supplied systemd timer; the web server never starts scans.
-const rpc = new YerbasRpc({ ...config.rpc, timeoutMs: config.richlist.scanTimeoutMs });
+const rpc = new CoreRpc({ ...config.rpc, timeoutMs: config.richlist.scanTimeoutMs });
 try {
   const snapshot = await refreshRichlist(rpc, config.richlist.file);
   console.log('Rich list saved at height ' + snapshot.height + ': ' + snapshot.items.length + ' addresses.');

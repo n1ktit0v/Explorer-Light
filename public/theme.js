@@ -1,8 +1,8 @@
 (() => {
-  const storageKey = 'yerbas-explorer-layout-theme';
+  const storageKey = '42-coin-explorer-layout-theme';
   const validThemes = new Set(['new']);
   const fallbackTheme = 'new';
-  const colorStorageKey = 'yerbas-explorer-color-theme';
+  const colorStorageKey = '42-coin-explorer-color-theme';
   let colorTheme = 'light';
   try {
     if (localStorage.getItem(colorStorageKey) === 'dark') colorTheme = 'dark';
@@ -54,7 +54,7 @@
     updateControls(theme);
 
     if (options.emit !== false) {
-      window.dispatchEvent(new CustomEvent('yerbas-layout-theme-change', {
+      window.dispatchEvent(new CustomEvent('42-coin-layout-theme-change', {
         detail: { theme }
       }));
     }
@@ -66,7 +66,7 @@
   document.documentElement.dataset.layoutTheme = initialTheme;
   updateColorTheme();
 
-  window.YerbasLayoutTheme = Object.freeze({
+  window.coin42LayoutTheme = Object.freeze({
     get: () => document.documentElement.dataset.layoutTheme || fallbackTheme,
     set: (theme) => setTheme(theme)
   });

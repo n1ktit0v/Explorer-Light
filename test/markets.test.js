@@ -110,7 +110,7 @@ test('market browser and API routes are exposed', async () => {
   assert.ok(html.includes('href="/markets"'));
 });
 
-test('market values remain explicitly external to Yerbas consensus', async () => {
+test('market values remain explicitly external to 42-coin consensus', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 
@@ -227,8 +227,8 @@ test('market history persists hourly snapshots in a hardened systemd state direc
   assert.ok(config.includes('MARKETS_HISTORY_SNAPSHOT_MS'));
   assert.ok(config.includes('MARKETS_HISTORY_RETENTION_DAYS'));
   assert.ok(config.includes("fs.mkdirSync(stateDir, { recursive: true, mode: 0o750 })"));
-  assert.ok(config.includes("path.join(os.tmpdir(), 'yerbas-explorer-light-market-history.json')"));
-  assert.ok(installer.includes('StateDirectory=yerbas-explorer-light'));
+  assert.ok(config.includes("path.join(os.tmpdir(), '42-coin-explorer-light-market-history.json')"));
+  assert.ok(installer.includes('StateDirectory=42-coin-explorer-light'));
   assert.ok(installer.includes('StateDirectoryMode=0750'));
 });
 
