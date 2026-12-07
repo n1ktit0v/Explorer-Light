@@ -1410,8 +1410,8 @@ async function renderAddresses() {
       ) +
       telemetryRail([
         { label: 'CHAIN TIP', value: number(status.blocks), note: status.chain || 'mainnet' },
-        { label: 'DATABASE', value: 'NONE', note: 'RPC-first' },
-        { label: 'LOOKUP', value: 'CORE INDEX', note: 'address history' }
+        { label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' },
+        { label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }
       ]) +
       '<section class="address-lookup-panel">' +
         '<span class="address-lookup-eyebrow">42-COIN ADDRESS</span>' +

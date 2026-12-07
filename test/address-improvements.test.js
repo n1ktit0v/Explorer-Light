@@ -169,3 +169,10 @@ test('address page keeps full precision for tiny balances instead of rounding to
   assert.ok(app.includes('yerbAuto(balance.receivedYerb)'));
   assert.ok(app.includes('yerbAuto(detail.amountYerb)'));
 });
+
+test('address landing telemetry shows the real data source and lookup modes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("{ label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' }"));
+  assert.ok(app.includes("{ label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }"));
+});
