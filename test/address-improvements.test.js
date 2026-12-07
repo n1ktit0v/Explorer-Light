@@ -197,3 +197,13 @@ test('emission does not request the unsupported txs statistic', async () => {
   assert.ok(ai.includes(String.raw`['height', 'blockhash', 'time', 'subsidy', 'txs']`));
   assert.ok(ai.includes(String.raw`code === -8`));
 });
+
+test('large movements use the eIquidus getlasttxs index with local scan fallback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("/ext/getlasttxs/"));
+  assert.ok(server.includes('movement-external:'));
+  assert.ok(server.includes('recentMovementBlocks(rpc, 100)'));
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('data.source'));
+});

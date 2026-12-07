@@ -2561,7 +2561,7 @@ async function renderMovements() {
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
   app.innerHTML = ledgerHeader('RECENT CHAIN ACTIVITY', 'Large movements', 'Non-coinbase transactions by total native output value', '<a href="/transactions">TRANSACTIONS</a>') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
-    '<p>Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). Output totals include change and are not the amount sent to another owner.</p>' +
+    '<p>' + (data.source ? esc(data.source) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     (data.items.length ? data.items.map(tx => '<a class="movement-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '"><code>' + esc(compactHash(tx.txid)) + '</code><strong>' + esc(tx.outputYerb) + ' 42</strong><span>' + esc(isoTime(tx.time)) + '</span><span>Block ' + number(tx.height) + '</span></a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
 }
 

@@ -2445,6 +2445,27 @@ async function eiquidusFetchJson(path) {
   return response.json();
 }
 
+// eIquidus "Coin Movements" data via its JSON API (/ext/getlasttxs/<minimum>),
+// which indexes far more history than a local 100-block scan can cover.
+async function externalMovement(minimum) {
+  if (!config.externalAddressIndex.enabled) return null;
+  return cached('movement-external:' + minimum, 60000, async () => {
+    const rows = await eiquidusFetchJson('/ext/getlasttxs/' + encodeURIComponent(minimum));
+    if (!Array.isArray(rows)) return null;
+    return {
+      source: 'eIquidus movement index (explorer.42-coin.org)',
+      items: rows.filter(row => row && row.txid).map(row => ({
+        txid: row.txid,
+        blockHash: row.blockhash || '',
+        height: Number(row.blockindex || 0),
+        time: Number(row.timestamp || 0),
+        outputYerb: String(row.amount || '0'),
+        outputs: Number(row.recipients || 0)
+      }))
+    };
+  });
+}
+
 // The public eIquidus index renders /richlist as HTML; parse its table rows
 // into the explorer snapshot schema (balances in satoshis).
 async function externalRichlistSnapshot() {
@@ -3316,8 +3337,10 @@ async function handleApi(req, res, url) {
   if (url.pathname === '/api/movement') {
     const minimum = url.searchParams.get('minimum') || '1000';
     if (!/^\d{1,12}(?:\.\d{1,8})?$/.test(minimum)) return sendJson(res, 400, { error: 'Invalid minimum amount.' });
+    const external = await externalMovement(minimum).catch(() => null);
+    if (external) return sendJson(res, 200, { minimum, source: external.source, items: external.items });
     const data = await cached('movement:100', 60000, () => recentMovementBlocks(rpc, 100));
-    return sendJson(res, 200, { ...data, minimum, items: data.items.filter(tx => toDuffs(tx.outputYerb) >= toDuffs(minimum)) });
+    return sendJson(res, 200, { ...data, minimum, source: 'local Core scan (100 blocks)', items: data.items.filter(tx => toDuffs(tx.outputYerb) >= toDuffs(minimum)) });
   }
   if (url.pathname.startsWith('/api/rewards/')) {
     const address = decodeURIComponent(url.pathname.slice('/api/rewards/'.length));
