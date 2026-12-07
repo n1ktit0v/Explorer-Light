@@ -2420,7 +2420,9 @@ async function renderTransaction(txid) {
   const totalOutput = outputs.reduce((sum, vout) => sum + Number(vout.value || 0), 0);
   const types = { 1: 'Smartnode registration', 2: 'Smartnode service update', 3: 'Smartnode registrar update', 4: 'Smartnode revocation', 5: 'Block reward', 6: 'Quorum commitment', 7: 'Future transaction', 8: 'Asset registration', 9: 'Asset reissue' };
   const isReward = tx.vin?.some(input => input.coinbase);
-  const kind = isReward ? 'Block reward' : types[tx.type] || (outputs.some(output => output.scriptPubKey?.asset) ? 'Asset transfer' : '42 transfer');
+  const kind = tx.pos
+    ? (isReward ? 'PoS stake reward' : 'PoS block transaction')
+    : isReward ? 'Block reward' : types[tx.type] || (outputs.some(output => output.scriptPubKey?.asset) ? 'Asset transfer' : '42 transfer');
   const inputs = tx.inputDetails || tx.vin || [];
   const pageSize = 20;
   const pages = { inputs: 0, outputs: 0 };

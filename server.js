@@ -546,6 +546,18 @@ async function blockHashFromIdentifier(identifier) {
   return identifier.toLowerCase();
 }
 
+// Attach block consensus to a transaction so PoS stake transactions are identifiable.
+async function withBlockConsensus(rpcClient, tx) {
+  const blockhash = tx?.blockhash || tx?.blockHash;
+  if (!blockhash || typeof blockhash !== 'string' || !isHash(blockhash)) return tx;
+  try {
+    const block = await cached('block-flags:' + blockhash, 60000, () => callVerbose(rpcClient, 'getblock', blockhash, 1));
+    return { ...tx, pos: String(block?.flags || '').includes('proof-of-stake') };
+  } catch {
+    return tx;
+  }
+}
+
 async function statusPayload() {
   const [chain, network, mempool] = await Promise.all([
     rpc.call('getblockchaininfo'),
@@ -3242,6 +3254,7 @@ async function handleApi(req, res, url) {
 
   if (url.pathname.startsWith('/api/tx/')) {
     const txid = decodeURIComponent(url.pathname.slice('/api/tx/'.length)).toLowerCase();
+    // Attach the block consensus (PoW/PoS) so PoS stake transactions are not labeled as plain transfers.
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
 
     const knownBlock = (url.searchParams.get('block') || '').toLowerCase();
@@ -3253,12 +3266,14 @@ async function handleApi(req, res, url) {
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;
       if (tx) {
-        return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, {
+        const enriched = await enrichTransaction(rpc, {
           ...tx,
           blockhash: tx.blockhash || block.hash || knownBlock,
           confirmations: tx.confirmations ?? block.confirmations,
-          blocktime: tx.blocktime || block.time
-        }, cachedPreviousOutput), config.falcon));
+          blocktime: tx.blocktime || block.time,
+          pos: String(block.flags || '').includes('proof-of-stake')
+        }, cachedPreviousOutput);
+        return sendJson(res, 200, normalizeTransactionAddresses(enriched, config.falcon));
       }
       // Older Core builds may list block transactions as bare txid strings.
       const listed = Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
@@ -3267,7 +3282,8 @@ async function handleApi(req, res, url) {
 
     try {
       const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
-      return sendJson(res, 200, normalizeTransactionAddresses(await enrichTransaction(rpc, tx, cachedPreviousOutput), config.falcon));
+      const enriched = await enrichTransaction(rpc, await withBlockConsensus(rpc, tx), cachedPreviousOutput);
+      return sendJson(res, 200, normalizeTransactionAddresses(enriched, config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
         error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';

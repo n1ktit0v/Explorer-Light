@@ -51,3 +51,12 @@ test('transaction list labels rows by block consensus (POW/POS) and keeps coinba
   assert.ok(app.includes('is-pos') && app.includes('is-pow'));
   assert.ok(css.includes('.recent-tx-kind.is-pos'));
 });
+
+test('transaction page labels PoS block transactions instead of plain 42 transfer', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("tx.pos\n    ? (isReward ? 'PoS stake reward' : 'PoS block transaction')"));
+  assert.ok(server.includes('async function withBlockConsensus(rpcClient, tx)'));
+  assert.ok(server.includes("String(block?.flags || '').includes('proof-of-stake')"));
+});
