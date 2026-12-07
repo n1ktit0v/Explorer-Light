@@ -2555,8 +2555,8 @@ async function renderNetworkHealth() {
 
 async function renderMovements() {
   renderLoading('Scanning the latest 100 confirmed blocks');
-  const raw = new URLSearchParams(location.search).get('minimum') || '1000';
-  const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '1000';
+  const raw = new URLSearchParams(location.search).get('minimum') || '0.01';
+  const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '0.01';
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
   app.innerHTML = ledgerHeader('RECENT CHAIN ACTIVITY', 'Large movements', 'Non-coinbase transactions by total native output value', '<a href="/transactions">TRANSACTIONS</a>') +
