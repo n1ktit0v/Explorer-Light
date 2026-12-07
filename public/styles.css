@@ -10006,6 +10006,16 @@ html[data-layout-theme="new"] .raw pre {
 html[data-layout-theme="new"] .raw-ledger pre {
   color: #5a6b78;
 }
+
+html[data-layout-theme="new"] .panel,
+html[data-layout-theme="new"] .loading-card,
+html[data-layout-theme="new"] .error-card {
+  background: var(--panel-solid);
+}
+
+html[data-layout-theme="new"] .panel-head {
+  background: var(--ink-soft);
+}
 html[data-layout-theme="new"] .brand-copy strong {
   font: 700 23px/1.2 system-ui, sans-serif;
   letter-spacing: -.5px;
