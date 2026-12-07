@@ -1431,7 +1431,7 @@ async function renderAddresses() {
         '<a href="/blocks">LIVE CHAIN</a>'
       ) +
       telemetryRail([
-        { label: 'CHAIN TIP', value: number(status.blocks), note: status.chain || 'mainnet' },
+        { label: 'CHAIN TIP', value: number(status.blocks), note: '42-coin Core' },
         { label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' },
         { label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }
       ]) +
