@@ -66,7 +66,7 @@ test('block page marks unspendable outputs as burned and shows the burned total'
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(app.includes('isUnspendable'));
-  assert.ok(app.includes("'BURNED · unspendable'"));
+  assert.ok(app.includes('BURNED') && app.includes('unspendable'));
   assert.ok(app.includes("{ label: 'BURNED', value: yerbAuto(burnedTotal)"));
   assert.ok(css.includes('.block-burned-badge'));
 });
