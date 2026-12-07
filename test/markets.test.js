@@ -506,3 +506,13 @@ test('NoFinex failures are logged at most once per five minutes per pair', async
   assert.ok(server.includes('const nofinexFailureLog = new Map();'));
   assert.ok(server.includes('now - lastLogged > 300000'));
 });
+
+test('markets page shows only online exchanges and offline feeds are rechecked every 5 minutes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("allMarkets.filter(market => market.available !== false)"));
+  assert.ok(app.includes('rechecked every 5 min'));
+  assert.ok(server.includes('const OFFLINE_FEED_CACHE_MS = 300000;'));
+  assert.ok(server.includes('marketSummaryForCached(feed)'));
+});

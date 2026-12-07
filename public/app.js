@@ -550,7 +550,10 @@ async function renderMarkets() {
       ])
     : '';
 
-  const rows = (data.markets || []).map((market) => {
+  const allMarkets = data.markets || [];
+  const liveMarkets = allMarkets.filter(market => market.available !== false);
+  const offlineCount = allMarkets.length - liveMarkets.length;
+  const rows = liveMarkets.map((market) => {
     const ticker = market.ticker || {};
     const hasLiveData = market.available !== false;
     const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
@@ -578,7 +581,7 @@ async function renderMarkets() {
 
   app.innerHTML =
     '<div class="market-page">' +
-      ledgerHeader('MARKET OBSERVATORY', '42-coin markets', number((data.markets || []).length) + ' listed market' + ((data.markets || []).length === 1 ? '' : 's'), '<a href="/">LIVE CHAIN</a>') +
+      ledgerHeader('MARKET OBSERVATORY', '42-coin markets', number(allMarkets.length) + ' listed · ' + number(liveMarkets.length) + ' live' + (offlineCount ? ' · ' + number(offlineCount) + ' offline' : ''), '<a href="/">LIVE CHAIN</a>') +
       referenceRail +
       '<div class="reference-range" role="group" aria-label="Reference chart time range">' +
         '<button type="button" data-reference-range="24h" aria-pressed="false">24 hours</button>' +
@@ -586,7 +589,7 @@ async function renderMarkets() {
         '<button type="button" data-reference-range="30d" aria-pressed="false">30 days</button></div>' +
       '<div id="reference-history"></div>' +
       '<section class="ledger-section">' +
-        railHeading('MARKET MATRIX', 'Live exchange values', 'exchange data · not consensus data') +
+        railHeading('MARKET MATRIX', 'Live exchange values', number(liveMarkets.length) + ' online' + (offlineCount ? ' · ' + number(offlineCount) + ' offline, rechecked every 5 min' : '') + ' · exchange data · not consensus data') +
         '<div class="market-matrix">' + (rows || '<div class="ledger-empty">No market feeds are currently available.</div>') + '</div>' +
       '</section>' +
       '<div class="market-disclaimer">Market data is informational and sourced from external exchanges.</div>' +

@@ -2074,6 +2074,21 @@ const MARKET_FEEDS = [
   ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))
 ];
 
+const OFFLINE_FEED_CACHE_MS = 300000;
+const offlineFeedCache = new Map();
+
+// Offline feeds are re-checked only every 5 minutes; online feeds keep the normal cache TTL.
+async function marketSummaryForCached(feed) {
+  const key = feed.exchange + ':' + (feed.pair?.tickerId || feed.pair?.pair || '');
+  const now = Date.now();
+  const hit = offlineFeedCache.get(key);
+  if (hit && hit.expires > now) return hit.summary;
+  const summary = await marketSummaryFor(feed);
+  if (summary.available === false) offlineFeedCache.set(key, { summary, expires: now + OFFLINE_FEED_CACHE_MS });
+  else offlineFeedCache.delete(key);
+  return summary;
+}
+
 function marketSummaryFor(feed) {
   if (feed.exchange === 'altquick') return altquickMarketSummary(feed.pair);
   if (feed.exchange === 'pancakeswap') return pancakeswapMarketSummary(feed.pair);
@@ -2324,7 +2339,7 @@ function marketReferenceSummary(markets, rates = {}) {
 }
 
 async function currentMarketSummaries(includeDetails) {
-  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryFor(feed)));
+  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryForCached(feed)));
   return results.map((result, index) =>
     result.status === 'fulfilled' ? result.value : marketListingFor(MARKET_FEEDS[index]));
 }
@@ -2332,7 +2347,7 @@ async function currentMarketSummaries(includeDetails) {
 async function snapshotMarketHistoryFromFeeds() {
   if (!config.markets.enabled) return;
 
-  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryFor(feed)));
+  const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryForCached(feed)));
   const markets = results
     .filter((result) => result.status === 'fulfilled')
     .map((result) => result.value);
