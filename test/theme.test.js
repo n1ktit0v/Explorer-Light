@@ -162,3 +162,13 @@ test('API version panels are light in the light theme', async () => {
   assert.ok(css.includes('html[data-layout-theme="new"] .panel,\nhtml[data-layout-theme="new"] .loading-card,'));
   assert.ok(css.includes('background: var(--panel-solid);'));
 });
+
+test('API page header matches the explorer navigation without the read-only badge', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
+  assert.ok(!html.includes('rpc-state'));
+  assert.ok(html.includes('class="header-link new-nav-link" href="/blocks"'));
+  assert.ok(html.includes('class="header-link new-nav-link" href="/richlist"'));
+  assert.ok(html.includes('class="header-link new-nav-link" href="/info"'));
+  assert.ok(html.includes('data-color-theme-toggle'));
+});
