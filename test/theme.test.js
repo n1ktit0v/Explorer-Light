@@ -147,3 +147,11 @@ test('API info page loads theme.js before styles and has the color theme toggle'
   assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
   assert.ok(html.includes('data-color-theme-toggle'));
 });
+
+test('API page panels and code blocks follow the light theme', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('html[data-layout-theme="new"] .detail-hero'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .raw pre'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .raw-ledger pre'));
+});

@@ -9989,7 +9989,22 @@ html[data-layout-theme="new"] .page-noise { display: none; }
 html[data-layout-theme="new"] .site-header {
   background: var(--panel-solid);
   border-color: var(--line-strong);
-  box-shadow: 0 2px 16px rgba(23,45,29,.06);
+  box-shadow: 0 2px 16px rgba(0,0,0,.06);
+}
+
+html[data-layout-theme="new"] .detail-hero {
+  background:
+    radial-gradient(circle at 90% 20%, rgba(21, 140, 186, .08), transparent 20rem),
+    linear-gradient(145deg, #ffffff, #eef3f7);
+}
+
+html[data-layout-theme="new"] .raw pre {
+  color: #33475a;
+  background: #f6f8fa;
+}
+
+html[data-layout-theme="new"] .raw-ledger pre {
+  color: #5a6b78;
 }
 html[data-layout-theme="new"] .brand-copy strong {
   font: 700 23px/1.2 system-ui, sans-serif;
