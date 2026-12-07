@@ -7977,26 +7977,12 @@ body::after {
 .block-output-row {
   min-height: 45px;
   display: grid;
-  grid-template-columns: 58px 150px auto minmax(0, 1fr);
+  grid-template-columns: 58px 150px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   padding: 0 8px 0 14px;
   border-top: 1px solid rgba(130, 244, 255, .05);
   background: rgba(21, 140, 186, .006);
-}
-
-.block-burned-badge {
-  padding: 3px 8px;
-  border: 1px solid rgba(230, 200, 121, .5);
-  border-radius: 999px;
-  color: var(--amber);
-  font: 700 9px/1.4 var(--mono);
-  letter-spacing: .06em;
-  white-space: nowrap;
-}
-
-.block-output-row.is-burned {
-  background: rgba(230, 200, 121, .05);
 }
 
 .block-output-row:hover {
