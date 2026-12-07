@@ -10,7 +10,8 @@ async function page(data) {
     api: async () => data, renderLoading() {}, setRpcState() {}, updateWatchedAddressNote() {}, watchedAddressNote: () => '',
     addressLabel: () => '', addressPager: () => '', ledgerHeader: () => '', copyButton: () => '', railHeading: (...args) => args.join(' '),
     telemetryRail: rows => rows.map(row => row.label + ': ' + row.value).join('\n'),
-    esc: String, number: String, yerb: value => Number(value || 0).toFixed(8) });
+    esc: String, number: String, yerb: value => Number(value || 0).toFixed(8),
+    yerbAuto: value => { const n = Number(value); return Number.isFinite(n) && Math.abs(n) < 0.001 ? n.toFixed(8) : Number(value || 0).toFixed(3); } });
   await vm.runInContext(render + '\nrenderAddress("address")', context);
   return app.innerHTML;
 }

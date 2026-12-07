@@ -164,7 +164,7 @@ test('address page keeps full precision for tiny balances instead of rounding to
   const { readFile } = await import('node:fs/promises');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes('function yerbAuto(value)'));
-  assert.ok(app.includes("Math.abs(parsed) < 0.001 ? 8 : 3"));
+  assert.ok(app.includes('Math.abs(parsed) < 0.001 ? 8 : 3'));
   assert.ok(app.includes('yerbAuto(balance.balanceYerb)'));
   assert.ok(app.includes('yerbAuto(balance.receivedYerb)'));
   assert.ok(app.includes('yerbAuto(detail.amountYerb)'));

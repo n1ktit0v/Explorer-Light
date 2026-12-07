@@ -1195,7 +1195,7 @@ function outputAddresses(vout) {
 function yerbAuto(value) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return yerb(value, 3);
-  return yerb(value, parsed !== 0 && Math.abs(parsed) < 0.001 ? 8 : 3);
+  return yerb(value, Math.abs(parsed) < 0.001 ? 8 : 3);
 }
 
 function yerb(value, digits = 8) {
