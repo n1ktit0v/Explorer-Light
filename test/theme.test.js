@@ -120,3 +120,13 @@ test('Original latest transactions paginates by ten blocks', async () => {
   assert.ok(server.includes('recentTransactions(limit, blockLimit, blockOffset)'));
   assert.ok(css.includes('.original-pagination'));
 });
+
+test('accent palette follows the eIquidus Lumen style instead of green', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('--green: #158cba;'));
+  assert.ok(css.includes('21, 140, 186'));
+  assert.ok(!css.includes('#7ee33f'));
+  assert.ok(!css.includes('141, 241, 158'));
+  assert.ok(css.includes('--holo-cyan: #158cba;'));
+});

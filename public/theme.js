@@ -17,7 +17,7 @@
     });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = document.documentElement.dataset.layoutTheme === 'original'
-      ? '#303030' : colorTheme === 'dark' ? '#14211b' : '#f5f8f3';
+      ? '#303030' : colorTheme === 'dark' ? '#14211b' : '#ffffff';
   }
 
   function storedTheme() {
