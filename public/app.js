@@ -1030,8 +1030,8 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerbAuto(supply.totalAmountYerb) + ' 42' : '—', note: 'UTXO set total · ' + (status.chain || 'mainnet') + ' #' + number(status.blocks) },
-    { label: 'DIFFICULTY', value: 'PoW ' + number(powDifficulty, 8) + (posDifficulty != null ? ' · PoS ' + number(posDifficulty, 8) : ''), note: 'proof-of-work / proof-of-stake targets' },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) + ' 42' : '—', note: 'UTXO set total · ' + (status.chain || 'mainnet') + ' #' + number(status.blocks) },
+    { label: 'DIFFICULTY POW/POS', value: number(powDifficulty, 8) + (posDifficulty != null ? '/' + number(posDifficulty, 8) : ''), note: 'proof-of-work / proof-of-stake targets' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },
     { label: 'MEMPOOL', value: number(status.mempool?.transactions), note: bytes(status.mempool?.bytes) },
     { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
