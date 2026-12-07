@@ -215,6 +215,10 @@ test('market history persists hourly snapshots in a hardened systemd state direc
   const installer = await readFile(new URL('../scripts/install-fresh-server.sh', import.meta.url), 'utf8');
 
   assert.ok(server.includes('recordMarketHistorySnapshot'));
+  assert.ok(server.includes("'reference-avg-usdt'"));
+  assert.ok(server.includes("'Cross-exchange average 42 price in USDT (all feeds)'"));
+  assert.ok(!server.includes("'nofinex-42-reference'"));
+  assert.ok(server.includes('await recordMarketHistorySnapshot(markets, reference)'));
   assert.ok(server.includes('snapshotMarketHistoryFromFeeds'));
   assert.ok(server.includes('startMarketHistorySnapshots'));
   assert.ok(server.includes('persistedMarketHistoryEntries'));

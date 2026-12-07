@@ -1147,7 +1147,7 @@ async function writeMarketHistoryState(state) {
   await fs.rename(tempPath, filePath);
 }
 
-function recordMarketHistorySnapshot(markets, now = Math.floor(Date.now() / 1000)) {
+function recordMarketHistorySnapshot(markets, referenceSummary = null, now = Math.floor(Date.now() / 1000)) {
   marketHistoryWriteChain = marketHistoryWriteChain
     .then(async () => {
       const state = await loadMarketHistoryState();
@@ -1162,9 +1162,11 @@ function recordMarketHistorySnapshot(markets, now = Math.floor(Date.now() / 1000
       let changed = false;
 
       const observations = [...(Array.isArray(markets) ? markets : [])];
-      const reference = marketReferenceSummary(observations.filter(market => market?.exchange === 'nofinex'));
-      if (reference.sourceCount > 0) {
-        observations.push({ exchange: 'nofinex-42-reference', quote: 'USDT', ticker: { last: reference.priceUsdt }, sources: reference.sources });
+      let reference = referenceSummary && referenceSummary.priceUsdt > 0
+        ? referenceSummary
+        : marketReferenceSummary(observations, await resolveQuoteRates(observations));
+      if (reference.priceUsdt > 0) {
+        observations.push({ exchange: 'reference-avg-usdt', quote: 'USDT', ticker: { last: reference.priceUsdt }, sources: reference.sources });
       }
 
       for (const market of observations) {
@@ -3118,9 +3120,9 @@ async function handleApi(req, res, url) {
         }
       };
     });
-    await recordMarketHistorySnapshot(markets);
-    const referenceEntries = await persistedMarketHistoryEntries('nofinex-42-reference');
-    const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'NoFinex 42/USDT reference snapshots');
+    await recordMarketHistorySnapshot(markets, reference);
+    const referenceEntries = await persistedMarketHistoryEntries('reference-avg-usdt');
+    const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Cross-exchange average 42 price in USDT (all feeds)');
     return sendJson(res, 200, {
       referenceHistory7d,
       exchangeHistoryRanges: Object.fromEntries(await Promise.all(markets.map(async market => {
