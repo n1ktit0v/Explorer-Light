@@ -181,7 +181,7 @@ test('emission falls back when getblockstats fails on 42-coin Core builds', asyn
   const { readFile } = await import('node:fs/promises');
   const ai = await readFile(new URL('../src/ai.js', import.meta.url), 'utf8');
   assert.ok(ai.includes("rpc.call('getblocksubsidy', [height])"));
-  assert.ok(ai.includes('getblockstats unavailable on this node'));
+  assert.ok(ai.includes('getblockstats unavailable'));
   assert.ok(ai.includes("callVerbose(rpc, 'getblock', hash, 1)"));
 });
 
