@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
-  --ink: #07110b;
-  --ink-soft: #0b1710;
-  --panel: rgba(14, 28, 19, .78);
-  --panel-solid: #0e1c13;
-  --panel-raised: #122419;
+  --ink: #0a0f14;
+  --ink-soft: #0e141b;
+  --panel: rgba(13, 20, 27, .78);
+  --panel-solid: #0d141b;
+  --panel-raised: #131c25;
   --line: rgba(21, 140, 186, .13);
   --line-strong: rgba(21, 140, 186, .25);
   --text: #e8f4fa;
@@ -184,7 +184,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
-  background: rgba(14, 28, 19, .65);
+  background: rgba(13, 20, 27, .65);
   font: 10px/1 var(--mono);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -506,7 +506,7 @@ button {
   padding: 0 18px;
   border: 0;
   background: var(--green);
-  color: #07110b;
+  color: #ffffff;
   font: 800 11px/1 var(--mono);
   letter-spacing: .11em;
   text-transform: uppercase;
@@ -521,7 +521,7 @@ button {
   grid-column: 2;
   padding: 11px 13px;
   border: 1px solid var(--line);
-  background: rgba(14, 28, 19, .72);
+  background: rgba(13, 20, 27, .72);
   color: var(--text-soft);
   font-size: 13px;
 }
@@ -689,7 +689,7 @@ td {
 }
 
 th {
-  color: #68806f;
+  color: #7d93a3;
   background: rgba(4, 11, 7, .22);
   font: 700 9px/1 var(--mono);
   letter-spacing: .13em;
@@ -824,7 +824,7 @@ tbody tr:hover {
 }
 
 .detail-grid dt {
-  color: #68806f;
+  color: #7d93a3;
   font: 700 9px/1.4 var(--mono);
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -1844,7 +1844,7 @@ tbody tr:hover {
 .map-legend-item i.status-online { color: var(--green); background: var(--green); }
 .map-legend-item i.status-slow { color: var(--amber); background: var(--amber); }
 .map-legend-item i.status-penalized { color: #e39f62; background: #e39f62; }
-.map-legend-item i.status-offline { color: #6f7b73; background: #6f7b73; }
+.map-legend-item i.status-offline { color: #8a9199; background: #8a9199; }
 .map-legend-item i.status-pose-banned { color: var(--danger); background: var(--danger); }
 
 .network-map-stats {
@@ -2046,7 +2046,7 @@ tbody tr:hover {
 }
 
 .network-pin.status-offline {
-  background: #6f7b73;
+  background: #8a9199;
   box-shadow: 0 0 0 3px rgba(111, 123, 115, .08), 0 0 10px rgba(111, 123, 115, .5);
 }
 
@@ -8100,7 +8100,7 @@ body::after {
   padding: 2px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(14, 28, 19, .62);
+  background: rgba(13, 20, 27, .62);
 }
 
 .layout-toggle button {
@@ -8924,7 +8924,7 @@ html[data-layout-theme="original"] .search button,
 html[data-layout-theme="original"] .asset-filter button,
 html[data-layout-theme="original"] .address-lookup-form button {
   color: #000000;
-  background: #89c180;
+  background: #158cba;
 }
 
 html[data-layout-theme="original"] .search button:hover,
@@ -9555,7 +9555,7 @@ html[data-layout-theme="original"] .original-pagination span {
 html[data-layout-theme="original"] .original-pagination a {
   color: #000000;
   border-color: #4f7942;
-  background: #89c180;
+  background: #158cba;
 }
 
 html[data-layout-theme="original"] .original-pagination a:hover,
@@ -9916,25 +9916,25 @@ html[data-layout-theme="new"] {
 }
 html[data-layout-theme="new"][data-color-theme="dark"] {
   color-scheme: dark;
-  --ink: #14211b;
-  --ink-soft: #1b2c23;
-  --panel: #1b2c23;
-  --panel-solid: #1b2c23;
-  --panel-raised: #244c30;
-  --line: #2c4244;
-  --line-strong: #385345;
-  --text: #eef7ef;
-  --text-soft: #d0e1d5;
-  --muted: #b0c4b8;
-  --green: #a5e78a;
+  --ink: #0d141b;
+  --ink-soft: #111a23;
+  --panel: #111a23;
+  --panel-solid: #111a23;
+  --panel-raised: #16222c;
+  --line: #22303c;
+  --line-strong: #2b3a46;
+  --text: #e8f4fa;
+  --text-soft: #c3d6e2;
+  --muted: #8ba0ae;
+  --green: #158cba;
   --green-hot: #158cba;
-  --green-dim: #94be9a;
+  --green-dim: #0e6e94;
   --amber: #e6c879;
   --danger: #ff9c9c;
-  --holo-cyan: #a5e78a;
-  --holo-blue: #a5e78a;
-  --holo-dim: #244c30;
-  --holo-line: #385345;
+  --holo-cyan: #2ea3d4;
+  --holo-blue: #158cba;
+  --holo-dim: #16222c;
+  --holo-line: #2b3a46;
 }
 html[data-layout-theme="new"] body {
   background: var(--ink);

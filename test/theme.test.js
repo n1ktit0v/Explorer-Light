@@ -68,7 +68,7 @@ test('Original palette matches the deployed legacy explorer colors', async () =>
   assert.ok(css.includes('background: #4f7942'));
   assert.ok(css.includes('background: #444444'));
   assert.ok(css.includes('background: #0c0c0c'));
-  assert.ok(css.includes('background: #89c180'));
+  assert.ok(css.includes('background: #158cba'));
 });
 
 
