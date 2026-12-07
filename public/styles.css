@@ -7911,7 +7911,7 @@ body::after {
 .block-tx-head {
   min-height: 48px;
   display: grid;
-  grid-template-columns: 36px 84px minmax(220px, 1fr) 68px 150px 58px;
+  grid-template-columns: 36px 84px minmax(200px, 1fr) 68px 130px 110px 58px;
   gap: 10px;
   align-items: center;
   padding: 0 4px;

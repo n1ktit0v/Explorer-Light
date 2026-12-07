@@ -1126,6 +1126,8 @@ async function renderBlock(identifier) {
   };
   const burnedTotal = transactions.reduce((sum, tx) =>
     sum + (Array.isArray(tx?.vout) ? tx.vout : []).reduce((s, vout) => s + (isUnspendable(vout) ? Number(vout?.value || 0) : 0), 0), 0);
+  const feesTotal = transactions.reduce((sum, tx) => sum + (Number(tx?.feeYerb) || 0), 0);
+  const burnedWithFees = burnedTotal + (consensus === 'pos' ? feesTotal : 0);
 
   const txGroups = transactions.length
     ? transactions.map((tx, index) => {
@@ -1160,6 +1162,7 @@ async function renderBlock(identifier) {
             txLink +
             '<span class="block-tx-summary"><small>OUTPUTS</small><b>' + number(outputs.length) + '</b></span>' +
             '<span class="block-tx-summary"><small>TOTAL</small><b>' + yerb(totalOutput) + ' 42</b></span>' +
+            (tx.feeYerb != null ? '<span class="block-tx-summary"><small>FEE' + (consensus === 'pos' ? ' · BURNED' : '') + '</small><b>' + yerbAuto(tx.feeYerb) + ' 42</b></span>' : '') +
             (txid ? '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' : '') +
           '</div>' +
           '<div class="block-output-list">' + outputRows + '</div>' +
@@ -1175,7 +1178,7 @@ async function renderBlock(identifier) {
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
-      { label: 'BURNED', value: yerbAuto(burnedTotal) + ' 42', note: burnedTotal > 0 ? 'unspendable outputs in this block' : (consensus === 'pos' ? 'PoS block: fees are burned' : 'no unspendable outputs') }
+      { label: 'BURNED', value: yerbAuto(burnedWithFees) + ' 42', note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash

@@ -3247,7 +3247,12 @@ async function handleApi(req, res, url) {
     const block = await callVerbose(rpc, 'getblock', hash, includeTransactions ? 2 : 1);
     if (includeTransactions && Array.isArray(block.tx)) {
       block.tx = await decodeBlockTransactions(rpc, block);
-      for (const tx of block.tx) normalizeTransactionAddresses(tx, config.falcon);
+      // Attach per-transaction fees so burned fees in PoS blocks are visible on the block page.
+      block.tx = await Promise.all(block.tx.map(async tx => {
+        const enriched = await enrichTransaction(rpc, tx, cachedPreviousOutput).catch(() => tx);
+        normalizeTransactionAddresses(enriched, config.falcon);
+        return enriched;
+      }));
     }
     return sendJson(res, 200, block);
   }
