@@ -140,3 +140,10 @@ test('network page groups peers by client version', async () => {
   assert.ok(app.includes("peer.subversion || 'Unknown version'"));
   assert.ok(css.includes('.peer-version-head'));
 });
+
+test('API info page loads theme.js before styles and has the color theme toggle', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
+  assert.ok(html.includes('data-color-theme-toggle'));
+});
