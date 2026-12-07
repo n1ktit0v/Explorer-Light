@@ -78,6 +78,19 @@ function marketPrice(value) {
   });
 }
 
+function referencePriceFormatter(low, high) {
+  const span = Math.abs(Number(high) - Number(low));
+  const digits = !Number.isFinite(span) || span === 0 ? 2
+    : span < 1e-9 ? 12
+    : span < 1e-6 ? 10
+    : span < 1e-3 ? 8
+    : span < 0.1 ? 6
+    : span < 1 ? 5
+    : span < 100 ? 4
+    : 2;
+  return value => Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
 function marketMoney(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
   const numeric = Number(value);
@@ -359,13 +372,14 @@ function referencePriceChart(history, fourExchangeHistory, range) {
   if (!prices.length) return '<section class="ledger-section">' + title + legend +
     '<p class="ledger-empty">Building history</p></section>';
   const low = Math.min(...prices), high = Math.max(...prices);
+  const formatPoint = referencePriceFormatter(low, high);
   const span = Math.max(1, history.windowEnd - history.windowStart);
   const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC', ...(range === '24h' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}) });
   const axes = [0, .5, 1].map(ratio => {
     const y = 16 + ratio * 130;
     return '<line class="reference-grid" x1="104" x2="740" y1="' + y + '" y2="' + y + '"/>' +
       (high === low && ratio !== .5 ? '' : '<text x="97" y="' + (y + 4) + '" text-anchor="end">' +
-        esc(marketPrice(high - ratio * (high - low))) + '</text>');
+        esc(formatPoint(high - ratio * (high - low))) + '</text>');
   }).join('') + [0, .5, 1].map(ratio =>
     '<text x="' + (104 + 636 * ratio) + '" y="169" text-anchor="' + (ratio === 0 ? 'start' : ratio === 1 ? 'end' : 'middle') + '">' +
       esc(dateLabel.format(new Date((history.windowStart + ratio * span) * 1000))) + '</text>').join('');
@@ -380,8 +394,8 @@ function referencePriceChart(history, fourExchangeHistory, range) {
         (point.exchangeCount === 5 ? ', SpotEx' : '')];
     const time = new Date(point.timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
     return '<option value="' + esc(pointKey(line, point)) + '" data-sources="' + esc(sources.join('\n')) +
-      '" data-date="' + esc(time) + '" data-price="' + esc(marketPrice(point.price) + ' USDT') + '">' +
-      esc(time + ' · ' + marketPrice(point.price) + ' USDT · ' + point.exchangeCount + ' exchanges') + '</option>';
+      '" data-date="' + esc(time) + '" data-price="' + esc(formatPoint(point.price) + ' USDT') + '">' +
+      esc(time + ' · ' + formatPoint(point.price) + ' USDT · ' + point.exchangeCount + ' exchanges') + '</option>';
   })).join('');
   const plotted = [...series].reverse().map(line => {
     const coords = line.points.map(point => ({

@@ -304,6 +304,10 @@ test('market sparklines use real intraday observations while seven-day coverage 
   assert.ok(app.includes('sparkPoints.length ? sparkPoints : dailyPoints'));
   assert.ok(app.includes('(point.timestamp - windowStart) / (windowEnd - windowStart)'));
   assert.ok(app.includes('BUILDING HISTORY'));
+  assert.ok(app.includes('function referencePriceFormatter(low, high)'));
+  assert.ok(app.includes('const formatPoint = referencePriceFormatter(low, high);'));
+  assert.ok(app.includes('esc(formatPoint(high - ratio * (high - low)))'));
+  assert.ok(app.includes("esc(formatPoint(point.price) + ' USDT')"));
 });
 
 test('market overview uses larger readable typography without returning to oversized rows', async () => {
