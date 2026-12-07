@@ -3,7 +3,7 @@ import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
 import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
-import { normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
+import { falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
 import { isIP } from 'node:net';
@@ -2471,10 +2471,16 @@ async function localAddressTxDetails(address, txids) {
 
 async function externalAddressIndex(address, offset, limit) {
   if (!config.externalAddressIndex.enabled) return null;
-  try {
-    const info = await eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address));
-    if (!info || info.error || !info.address) return null;
-    const txsBody = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit);
+  // eIquidus indexes falcon-reinterpreted addresses (same payload, version 95);
+  // try the original form first, then the falcon form.
+  const candidates = [address];
+  const falconAddress = falconAddressFromP2sh(address, config.falcon);
+  if (falconAddress !== address) candidates.push(falconAddress);
+  for (const candidate of candidates) {
+    try {
+      const info = await eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate));
+      if (!info || info.error || !info.address) continue;
+      const txsBody = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + offset + '/' + limit);
     const txRows = Array.isArray(txsBody) ? txsBody : [];
     const txids = txRows.map(row => row?.txid || row?.addresses).filter(Boolean);
     // eIquidus ext/getaddress reports amounts in whole coins (e.g. "4.66247931", "0E-8").
@@ -2525,9 +2531,11 @@ async function externalAddressIndex(address, offset, limit) {
       recentAvailable: false,
       externalIndex: true
     };
-  } catch {
-    return null;
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 async function loadLiveSmartnodes() {

@@ -88,7 +88,7 @@ test('address API falls back to the external eIquidus index when Core address RP
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org'"));
   assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
-  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(address))"));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(address) + '/' + offset + '/' + limit)"));
   assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
   assert.ok(server.includes('const coinToDuffs = value => {'));
@@ -150,4 +150,12 @@ test('wallet-less node falls back to scantxoutset for balance and UTXOs', async 
   assert.equal(data.history.balance.balanceDuffs, '175000000');
   assert.equal(data.history.balance.balanceYerb, '1.75000000');
   assert.equal(data.history.balance.source, 'unspent outputs (scantxoutset)');
+});
+
+test('external address index also tries the falcon-reinterpreted address form', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('falconAddressFromP2sh(address, config.falcon)'));
+  assert.ok(server.includes('candidates.push(falconAddress)'));
+  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
 });
