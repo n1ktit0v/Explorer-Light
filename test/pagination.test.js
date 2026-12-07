@@ -40,3 +40,14 @@ test('block detail page shows a PoW/PoS consensus badge and telemetry cell', asy
   assert.ok(app.includes("{ label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus }"));
   assert.ok(!app.includes("' BLOCK</span>'"));
 });
+
+test('transaction list labels rows by block consensus (POW/POS) and keeps coinbase marker', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(server.includes("pos: String(block.flags || '').includes('proof-of-stake')"));
+  assert.ok(app.includes("(tx.pos ? 'POS' : 'POW') + (tx.coinbase ? ' · CB' : '')"));
+  assert.ok(app.includes('is-pos') && app.includes('is-pow'));
+  assert.ok(css.includes('.recent-tx-kind.is-pos'));
+});

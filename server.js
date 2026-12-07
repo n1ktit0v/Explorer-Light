@@ -649,6 +649,7 @@ async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
         confirmations: block.confirmations ?? null,
         index: txIndex,
         coinbase: inputs.some((vin) => Boolean(vin?.coinbase)),
+        pos: String(block.flags || '').includes('proof-of-stake'),
         inputs: inputs.length,
         outputs: outputs.length,
         totalOutput,

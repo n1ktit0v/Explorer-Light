@@ -1220,7 +1220,7 @@ async function renderTransactions() {
     ? items.map((tx, index) =>
         '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
           '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
-          '<span class="recent-tx-kind">' + (tx.coinbase ? 'COINBASE' : 'TX') + '</span>' +
+          '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.coinbase ? 'Coinbase transaction · ' : '') + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + (tx.coinbase ? ' · CB' : '') + '</span>' +
           '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
           '<span><small>BLOCK</small><b>#' + number(tx.blockHeight) + '</b></span>' +
           '<span><small>AGE</small><b>' + esc(timeAgo(tx.blockTime)) + '</b></span>' +

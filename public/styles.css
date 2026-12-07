@@ -6906,6 +6906,14 @@ body::after {
   color: var(--green);
 }
 
+.recent-tx-kind.is-pos {
+  color: #7ce0d0;
+}
+
+.recent-tx-kind.is-pow {
+  color: var(--muted);
+}
+
 .recent-tx-id {
   overflow: hidden;
   text-overflow: ellipsis;
