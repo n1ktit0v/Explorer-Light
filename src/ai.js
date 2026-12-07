@@ -520,17 +520,23 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
     return cache('ai:emission:' + height, 30000, async () => {
       try {
+        // This 42-coin Core build rejects the 'txs' statistic (-8); count txs from the block itself.
         const stats = await rpc.call('getblockstats', [
           height,
-          ['height', 'blockhash', 'time', 'subsidy', 'txs']
+          ['height', 'blockhash', 'time', 'subsidy']
         ]);
+        let txCount = null;
+        try {
+          const block = await callVerbose(rpc, 'getblock', stats.blockhash, 1);
+          txCount = Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null;
+        } catch { /* tx count is best-effort */ }
         return {
           height: stats.height,
           blockHash: stats.blockhash,
           time: stats.time,
           subsidyDuffs: stats.subsidy,
           subsidyYerb: duffsToYerb(stats.subsidy),
-          transactionsExcludingCoinbase: stats.txs
+          transactionsExcludingCoinbase: txCount
         };
       } catch (statsError) {
         // Some 42-coin Core builds fail getblockstats ("previous transaction not found").
