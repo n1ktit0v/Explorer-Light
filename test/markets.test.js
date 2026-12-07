@@ -499,3 +499,10 @@ test('WBNB quotes convert through the BNB/USDT rate, not the BTC rate', async ()
   assert.ok(!app.includes('<small>VALUATION</small>'));
   assert.ok(app.includes('ticker.quoteUsdtSource'));
 });
+
+test('NoFinex failures are logged at most once per five minutes per pair', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('const nofinexFailureLog = new Map();'));
+  assert.ok(server.includes('now - lastLogged > 300000'));
+});

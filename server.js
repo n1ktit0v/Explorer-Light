@@ -1381,6 +1381,8 @@ function nofinexPairFor(tickerId) {
   return NOFINEX_PAIRS.find(pair => pair.tickerId === tickerId) || NOFINEX_PAIRS[0];
 }
 
+const nofinexFailureLog = new Map();
+
 function nofinexMarketListing(pair) {
   return {
     exchange: 'nofinex',
@@ -1435,7 +1437,13 @@ async function nofinexPost(path, params) {
     signal: AbortSignal.timeout(config.markets.timeoutMs)
   });
   if (!response.ok) {
-    console.warn('NoFinex API returned HTTP ' + response.status + ' for ' + path);
+    const warnKey = 'http:' + response.status + ':' + path;
+    const now = Date.now();
+    const lastLogged = nofinexFailureLog.get(warnKey) || 0;
+    if (now - lastLogged > 300000) {
+      nofinexFailureLog.set(warnKey, now);
+      console.warn('NoFinex API returned HTTP ' + response.status + ' for ' + path);
+    }
     return null;
   }
   return response.json();
@@ -1512,7 +1520,12 @@ async function nofinexMarketSummary(pair) {
         }
       };
     } catch (error) {
-      console.warn('NoFinex ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      const now = Date.now();
+      const lastLogged = nofinexFailureLog.get(pair.tickerId) || 0;
+      if (now - lastLogged > 300000) {
+        nofinexFailureLog.set(pair.tickerId, now);
+        console.warn('NoFinex ticker fetch failed for ' + pair.tickerId + ':', error.message);
+      }
       return listing;
     }
   });
