@@ -1114,7 +1114,9 @@ async function renderBlock(identifier) {
   document.title = 'Block ' + block.height + ' · 42-coin Explorer';
 
   const transactions = Array.isArray(block.tx) ? block.tx : [];
-  const actions = '<a href="/">LIVE CHAIN</a>';
+  const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
+  const consensusBadge = '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + ' BLOCK</span>';
+  const actions = consensusBadge + '<a href="/">LIVE CHAIN</a>';
 
   const txGroups = transactions.length
     ? transactions.map((tx, index) => {
@@ -1160,7 +1162,8 @@ async function renderBlock(identifier) {
       { label: 'CONFIRMATIONS', value: number(block.confirmations), note: 'active chain' },
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
-      { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' }
+      { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
+      { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash

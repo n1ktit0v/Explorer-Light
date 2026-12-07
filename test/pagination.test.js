@@ -31,3 +31,13 @@ test('chain tape uses six-confirmation maturity states', async () => {
   assert.ok(app.includes("confirmed 6+"));
   assert.ok(app.includes('block-check'));
 });
+test('block detail page shows a PoW/PoS consensus badge and telemetry cell', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+  assert.ok(app.includes("String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow'"));
+  assert.ok(app.includes("' BLOCK</span>'"));
+  assert.ok(app.includes("{ label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus }"));
+  assert.ok(css.includes('.ledger-actions .tape-consensus'));
+});

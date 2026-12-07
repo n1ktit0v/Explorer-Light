@@ -4701,6 +4701,12 @@ tbody tr:hover {
   border-color: rgba(124, 224, 208, .45);
 }
 
+.ledger-actions .tape-consensus {
+  margin-right: 10px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
 .ledger-header {
   padding: 22px 0 16px;
   border-bottom: 1px solid rgba(141, 241, 158, .16);
