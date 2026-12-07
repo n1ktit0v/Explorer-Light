@@ -2431,7 +2431,7 @@ async function addressBalanceFromRichlist(rpcClient, address) {
   }
 }
 
-// External eIquidus address index (explorer.42-coin.org) used when the local 42d
+// External eIquidus address index (eiquidus.42-coin.org) used when the local 42d
 // build has no getaddress* RPCs. Amounts arrive as satoshi strings.
 async function eiquidusFetchJson(path) {
   const base = config.externalAddressIndex.apiBase.endsWith('/')
@@ -2453,7 +2453,7 @@ async function externalMovement(minimum) {
     const rows = await eiquidusFetchJson('/ext/getlasttxs/' + encodeURIComponent(minimum));
     if (!Array.isArray(rows)) return null;
     return {
-      source: 'eIquidus movement index (explorer.42-coin.org)',
+      source: 'eIquidus movement index (eiquidus.42-coin.org)',
       items: rows.filter(row => row && row.txid).map(row => ({
         txid: row.txid,
         blockHash: row.blockhash || '',
@@ -2581,7 +2581,7 @@ async function externalAddressIndex(address, offset, limit) {
         balanceYerb: fromDuffs(BigInt(balanceDuffs)),
         receivedDuffs,
         receivedYerb: receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null,
-        source: 'eIquidus address index (explorer.42-coin.org)'
+        source: 'eIquidus address index (eiquidus.42-coin.org)'
       } : null,
       transactions,
       txids,

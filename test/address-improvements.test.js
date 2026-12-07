@@ -86,17 +86,17 @@ test('address API falls back to the external eIquidus index when Core address RP
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org'"));
+  assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://eiquidus.42-coin.org'"));
   assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + offset + '/' + limit)"));
-  assert.ok(server.includes("source: 'eIquidus address index (explorer.42-coin.org)'"));
+  assert.ok(server.includes("source: 'eIquidus address index (eiquidus.42-coin.org)'"));
   assert.ok(server.includes('const coinToDuffs = value => {'));
   assert.ok(server.includes('const externalRows = new Map(txRows.map(row => [row?.txid, row]));'));
   assert.ok(app.includes('the balance above equals their total'));
   assert.ok(server.includes('txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0)'));
-  assert.ok(app.includes('via explorer.42-coin.org'));
-  assert.ok(app.includes('public eIquidus index at explorer.42-coin.org'));
+  assert.ok(app.includes('via eiquidus.42-coin.org'));
+  assert.ok(app.includes('public eIquidus index at eiquidus.42-coin.org'));
 });
 
 test('rich list comes from the external eIquidus /richlist page first, local snapshot as fallback', async () => {
@@ -174,7 +174,7 @@ test('address landing telemetry shows the real data source and lookup modes', as
   const { readFile } = await import('node:fs/promises');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes("{ label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' }"));
-  assert.ok(app.includes("{ label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }"));
+  assert.ok(app.includes("{ label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: eiquidus.42-coin.org index' }"));
 });
 
 test('emission falls back when getblockstats fails on 42-coin Core builds', async () => {

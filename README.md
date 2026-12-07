@@ -279,8 +279,8 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`CACHE_MS\` | \`5000\` | In-memory live-data cache |
 | \`IPFS_PREVIEW_GATEWAYS\` | \`https://ipfs.io,https://ipfs.filebase.io,https://gateway.pinata.cloud\` | Sequential public gateway fallback pool for same-origin IPFS image previews |
 | \`MARKETS_ENABLED\` | \`true\` | Enable external exchange market feeds |
-| \`ADDRESS_INDEX_API_ENABLED\` | \`true\` | Fall back to the public eIquidus address index (explorer.42-coin.org) when Core has no addressindex |
-| \`ADDRESS_INDEX_API_BASE\` | \`https://explorer.42-coin.org\` | External eIquidus explorer base used for address balance/history fallback |
+| \`ADDRESS_INDEX_API_ENABLED\` | \`true\` | Fall back to the public eIquidus address index (eiquidus.42-coin.org) when Core has no addressindex |
+| \`ADDRESS_INDEX_API_BASE\` | \`https://eiquidus.42-coin.org\` | External eIquidus explorer base used for address balance/history fallback |
 | \`NOFINEX_API_BASE\` | \`https://www.nofinex.com\` | NoFinex public API base (42/USDT, 42/BTC) |
 | \`ALTQUICK_API_BASE\` | \`https://altquick.com\` | AltQuick public API base (42/BTC) |
 | \`DEXSCREENER_API_BASE\` | \`https://api.dexscreener.com\` | DexScreener public API base (PancakeSwap BSC 42/WBNB, 42/BTCB; also the BTC/USDT rate fallback via pair search) |

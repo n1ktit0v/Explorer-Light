@@ -1433,7 +1433,7 @@ async function renderAddresses() {
       telemetryRail([
         { label: 'CHAIN TIP', value: number(status.blocks), note: '42-coin Core' },
         { label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' },
-        { label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }
+        { label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: eiquidus.42-coin.org index' }
       ]) +
       '<section class="address-lookup-panel">' +
         '<span class="address-lookup-eyebrow">42-COIN ADDRESS</span>' +
@@ -1561,7 +1561,7 @@ async function renderAddress(address) {
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'
     : data.history?.externalIndex
-    ? '<div class="ledger-warning">This node has no Core address index; balance and transactions come from the public eIquidus index at explorer.42-coin.org.</div>'
+    ? '<div class="ledger-warning">This node has no Core address index; balance and transactions come from the public eIquidus index at eiquidus.42-coin.org.</div>'
     : !data.history?.available
     ? '<div class="ledger-warning">Core address index is unavailable on this node, so activity is a scan of the latest 100 blocks and balance comes from the richlist when the address is listed there. Unavailable values are not zero balances.</div>'
     : balance && data.history?.txidsAvailable && data.history?.utxosAvailable
@@ -1574,7 +1574,7 @@ async function renderAddress(address) {
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     historyNotice +
     '<div class="address-summary">' + telemetryRail([
-      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerbAuto(balance.balanceYerb) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (explorer.42-coin.org)' ? 'via explorer.42-coin.org' : 'current' },
+      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerbAuto(balance.balanceYerb) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via eiquidus.42-coin.org' : 'current' },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerbAuto(balance.receivedYerb) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed' },
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }

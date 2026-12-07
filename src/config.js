@@ -86,7 +86,7 @@ export const config = Object.freeze({
   }),
   externalAddressIndex: Object.freeze({
     enabled: boolEnv('ADDRESS_INDEX_API_ENABLED', true),
-    apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://explorer.42-coin.org',
+    apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://eiquidus.42-coin.org',
     timeoutMs: intEnv('ADDRESS_INDEX_API_TIMEOUT_MS', 10000, 1000, 30000)
   }),
   networkMap: Object.freeze({
