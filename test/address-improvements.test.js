@@ -176,3 +176,17 @@ test('address landing telemetry shows the real data source and lookup modes', as
   assert.ok(app.includes("{ label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' }"));
   assert.ok(app.includes("{ label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: explorer.42-coin.org index' }"));
 });
+
+test('emission falls back when getblockstats fails on 42-coin Core builds', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const ai = await readFile(new URL('../src/ai.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes("rpc.call('getblocksubsidy', [height])"));
+  assert.ok(ai.includes('getblockstats unavailable on this node'));
+  assert.ok(ai.includes("callVerbose(rpc, 'getblock', hash, 1)"));
+});
+
+test('API docs drop the wallet-dependent getbalance endpoint', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
+  assert.ok(!html.includes('/ext/getbalance/'));
+});

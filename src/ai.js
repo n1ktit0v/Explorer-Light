@@ -519,18 +519,47 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       : intArg(args.height, null, 0, Number.MAX_SAFE_INTEGER, 'height');
 
     return cache('ai:emission:' + height, 30000, async () => {
-      const stats = await rpc.call('getblockstats', [
-        height,
-        ['height', 'blockhash', 'time', 'subsidy', 'txs']
-      ]);
-      return {
-        height: stats.height,
-        blockHash: stats.blockhash,
-        time: stats.time,
-        subsidyDuffs: stats.subsidy,
-        subsidyYerb: duffsToYerb(stats.subsidy),
-        transactionsExcludingCoinbase: stats.txs
-      };
+      try {
+        const stats = await rpc.call('getblockstats', [
+          height,
+          ['height', 'blockhash', 'time', 'subsidy', 'txs']
+        ]);
+        return {
+          height: stats.height,
+          blockHash: stats.blockhash,
+          time: stats.time,
+          subsidyDuffs: stats.subsidy,
+          subsidyYerb: duffsToYerb(stats.subsidy),
+          transactionsExcludingCoinbase: stats.txs
+        };
+      } catch (statsError) {
+        // Some 42-coin Core builds fail getblockstats ("previous transaction not found").
+        // Fall back to getblocksubsidy, then to the coinbase output sum via txindex.
+        const hash = await rpc.call('getblockhash', [height]);
+        const block = await callVerbose(rpc, 'getblock', hash, 1);
+        let subsidyDuffs = null;
+        try {
+          const subsidy = await rpc.call('getblocksubsidy', [height]);
+          const value = Number(subsidy?.blockSubsidy);
+          if (Number.isFinite(value) && value >= 0) subsidyDuffs = BigInt(Math.round(value * 1e8));
+        } catch { /* older fork without getblocksubsidy */ }
+        if (subsidyDuffs === null) {
+          const coinbaseId = Array.isArray(block.tx) && typeof block.tx[0] === 'string' ? block.tx[0] : null;
+          if (coinbaseId) {
+            const tx = await callVerbose(rpc, 'getrawtransaction', coinbaseId, true);
+            subsidyDuffs = (tx.vout || []).reduce((sum, output) => sum + BigInt(Math.round(Number(output.value) * 1e8)), 0n);
+          }
+        }
+        return {
+          height: block.height ?? height,
+          blockHash: block.hash || hash,
+          time: block.time ?? null,
+          subsidyDuffs: subsidyDuffs !== null ? subsidyDuffs.toString() : null,
+          subsidyYerb: subsidyDuffs !== null ? duffsToYerb(subsidyDuffs.toString()) : null,
+          transactionsExcludingCoinbase: Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null,
+          note: 'getblockstats unavailable on this node; subsidy resolved via getblocksubsidy or coinbase output sum'
+        };
+      }
     });
   }
 
