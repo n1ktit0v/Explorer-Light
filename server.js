@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
 import { normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
@@ -620,6 +620,9 @@ async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
   const blocks = await batchVerbose(rpc,
     hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] }))
   );
+  await Promise.all(blocks.map(async block => {
+    if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
+  }));
 
   const items = [];
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
@@ -3193,6 +3196,7 @@ async function handleApi(req, res, url) {
       || url.searchParams.get('verbose') === '2';
     const block = await callVerbose(rpc, 'getblock', hash, includeTransactions ? 2 : 1);
     if (includeTransactions && Array.isArray(block.tx)) {
+      block.tx = await decodeBlockTransactions(rpc, block);
       for (const tx of block.tx) normalizeTransactionAddresses(tx, config.falcon);
     }
     return sendJson(res, 200, block);
@@ -3206,6 +3210,7 @@ async function handleApi(req, res, url) {
     if (knownBlock) {
       if (!isHash(knownBlock)) return sendJson(res, 400, { error: 'Invalid block hash.' });
       const block = await callVerbose(rpc, 'getblock', knownBlock, 2);
+      if (Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
       const tx = Array.isArray(block.tx)
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;

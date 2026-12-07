@@ -17,6 +17,35 @@ export function fromDuffs(value) {
 export function outputDestinations(output, falcon = config.falcon) {
   return scriptAddresses(output?.scriptPubKey, falcon);
 }
+// Some 42-coin Core builds return block.tx as raw hex strings (or txid strings)
+// even at verbosity 2. Decode those entries into full transaction objects.
+export async function decodeBlockTransactions(rpc, block) {
+  const entries = Array.isArray(block?.tx) ? block.tx : [];
+  if (!entries.length || entries.every(entry => entry && typeof entry === 'object')) return entries;
+  const decoded = [];
+  for (const entry of entries) {
+    if (entry && typeof entry === 'object') { decoded.push(entry); continue; }
+    if (typeof entry !== 'string' || !/^[0-9a-fA-F]+$/.test(entry)) continue;
+    let tx = null;
+    try {
+      if (/^[0-9a-fA-F]{64}$/.test(entry)) {
+        tx = await callVerbose(rpc, 'getrawtransaction', entry.toLowerCase(), true);
+      } else {
+        tx = await rpc.call('decoderawtransaction', [entry]);
+      }
+    } catch { tx = null; }
+    if (tx && typeof tx === 'object') {
+      decoded.push({
+        ...tx,
+        blockhash: tx.blockhash || block.hash,
+        confirmations: tx.confirmations ?? block.confirmations,
+        blocktime: tx.blocktime ?? block.time
+      });
+    }
+  }
+  return decoded;
+}
+
 export async function enrichTransaction(rpc, tx, cached) {
   const inputs = tx.vin || [];
   if (inputs.some(input => input.coinbase)) return { ...tx, inputDetails: [{ coinbase: true }], feeYerb: null, feeReason: 'Newly created coinbase coins do not have a transaction fee.' };
@@ -49,7 +78,9 @@ export async function recentMovementBlocks(rpc, count = 100) {
     const heights = Array.from({ length: Math.min(5, count - offset, tip + 1 - offset) }, (_, i) => tip - offset - i);
     blocks.push(...await Promise.all(heights.map(async height => {
       const hash = await rpc.call('getblockhash', [height]);
-      return callVerbose(rpc, 'getblock', hash, 2);
+      const block = await callVerbose(rpc, 'getblock', hash, 2);
+      block.tx = await decodeBlockTransactions(rpc, block);
+      return block;
     })));
   }
   const endHash = await rpc.call('getblockhash', [tip]);
@@ -73,6 +104,7 @@ export async function smartnodeRewards(rpc, address, count = 1000, cached = (key
     const rows = await Promise.all(heights.slice(i, Math.min(i + 5, 100)).map(async height => {
       const hash = await rpc.call('getblockhash', [height]);
       const block = await callVerbose(rpc, 'getblock', hash, 2);
+      block.tx = await decodeBlockTransactions(rpc, block);
       const coinbase = block.tx?.find(tx => tx.vin?.some(input => input.coinbase));
       const outputs = coinbase?.vout?.filter(output => outputDestinations(output).includes(address)) || [];
       if (!outputs.length || Number(block.confirmations) < 1) return null;

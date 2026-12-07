@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs, fromDuffs } from '../src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs, fromDuffs } from '../src/chain-tools.js';
 import { NetworkHistory } from '../src/network-history.js';
 const cached = (key, ttl, producer) => producer();
 test('input resolution calculates exact fees and preserves unavailable inputs', async () => {
@@ -66,4 +66,33 @@ test('large indexed transactions resolve inputs without previous transaction cal
   assert.ok(result.inputDetails.every(input => input.available));
   assert.equal(result.feeYerb, '0.00001000');
   assert.equal(result.vout[0].spentTxId, 'next');
+});
+test('block transactions returned as raw hex strings are decoded into objects', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const tools = await readFile(new URL('../src/chain-tools.js', import.meta.url), 'utf8');
+
+  assert.ok(tools.includes('export async function decodeBlockTransactions(rpc, block)'));
+  assert.ok(tools.includes("rpc.call('decoderawtransaction', [entry])"));
+  assert.ok(server.includes('block.tx = await decodeBlockTransactions(rpc, block)'));
+  assert.ok(server.includes('decodeBlockTransactions(rpc, block);'));
+
+  const rawHex = 'aa'.repeat(120);
+  const calls = [];
+  const rpc = {
+    call: async (method, params) => {
+      calls.push(method);
+      if (method === 'decoderawtransaction') {
+        return { txid: 'bb'.repeat(32), vin: [{ coinbase: 'ff' }], vout: [{ n: 0, value: 42, scriptPubKey: { type: 'pubkeyhash', addresses: ['addr1'] } }] };
+      }
+      throw new Error('unexpected ' + method);
+    }
+  };
+  const block = { hash: 'cc'.repeat(32), confirmations: 7, time: 123, tx: [rawHex] };
+  const decoded = await decodeBlockTransactions(rpc, block);
+  assert.equal(decoded.length, 1);
+  assert.equal(decoded[0].txid, 'bb'.repeat(32));
+  assert.equal(decoded[0].blockhash, 'cc'.repeat(32));
+  assert.equal(decoded[0].confirmations, 7);
+  assert.deepEqual(calls, ['decoderawtransaction']);
 });
