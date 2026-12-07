@@ -60,3 +60,13 @@ test('transaction page labels PoS block transactions instead of plain 42 transfe
   assert.ok(server.includes('async function withBlockConsensus(rpcClient, tx)'));
   assert.ok(server.includes("String(block?.flags || '').includes('proof-of-stake')"));
 });
+
+test('block page marks unspendable outputs as burned and shows the burned total', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes('isUnspendable'));
+  assert.ok(app.includes("'BURNED · unspendable'"));
+  assert.ok(app.includes("{ label: 'BURNED', value: yerbAuto(burnedTotal)"));
+  assert.ok(css.includes('.block-burned-badge'));
+});

@@ -1119,6 +1119,13 @@ async function renderBlock(identifier) {
   const transactions = Array.isArray(block.tx) ? block.tx : [];
   const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
   const actions = '<a href="/">LIVE CHAIN</a>';
+  const isUnspendable = (vout) => {
+    const script = vout?.scriptPubKey || {};
+    const hasAddress = Array.isArray(script.addresses) ? script.addresses.length > 0 : Boolean(script.address);
+    return script.type === 'nulldata' || !hasAddress;
+  };
+  const burnedTotal = transactions.reduce((sum, tx) =>
+    sum + (Array.isArray(tx?.vout) ? tx.vout : []).reduce((s, vout) => s + (isUnspendable(vout) ? Number(vout?.value || 0) : 0), 0), 0);
 
   const txGroups = transactions.length
     ? transactions.map((tx, index) => {
@@ -1132,16 +1139,18 @@ async function renderBlock(identifier) {
         const isCoinbase = Array.isArray(tx?.vin) && tx.vin.some((vin) => Boolean(vin?.coinbase));
 
         const outputRows = outputs.length
-          ? outputs.map((vout) =>
-              '<div class="block-output-row">' +
+          ? outputs.map((vout) => {
+              const burned = isUnspendable(vout);
+              return '<div class="block-output-row' + (burned ? ' is-burned' : '') + '">' +
                 '<span class="block-output-index">OUT ' + number(vout?.n) + '</span>' +
                 '<strong>' + yerb(vout?.value) + ' <small>42</small></strong>' +
+                (burned ? '<span class="block-burned-badge">BURNED · unspendable</span>' : '') +
                 '<div class="block-output-address">' +
-                  '<span>DESTINATION</span>' +
+                  '<span>' + (burned ? 'OP_RETURN / DATA' : 'DESTINATION') + '</span>' +
                   outputAddresses(vout) +
                 '</div>' +
-              '</div>'
-            ).join('')
+              '</div>';
+            }).join('')
           : '<div class="ledger-empty">No decoded outputs returned for this transaction.</div>';
 
         return '<article class="block-tx-group">' +
@@ -1165,7 +1174,8 @@ async function renderBlock(identifier) {
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
-      { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus }
+      { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
+      { label: 'BURNED', value: yerbAuto(burnedTotal) + ' 42', note: burnedTotal > 0 ? 'unspendable outputs in this block' : (consensus === 'pos' ? 'PoS block: fees are burned' : 'no unspendable outputs') }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash
