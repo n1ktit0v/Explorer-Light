@@ -593,6 +593,7 @@ async function recentBlocks(limit, offset = 0) {
     transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
     size: block.size,
     difficulty: block.difficulty,
+    flags: block.flags ?? null,
     previousBlockHash: block.previousblockhash ?? null
   }));
 }

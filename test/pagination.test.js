@@ -6,6 +6,10 @@ test('blocks API supports offset pagination from the current tip', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes("url.searchParams.get('offset')"));
   assert.ok(server.includes("recentBlocks(limit, offset)"));
+  assert.ok(server.includes('flags: block.flags ?? null'));
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("includes('proof-of-stake')"));
+  assert.ok(app.includes('tape-consensus tape-'));
   assert.ok(server.includes("'blocks:' + limit + ':' + offset"));
 });
 

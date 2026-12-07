@@ -1030,6 +1030,7 @@ async function renderHome() {
   ]);
 
   const tape = blocks.map((block, index) => {
+    const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
     const confirmations = Math.max(0, Number(status.blocks || 0) - Number(block.height || 0) + 1);
     const confirmed = confirmations >= 6;
     const tipClass = page === 1 && index === 0 ? ' is-tip' : '';
@@ -1057,6 +1058,7 @@ async function renderHome() {
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
+      '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
       '<span class="tape-open">↗</span>' +
     '</a>';
   }).join('');
