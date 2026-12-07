@@ -4808,6 +4808,10 @@ tbody tr:hover {
   color: var(--muted);
 }
 
+.chain-nav-rail code {
+  font-size: 10px;
+}
+
 .chain-nav-rail strong {
   font-size: 17px;
   color: var(--green);
@@ -9286,6 +9290,10 @@ html[data-layout-theme="new"] .tx-ledger-row code {
 html[data-layout-theme="new"] .chain-nav-rail span,
 html[data-layout-theme="new"] .chain-nav-rail code {
   font-size: 10px;
+}
+
+html[data-layout-theme="new"] .chain-nav-rail code {
+  font-size: 12px;
 }
 
 html[data-layout-theme="new"] .chain-nav-rail strong {
