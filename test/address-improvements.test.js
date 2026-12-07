@@ -182,7 +182,7 @@ test('emission falls back when getblockstats fails on 42-coin Core builds', asyn
   const ai = await readFile(new URL('../src/ai.js', import.meta.url), 'utf8');
   assert.ok(ai.includes("rpc.call('getblocksubsidy', [height])"));
   assert.ok(ai.includes('getblockstats unavailable'));
-  assert.ok(ai.includes("callVerbose(rpc, 'getblock', hash, 1)"));
+  assert.ok(ai.includes("callVerbose(rpc, 'getblock', hash, 2)"));
 });
 
 test('API docs drop the wallet-dependent getbalance endpoint', async () => {
