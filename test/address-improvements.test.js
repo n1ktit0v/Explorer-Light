@@ -194,6 +194,6 @@ test('API docs drop the wallet-dependent getbalance endpoint', async () => {
 test('emission does not request the unsupported txs statistic', async () => {
   const { readFile } = await import('node:fs/promises');
   const ai = await readFile(new URL('../src/ai.js', import.meta.url), 'utf8');
-  assert.ok(ai.includes('[\x27height\x27, \x27blockhash\x27, \x27time\x27, \x27subsidy\x27]'));
-  assert.ok(!ai.includes('\x27subsidy\x27, \x27txs\x27'));
+  assert.ok(ai.includes('['height', 'blockhash', 'time', 'subsidy']'));
+  assert.ok(!ai.includes(''subsidy', 'txs''));
 });
