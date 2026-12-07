@@ -9992,28 +9992,28 @@ html[data-layout-theme="new"] .site-header {
   box-shadow: 0 2px 16px rgba(0,0,0,.06);
 }
 
-html[data-layout-theme="new"] .detail-hero {
+html[data-layout-theme="new"][data-color-theme="light"] .detail-hero {
   background:
     radial-gradient(circle at 90% 20%, rgba(21, 140, 186, .08), transparent 20rem),
     linear-gradient(145deg, #ffffff, #eef3f7);
 }
 
-html[data-layout-theme="new"] .raw pre {
+html[data-layout-theme="new"][data-color-theme="light"] .raw pre {
   color: #33475a;
   background: #f6f8fa;
 }
 
-html[data-layout-theme="new"] .raw-ledger pre {
+html[data-layout-theme="new"][data-color-theme="light"] .raw-ledger pre {
   color: #5a6b78;
 }
 
-html[data-layout-theme="new"] .panel,
-html[data-layout-theme="new"] .loading-card,
-html[data-layout-theme="new"] .error-card {
+html[data-layout-theme="new"][data-color-theme="light"] .panel,
+html[data-layout-theme="new"][data-color-theme="light"] .loading-card,
+html[data-layout-theme="new"][data-color-theme="light"] .error-card {
   background: var(--panel-solid);
 }
 
-html[data-layout-theme="new"] .panel-head {
+html[data-layout-theme="new"][data-color-theme="light"] .panel-head {
   background: var(--ink-soft);
 }
 html[data-layout-theme="new"] .brand-copy strong {
