@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('layout theme toggle offers only New (Light) plus the Dark color toggle', async () => {
+test('header theme toggle keeps only the Dark color toggle button', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const theme = await readFile(new URL('../public/theme.js', import.meta.url), 'utf8');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 
-  assert.ok(html.includes('data-layout-theme-option="new"'));
-  assert.ok(!html.includes('data-layout-theme-option="original"'));
-  assert.ok(html.includes('>Light</button>'));
+  assert.ok(!html.includes('data-layout-theme-option'));
+  assert.ok(html.includes('data-color-theme-toggle'));
+  assert.ok(!html.includes('>Light</button>'));
   assert.ok(!html.includes('>Original</button>'));
   assert.ok(theme.includes("new Set(['new'])"));
   assert.ok(html.indexOf('/theme.js') < html.indexOf('/styles.css'));
