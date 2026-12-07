@@ -1,4 +1,4 @@
-import { fromDuffs } from './chain-tools.js';
+import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
 
 export const AI_API_VERSION = '0.1.0';
@@ -244,16 +244,20 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
       let emission = null;
       try {
-        // This 42-coin Core build rejects the 'txs' statistic (-8); count txs from the block itself.
-        const stats = await rpc.call('getblockstats', [
-          chain.blocks,
-          ['height', 'blockhash', 'time', 'subsidy']
-        ]);
-        let txCount = null;
+        let stats = null;
         try {
-          const block = await callVerbose(rpc, 'getblock', stats.blockhash, 1);
-          txCount = Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null;
-        } catch { /* tx count is best-effort */ }
+          stats = await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy', 'txs']]);
+        } catch (error) {
+          if (!(error instanceof RpcError && error.code === -8)) throw error;
+          stats = await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy']]);
+        }
+        let txCount = Number.isFinite(stats.txs) ? stats.txs : null;
+        if (txCount === null) {
+          try {
+            const block = await callVerbose(rpc, 'getblock', stats.blockhash, 1);
+            txCount = Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null;
+          } catch { /* tx count is best-effort */ }
+        }
         emission = {
           height: stats.height,
           blockHash: stats.blockhash,
@@ -525,53 +529,62 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       : intArg(args.height, null, 0, Number.MAX_SAFE_INTEGER, 'height');
 
     return cache('ai:emission:' + height, 30000, async () => {
+      const hash = await rpc.call('getblockhash', [height]);
+      // Newer 42d supports the full stat list incl. 'txs'; older builds reject it with -8.
+      let stats = null;
+      let statsSource = null;
       try {
-        // This 42-coin Core build rejects the 'txs' statistic (-8); count txs from the block itself.
-        const stats = await rpc.call('getblockstats', [
-          height,
-          ['height', 'blockhash', 'time', 'subsidy']
-        ]);
-        let txCount = null;
-        try {
-          const block = await callVerbose(rpc, 'getblock', stats.blockhash, 1);
-          txCount = Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null;
-        } catch { /* tx count is best-effort */ }
-        return {
-          height: stats.height,
-          blockHash: stats.blockhash,
-          time: stats.time,
-          subsidyDuffs: stats.subsidy,
-          subsidyYerb: duffsToYerb(stats.subsidy),
-          transactionsExcludingCoinbase: txCount
-        };
-      } catch (statsError) {
-        // Some 42-coin Core builds fail getblockstats ("previous transaction not found").
-        // Fall back to getblocksubsidy, then to the coinbase output sum via txindex.
-        const hash = await rpc.call('getblockhash', [height]);
-        const block = await callVerbose(rpc, 'getblock', hash, 1);
-        let subsidyDuffs = null;
-        try {
-          const subsidy = await rpc.call('getblocksubsidy', [height]);
-          const value = Number(subsidy?.blockSubsidy);
-          if (Number.isFinite(value) && value >= 0) subsidyDuffs = BigInt(Math.round(value * 1e8));
-        } catch { /* older fork without getblocksubsidy */ }
-        if (subsidyDuffs === null) {
-          const coinbaseId = Array.isArray(block.tx) && typeof block.tx[0] === 'string' ? block.tx[0] : null;
-          if (coinbaseId) {
-            const tx = await callVerbose(rpc, 'getrawtransaction', coinbaseId, true);
-            subsidyDuffs = (tx.vout || []).reduce((sum, output) => sum + BigInt(Math.round(Number(output.value) * 1e8)), 0n);
-          }
+        stats = await rpc.call('getblockstats', [height, ['height', 'blockhash', 'time', 'subsidy', 'txs']]);
+        statsSource = 'getblockstats';
+      } catch (error) {
+        if (error instanceof RpcError && error.code === -8) {
+          stats = await rpc.call('getblockstats', [height, ['height', 'blockhash', 'time', 'subsidy']]);
+          statsSource = 'getblockstats (txs unsupported)';
+        }
+      }
+      if (stats) {
+        let txCount = Number.isFinite(stats.txs) ? stats.txs : null;
+        if (txCount === null) {
+          try {
+            const block = await callVerbose(rpc, 'getblock', stats.blockhash || hash, 1);
+            txCount = Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null;
+          } catch { /* tx count is best-effort */ }
         }
         return {
-          height: block.height ?? height,
-          blockHash: block.hash || hash,
-          time: block.time ?? null,
-          subsidyDuffs: subsidyDuffs !== null ? subsidyDuffs.toString() : null,
-          subsidyYerb: subsidyDuffs !== null ? duffsToYerb(subsidyDuffs.toString()) : null,
-          transactionsExcludingCoinbase: Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null,
-          note: 'getblockstats unavailable on this node; subsidy resolved via getblocksubsidy or coinbase output sum'
+          height: stats.height ?? height,
+          blockHash: stats.blockhash || hash,
+          time: stats.time ?? null,
+          subsidyDuffs: stats.subsidy ?? null,
+          subsidyYerb: stats.subsidy != null ? duffsToYerb(stats.subsidy) : null,
+          transactionsExcludingCoinbase: txCount,
+          source: statsSource
         };
       }
+      // getblockstats unusable on this node: getblocksubsidy, else coinbase output sum
+      // via getblock verbosity 2 (decoded locally, no txindex needed).
+      const block = await callVerbose(rpc, 'getblock', hash, 2);
+      block.tx = await decodeBlockTransactions(rpc, block);
+      let subsidyDuffs = null;
+      try {
+        const subsidy = await rpc.call('getblocksubsidy', [height]);
+        const value = Number(subsidy?.blockSubsidy);
+        if (Number.isFinite(value) && value >= 0) subsidyDuffs = BigInt(Math.round(value * 1e8));
+      } catch { /* no getblocksubsidy on this fork */ }
+      if (subsidyDuffs === null) {
+        const coinbase = (block.tx || []).find(tx => tx?.vin?.some(vin => vin?.coinbase));
+        if (coinbase) {
+          subsidyDuffs = (coinbase.vout || []).reduce((sum, output) => sum + BigInt(Math.round(Number(output.value) * 1e8)), 0n);
+        }
+      }
+      return {
+        height: block.height ?? height,
+        blockHash: block.hash || hash,
+        time: block.time ?? null,
+        subsidyDuffs: subsidyDuffs !== null ? subsidyDuffs.toString() : null,
+        subsidyYerb: subsidyDuffs !== null ? duffsToYerb(subsidyDuffs.toString()) : null,
+        transactionsExcludingCoinbase: Array.isArray(block.tx) ? Math.max(0, block.tx.length - 1) : null,
+        source: 'getblocksubsidy/coinbase (getblockstats unavailable)'
+      };
     });
   }
 
