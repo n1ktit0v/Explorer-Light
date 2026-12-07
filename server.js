@@ -3307,7 +3307,12 @@ async function handleApi(req, res, url) {
     }
 
     try {
-      if (result.data.history.limited || !result.data.history.available) {
+      const history = result.data.history;
+      const coreEmpty = !history.available
+        || (history.balance == null
+          && (history.txidsTotal || 0) === 0
+          && (history.utxosTotal || 0) === 0);
+      if (history.limited || coreEmpty) {
         const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);
         if (external) {
           Object.assign(result.data.history, external);

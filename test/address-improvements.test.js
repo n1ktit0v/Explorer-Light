@@ -72,7 +72,8 @@ test('address API falls back to a 100-block scan and richlist balance without th
   const { readFile } = await import('node:fs/promises');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(server.includes('if (result.data.history.limited || !result.data.history.available) {'));
+  assert.ok(server.includes('const coreEmpty = !history.available'));
+  assert.ok(server.includes('if (history.limited || coreEmpty) {'));
   assert.ok(server.includes('result.data.history.balance = await addressBalanceFromRichlist(rpc, address);'));
   assert.ok(server.includes("rpcClient.call('getrichlist', [100])"));
   assert.ok(server.includes("fromDuffs(BigInt(row.balanceSatoshis))"));
@@ -123,4 +124,30 @@ test('tx lookup tolerates blocks that list transactions as bare txid strings', a
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(server.includes("block.tx.some((item) => typeof item === 'string' && item === txid)"));
   assert.ok(app.includes("const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;"));
+});
+
+test('wallet-less node falls back to scantxoutset for balance and UTXOs', async () => {
+  const { RpcError } = await import('../src/rpc.js');
+  const notFound = () => { throw new RpcError('Method not found', { code: -32601 }); };
+  const rpc = { async call(method, params) {
+    if (method === 'validateaddress') return { isvalid: true };
+    if (method === 'getaddressbalance' || method === 'getaddressutxos') notFound();
+    if (method === 'getaddresstxids') return [];
+    if (method === 'scantxoutset') {
+      assert.deepEqual(params[1], [{ desc: 'addr(9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV)' }]);
+      return { unspents: [
+        { txid: 'aa'.repeat(32), vout: 0, amount: 1.5, height: 100, coinbase: false, scriptPubKey: { type: 'pubkeyhash', addresses: ['9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV'] } },
+        { txid: 'bb'.repeat(32), vout: 1, amount: 0.25, height: 200, coinbase: true, scriptPubKey: { type: 'pubkeyhash', addresses: ['9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV'] } }
+      ] };
+    }
+    throw new Error('unexpected ' + method);
+  } };
+  const gateway = createAiGateway({ rpc });
+  const { data } = await gateway.invoke('get_address', { address: '9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV' });
+  assert.equal(data.history.available, true);
+  assert.equal(data.history.utxosTotal, 2);
+  assert.equal(data.history.utxos.length, 2);
+  assert.equal(data.history.balance.balanceDuffs, '175000000');
+  assert.equal(data.history.balance.balanceYerb, '1.75000000');
+  assert.equal(data.history.balance.source, 'unspent outputs (scantxoutset)');
 });

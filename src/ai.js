@@ -400,7 +400,36 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       rpc.call('getaddressutxos', [{ addresses: [address] }])
     ]);
 
-    const indexed = [balanceResult, txidResult, utxoResult].some((result) => result.status === 'fulfilled');
+    // Wallet-less nodes lack getaddressbalance/getaddressutxos (-32601);
+    // fall back to a cached scantxoutset addr() scan for balance + UTXOs.
+    let utxoList = utxoResult.status === 'fulfilled' && Array.isArray(utxoResult.value) ? utxoResult.value : null;
+    let balanceValue = balanceResult.status === 'fulfilled' && balanceResult.value ? balanceResult.value : null;
+    if (!utxoList || !balanceValue) {
+      try {
+        const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
+          const result = await rpc.call('scantxoutset', ['start', [{ desc: 'addr(' + address + ')' }]]);
+          const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
+          return unspents.map(row => ({
+            txid: row.txid,
+            vout: row.vout,
+            height: row.height ?? null,
+            coinbase: Boolean(row.coinbase),
+            satoshis: Math.round(Number(row.amount) * 1e8),
+            scriptPubKey: row.scriptPubKey
+          }));
+        });
+        if (Array.isArray(scan)) {
+          if (!utxoList) utxoList = scan;
+          if (!balanceValue) {
+            const total = scan.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
+            balanceValue = { balance: total.toString(), received: null };
+          }
+        }
+      } catch { /* scantxoutset unavailable on this node */ }
+    }
+
+    const indexed = [balanceResult, txidResult, utxoResult].some((result) => result.status === 'fulfilled')
+      || Array.isArray(utxoList) || balanceValue !== null;
     const txidsAvailable = txidResult.status === 'fulfilled' && Array.isArray(txidResult.value);
     const txidsTotal = txidsAvailable ? txidResult.value.length : null;
     const txOffset = Math.min(requestedTxOffset, Math.max(0, Math.ceil((txidsTotal || 0) / txLimit) - 1) * txLimit);
@@ -408,15 +437,15 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     const txids = txidsAvailable
       ? txidResult.value.slice(Math.max(0, txEnd - txLimit), txEnd).reverse()
       : [];
-    const utxosAvailable = utxoResult.status === 'fulfilled' && Array.isArray(utxoResult.value);
-    const utxosTotal = utxosAvailable ? utxoResult.value.length : null;
+    const utxosAvailable = Array.isArray(utxoList);
+    const utxosTotal = utxosAvailable ? utxoList.length : null;
     const utxoOffset = Math.min(requestedUtxoOffset, Math.max(0, Math.ceil((utxosTotal || 0) / utxoLimit) - 1) * utxoLimit);
     const utxoEnd = (utxosTotal || 0) - utxoOffset;
-    const utxos = utxosAvailable ? utxoResult.value.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse() : [];
+    const utxos = utxosAvailable ? utxoList.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse() : [];
 
     // Sum the complete UTXO result before slicing pages; lifetime history may time out independently.
-    const fallbackBalance = utxosAvailable && utxoResult.value.every(row => Number.isSafeInteger(row.satoshis) && row.satoshis >= 0)
-      ? utxoResult.value.reduce((sum, row) => sum + BigInt(row.satoshis), 0n) : null;
+    const fallbackBalance = utxosAvailable && utxoList.every(row => Number.isSafeInteger(row.satoshis) && row.satoshis >= 0)
+      ? utxoList.reduce((sum, row) => sum + BigInt(row.satoshis), 0n) : null;
 
     let receivedSnapshot = null;
     if (utxoOnly) {
@@ -438,6 +467,14 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
               receivedDuffs: balanceResult.value.received,
               receivedYerb: duffsToYerb(balanceResult.value.received)
             }
+          : balanceValue
+            ? {
+                balanceDuffs: balanceValue.balance,
+                balanceYerb: duffsToYerb(balanceValue.balance),
+                receivedDuffs: balanceValue.received ?? null,
+                receivedYerb: balanceValue.received != null ? duffsToYerb(balanceValue.received) : null,
+                source: 'unspent outputs (scantxoutset)'
+              }
           : fallbackBalance !== null ? {
               balanceDuffs: fallbackBalance.toString(), balanceYerb: fromDuffs(fallbackBalance),
               receivedDuffs: receivedSnapshot?.receivedDuffs ?? null, receivedYerb: receivedSnapshot?.receivedYerb ?? null, source: 'unspent outputs'
