@@ -4558,7 +4558,7 @@ tbody tr:hover {
 .chain-tape-row {
   min-height: 46px;
   display: grid;
-  grid-template-columns: 42px 105px 80px 58px 90px minmax(160px, 1fr) 110px 20px;
+  grid-template-columns: 42px 105px 80px 58px 90px minmax(160px, 1fr) 52px 20px;
   align-items: center;
   gap: 10px;
   padding: 0 3px 0 0;
@@ -4687,13 +4687,13 @@ tbody tr:hover {
 }
 
 .tape-consensus {
-  flex: 0 0 auto;
-  padding: 2px 6px;
+  justify-self: center;
+  padding: 4px 9px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   color: var(--muted);
-  font: 700 8px/1.4 var(--mono);
-  letter-spacing: .08em;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: .06em;
 }
 
 .tape-consensus.tape-pos {
@@ -5368,7 +5368,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 42px 96px 70px 48px 76px minmax(120px, 1fr) 80px 18px;
+    grid-template-columns: 42px 96px 70px 48px 76px minmax(120px, 1fr) 50px 18px;
   }
 
   .asset-matrix-row {
@@ -5408,7 +5408,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 35px 92px 66px 44px 70px minmax(90px, 1fr) 18px;
+    grid-template-columns: 35px 92px 66px 44px 70px minmax(90px, 1fr) 46px 18px;
   }
 
   .tape-activity {
@@ -5697,7 +5697,7 @@ body {
 
 .chain-tape-row {
   min-height: 54px;
-  grid-template-columns: 54px 118px 88px 66px 100px minmax(190px, 1fr) 120px 22px;
+  grid-template-columns: 54px 118px 88px 66px 100px minmax(190px, 1fr) 54px 22px;
 }
 
 .chain-tape::before {
@@ -5839,7 +5839,7 @@ body {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 50px 108px 82px 60px 90px minmax(150px, 1fr) 100px 20px;
+    grid-template-columns: 50px 108px 82px 60px 90px minmax(150px, 1fr) 52px 20px;
   }
 
   .chain-tape::before {
@@ -5849,7 +5849,7 @@ body {
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 46px 102px 78px 54px 82px minmax(120px, 1fr) 18px;
+    grid-template-columns: 46px 102px 78px 54px 82px minmax(120px, 1fr) 48px 18px;
   }
 
   .chain-tape::before {
@@ -6731,7 +6731,7 @@ body::after {
    ========================================================================== */
 
 .chain-tape-row {
-  grid-template-columns: 54px 118px 88px 66px 100px minmax(260px, 1fr) 22px;
+  grid-template-columns: 54px 118px 88px 66px 100px minmax(260px, 1fr) 54px 22px;
 }
 
 .tape-hash {
@@ -6755,13 +6755,13 @@ body::after {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 50px 108px 82px 60px 90px minmax(190px, 1fr) 20px;
+    grid-template-columns: 50px 108px 82px 60px 90px minmax(190px, 1fr) 50px 20px;
   }
 }
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 46px 102px 78px 54px 82px minmax(130px, 1fr) 18px;
+    grid-template-columns: 46px 102px 78px 54px 82px minmax(130px, 1fr) 48px 18px;
   }
 }
 
