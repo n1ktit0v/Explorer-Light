@@ -64,6 +64,7 @@
 
   const initialTheme = storedTheme();
   document.documentElement.dataset.layoutTheme = initialTheme;
+  document.documentElement.style.background = '';
   updateColorTheme();
 
   window.coin42LayoutTheme = Object.freeze({
