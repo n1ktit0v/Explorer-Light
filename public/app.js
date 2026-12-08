@@ -1042,13 +1042,13 @@ async function renderHome() {
   const tape = blocks.map((block, index) => {
     const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
     const confirmations = Math.max(0, Number(status.blocks || 0) - Number(block.height || 0) + 1);
-    const confirmed = confirmations >= 6;
+    const confirmed = confirmations >= 7;
     const tipClass = page === 1 && index === 0 ? ' is-tip' : '';
     const maturityClass = confirmed ? ' is-confirmed' : ' is-confirming';
-    const maturityLabel = confirmed ? 'CONFIRMED' : confirmations + '/6';
+    const maturityLabel = confirmed ? 'CONFIRMED' : confirmations + '/7';
     const maturityTitle = confirmed
       ? number(confirmations) + ' confirmations · confirmed'
-      : number(confirmations) + ' of 6 confirmations';
+      : number(confirmations) + ' of 7 confirmations';
 
     return '<a class="chain-tape-row' + tipClass + maturityClass + '" href="/block/' + block.height + '" title="' + esc(maturityTitle) + '">' +
       '<span class="tape-node" aria-hidden="true">' +
@@ -1109,7 +1109,7 @@ async function renderHome() {
       '<div class="observatory-source"><span class="live-dot"></span>MAX ' + number(maxTx) + ' TX</div>' +
     '</section>' +
     '<section class="ledger-section">' +
-      railHeading('LATEST ACTIVITY', 'Recent blocks', rangeLabel + ' · confirming 1–5 · confirmed 6+') +
+      railHeading('LATEST ACTIVITY', 'Recent blocks', rangeLabel + ' · confirming 1–6 · confirmed 7+') +
       '<div class="chain-tape">' + tape + '</div>' +
       pagination +
     '</section>';

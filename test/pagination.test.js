@@ -23,12 +23,12 @@ test('home chain tape exposes full-history pagination controls', async () => {
 });
 
 
-test('chain tape uses six-confirmation maturity states', async () => {
+test('chain tape uses seven-confirmation maturity states', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('confirmations >= 6'));
+  assert.ok(app.includes('confirmations >= 7'));
   assert.ok(app.includes("' is-confirmed'"));
   assert.ok(app.includes("' is-confirming'"));
-  assert.ok(app.includes("confirmed 6+"));
+  assert.ok(app.includes("confirmed 7+"));
   assert.ok(app.includes('block-check'));
 });
 test('block detail page shows a PoW/PoS consensus badge and telemetry cell', async () => {
