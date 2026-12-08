@@ -2013,6 +2013,7 @@ async function renderNetworkMap() {
   let tourFrom = null;
   let tourTo = null;
   let tourStops = [];
+  let tourAnim = null;
 
   function updateTourButton() {
     const button = document.getElementById('map-tour-toggle');
@@ -2024,7 +2025,9 @@ async function renderNetworkMap() {
     if (tourFrame !== null) cancelAnimationFrame(tourFrame);
     tourFrame = null; tourStarted = null;
     clearTimeout(tourResumeTimer);
+    if (tourAnim) { tourAnim.cancel(); tourAnim = null; }
     canvas.classList.remove("is-animating");
+    applyMapView();
   }
   function startTour() {
     if (!touring || !tourVisible || document.hidden || tourFrame !== null || !canvas.isConnected) return;
@@ -2039,11 +2042,20 @@ async function renderNetworkMap() {
       tourIndex = (tourIndex + 1) % Math.max(1, tourStops.length);
       const stop = tourStops[tourIndex];
       const rect = canvas.getBoundingClientRect();
+      if (tourAnim) { tourAnim.cancel(); tourAnim = null; }
+      applyMapView();
       tourFrom = { ...mapView };
       tourTo = stop ? networkMapTourPose(stop, rect.width, rect.height) : { scale: 1, x: 0, y: 0 };
       document.getElementById('map-tour-location').textContent = stop
         ? networkMapLocationLabel(stop) + ' · ' + number(stop.nodes.length) + ' nodes'
         : 'World overview';
+      // The stage transform is owned by the compositor during the leg; the rAF
+      // loop below only refreshes the cheap derived UI (badge, pin labels).
+      canvas.classList.add("is-animating");
+      tourAnim = stage.animate(
+        [{ transform: viewTransformCss(tourFrom) }, { transform: viewTransformCss(tourTo) }],
+        { duration: 4800, easing: 'cubic-bezier(0.42, 0, 0.58, 1)', fill: 'forwards' }
+      );
     }
     const progress = Math.min(1, (now - tourStarted) / 4800);
     const smooth = progress * progress * (3 - 2 * progress);
@@ -2052,10 +2064,14 @@ async function renderNetworkMap() {
       x: tourFrom.x + (tourTo.x - tourFrom.x) * smooth,
       y: tourFrom.y + (tourTo.y - tourFrom.y) * smooth
     };
-    applyMapView();
+    clampMapView();
+    applyMapViewExtras();
     if (now - tourStarted >= 5100) {
       tourStarted = null;
+      if (tourAnim) { tourAnim.cancel(); tourAnim = null; }
+      mapView = { ...tourTo };
       // Drop the compositing layer and let the browser paint a crisp frame during the pause.
+      applyMapView();
       canvas.classList.remove("is-animating");
       void stage.offsetWidth;
       clearTimeout(tourResumeTimer);
@@ -2066,7 +2082,7 @@ async function renderNetworkMap() {
   }
   const observer = new IntersectionObserver(entries => {
     tourVisible = entries[0].isIntersecting;
-    if (!tourVisible) { if (tourFrame !== null) cancelAnimationFrame(tourFrame); tourFrame = null; tourStarted = null; }
+    if (!tourVisible) { if (tourFrame !== null) cancelAnimationFrame(tourFrame); tourFrame = null; tourStarted = null; if (tourAnim) { tourAnim.cancel(); tourAnim = null; } }
     else startTour();
   }, { threshold: .15 });
   observer.observe(canvas);
@@ -2096,6 +2112,11 @@ async function renderNetworkMap() {
     mapView.y = Math.min(0, Math.max(rect.height - scaledHeight, mapView.y));
   }
 
+  function viewTransformCss(view) {
+    return 'translate(' + view.x.toFixed(2) + 'px,' + view.y.toFixed(2) + 'px) scale(' +
+      view.scale.toFixed(4) + ')';
+  }
+
   function applyMapView() {
     if (!stage) return;
     if (finePointer) {
@@ -2113,9 +2134,13 @@ async function renderNetworkMap() {
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
     stage.style.zoom = '';
-    stage.style.transform =
-      'translate(' + mapView.x.toFixed(2) + 'px,' + mapView.y.toFixed(2) + 'px) scale(' +
-      mapView.scale.toFixed(4) + ')';
+    stage.style.transform = viewTransformCss(mapView);
+    applyMapViewExtras();
+  }
+
+  // Badge, pin labels and pin counter-scale — cheap DOM writes that still need
+  // to track mapView every animation frame, but never touch the stage transform.
+  function applyMapViewExtras() {
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
