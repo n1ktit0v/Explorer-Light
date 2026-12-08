@@ -41,12 +41,14 @@ function csvEnv(name, fallback) {
     .filter(Boolean);
 }
 
-// State dir moved from the old yerbas-explorer-light path; keep reading the old
-// directory when it exists so existing market history is not orphaned.
+// State dir moved to /var/lib/42-explorer; keep reading the previous directories
+// when they exist so existing market history is not orphaned.
 function stateDirPath() {
-  const preferred = '/var/lib/42-coin-explorer-light';
+  const preferred = '/var/lib/42-explorer';
+  const previous = '/var/lib/42-coin-explorer-light';
   const legacy = '/var/lib/yerbas-explorer-light';
   if (fs.existsSync(preferred)) return preferred;
+  if (fs.existsSync(previous)) return previous;
   if (fs.existsSync(legacy)) return legacy;
   return preferred;
 }
@@ -63,7 +65,7 @@ function defaultMarketHistoryFile() {
   if (fs.existsSync(stateDir)) {
     return path.join(stateDir, 'market-history.json');
   }
-  return path.join(os.tmpdir(), '42-coin-explorer-light-market-history.json');
+  return path.join(os.tmpdir(), '42-explorer-market-history.json');
 }
 
 loadDotEnv();

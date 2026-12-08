@@ -9,8 +9,8 @@ Group=explorer-light
 WorkingDirectory=/opt/42-coin-explorer-light
 EnvironmentFile=/opt/42-coin-explorer-light/.env
 ExecStart=/usr/bin/node /opt/42-coin-explorer-light/scripts/update-richlist.js
-StateDirectory=42-coin-explorer-light
-Environment=RICHLIST_FILE=/var/lib/42-coin-explorer-light/richlist.json
+StateDirectory=42-explorer
+Environment=RICHLIST_FILE=/var/lib/42-explorer/richlist.json
 TimeoutStartSec=2h
 Nice=10
 NoNewPrivileges=true

@@ -289,7 +289,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`COINGECKO_API_BASE\` | \`https://api.coingecko.com/api/v3\` | CoinGecko base for the BTC/USDT conversion rate (free tier needs a key; falls back to DexScreener, then to the rate implied by the live 42 pairs) |
 | \`MARKETS_CACHE_MS\` | \`30000\` | External market response cache |
 | \`MARKETS_TIMEOUT_MS\` | \`10000\` | External market request timeout |
-| \`MARKETS_HISTORY_FILE\` | \`/var/lib/42-coin-explorer-light/market-history.json\` on hardened installs | Rolling market snapshot file |
+| \`MARKETS_HISTORY_FILE\` | \`/var/lib/42-explorer/market-history.json\` on hardened installs | Rolling market snapshot file |
 | \`MARKETS_HISTORY_SNAPSHOT_MS\` | \`3600000\` | Rolling market snapshot interval |
 | \`MARKETS_HISTORY_RETENTION_DAYS\` | \`30\` | Rolling market history retention |
 | \`AI_API_ENABLED\` | \`true\` | Enable read-only AI endpoints |

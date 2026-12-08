@@ -962,7 +962,7 @@ MARKETS_ENABLED=true
 NOFINEX_API_BASE=https://www.nofinex.com
 MARKETS_CACHE_MS=30000
 MARKETS_TIMEOUT_MS=10000
-MARKETS_HISTORY_FILE=/var/lib/42-coin-explorer-light/market-history.json
+MARKETS_HISTORY_FILE=/var/lib/42-explorer/market-history.json
 MARKETS_HISTORY_SNAPSHOT_MS=3600000
 MARKETS_HISTORY_RETENTION_DAYS=30
 
@@ -1014,7 +1014,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-StateDirectory=42-coin-explorer-light
+StateDirectory=42-explorer
 StateDirectoryMode=0750
 
 [Install]

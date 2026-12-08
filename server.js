@@ -28,7 +28,7 @@ const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
 const PEER_REFRESH_MS = 12 * 60 * 60 * 1000;
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
-const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-coin-explorer-light/address-received');
+const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
 const previousOutputCache = new Map();
 function cachedPreviousOutput(key, ttl, producer) {
@@ -42,7 +42,7 @@ function cachedPreviousOutput(key, ttl, producer) {
 }
 const networkHistory = new NetworkHistory(process.env.NETWORK_HISTORY_FILE || path.join(path.dirname(config.markets.historyFile), 'network-history.json'));
 const ipfsImageCache = new ImageCache();
-const ipfsDiskCache = new DiskImageCache(process.env.IPFS_IMAGE_CACHE_DIR || '/var/lib/42-coin-explorer-light/ipfs-images');
+const ipfsDiskCache = new DiskImageCache(process.env.IPFS_IMAGE_CACHE_DIR || '/var/lib/42-explorer/ipfs-images');
 
 function securityHeaders(extra = {}) {
   return {

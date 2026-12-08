@@ -105,4 +105,4 @@ npm start
   ```
 - Проверьте, что 42d запущен: `./42d getblockcount` (или `42-cli getblockcount`).
 - Логи эксплорера: `/var/log/42-coin-explorer-light.log` (если запуск через cron) или вывод `npm start`.
-- Проверьте права на каталог состояния: `/var/lib/42-coin-explorer-light` (создаётся автоматически, mode 0750).
+- Проверьте права на каталог состояния: `/var/lib/42-explorer` (создаётся автоматически, mode 0750).

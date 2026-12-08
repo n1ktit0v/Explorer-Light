@@ -227,8 +227,8 @@ test('market history persists hourly snapshots in a hardened systemd state direc
   assert.ok(config.includes('MARKETS_HISTORY_SNAPSHOT_MS'));
   assert.ok(config.includes('MARKETS_HISTORY_RETENTION_DAYS'));
   assert.ok(config.includes("fs.mkdirSync(stateDir, { recursive: true, mode: 0o750 })"));
-  assert.ok(config.includes("path.join(os.tmpdir(), '42-coin-explorer-light-market-history.json')"));
-  assert.ok(installer.includes('StateDirectory=42-coin-explorer-light'));
+  assert.ok(config.includes("path.join(os.tmpdir(), '42-explorer-market-history.json')"));
+  assert.ok(installer.includes('StateDirectory=42-explorer'));
   assert.ok(installer.includes('StateDirectoryMode=0750'));
 });
 

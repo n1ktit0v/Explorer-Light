@@ -17,7 +17,7 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=/opt/42-coin-explorer-light
-StateDirectory=42-coin-explorer-light
+StateDirectory=42-explorer
 
 [Install]
 WantedBy=multi-user.target

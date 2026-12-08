@@ -47,7 +47,7 @@ A timed-out client does not necessarily cancel a running Core scan.
 Set in `/opt/42-coin-explorer-light/.env`:
 
 ```ini
-RICHLIST_FILE=/var/lib/42-coin-explorer-light/richlist.json
+RICHLIST_FILE=/var/lib/42-explorer/richlist.json
 RICHLIST_MAX_AGE_MS=172800000
 RICHLIST_SCAN_TIMEOUT_MS=1800000
 ```
