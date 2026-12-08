@@ -157,7 +157,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes("if (finePointer) {"));
   assert.ok(app.includes('pinchState'));
   assert.ok(app.includes('map-fullscreen'));
-  assert.ok(app.includes('map-corner-tr'));
+  assert.ok(app.includes('map-zoom-level'));
   assert.ok(app.includes('map-reset-view'));
   assert.ok(!css.includes('.map-tour-controls span { display: none; }'));
   assert.ok(app.includes('finePointer ? 16 : 6'));

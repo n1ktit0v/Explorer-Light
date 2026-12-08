@@ -2096,8 +2096,7 @@ tbody tr:hover {
   background: var(--panel-raised);
 }
 
-.map-corner-tr { position: absolute; top: 14px; right: 14px; z-index: 14; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.map-zoom-level { font: 12px var(--mono); padding: 8px 10px; color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; pointer-events: none; }
+.map-zoom-level { position: absolute; top: 14px; left: 56px; z-index: 14; font: 12px var(--mono); padding: 8px 10px; color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; pointer-events: none; }
 .map-reset-view { position: absolute; right: 14px; bottom: 14px; z-index: 14; width: auto; padding-inline: 12px; height: 36px; border: 1px solid var(--line-strong); background: var(--panel-solid); color: var(--green-hot); cursor: pointer; font: 800 12px/1 var(--mono); border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, .24); }
 
 .network-map-detail {
@@ -2279,9 +2278,9 @@ tbody tr:hover {
     left: 10px;
   }
 
-  .map-corner-tr {
+  .map-zoom-level {
     top: 10px;
-    right: 10px;
+    left: 52px;
   }
 
   .map-reset-view {

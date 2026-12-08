@@ -1960,9 +1960,7 @@ async function renderNetworkMap() {
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
         '</div>' +
-        '<div class="map-corner-tr">' +
-          '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
-        '</div>' +
+        '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view</button>' +
         '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
         '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
@@ -2381,16 +2379,16 @@ async function renderNetworkMap() {
   }, { passive: false });
 
   canvas?.addEventListener('dblclick', (event) => {
-    if (event.target.closest('.network-pin, .network-map-controls, .network-map-detail, .map-tour-controls, .map-corner-tr, .map-reset-view')) return;
+    if (event.target.closest('.network-pin, .network-map-controls, .network-map-detail, .map-tour-controls, .map-zoom-level, .map-reset-view')) return;
     event.preventDefault();
     zoomMapAt(event.clientX, event.clientY, mapView.scale * 1.5);
   });
 
   canvas?.addEventListener('pointerdown', (event) => {
-    if (event.target.closest('.map-tour-controls, .map-corner-tr, .map-reset-view')) return;
+    if (event.target.closest('.map-tour-controls, .map-zoom-level, .map-reset-view')) return;
     pauseTour();
     if (event.pointerType === 'touch' && mapView.scale <= 1) return;
-    if (event.target.closest('.network-pin, .network-map-controls, .network-map-detail, .map-tour-controls, .map-corner-tr, .map-reset-view')) return;
+    if (event.target.closest('.network-pin, .network-map-controls, .network-map-detail, .map-tour-controls, .map-zoom-level, .map-reset-view')) return;
     dragState = {
       pointerId: event.pointerId,
       startX: event.clientX,
