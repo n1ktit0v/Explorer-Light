@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, smartnodeRewards, toDuffs } from './src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
 import { falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
@@ -888,40 +888,22 @@ function mapNodeStatus(node, view) {
   return 'offline';
 }
 
-async function networkMapData(view) {
-  const normalizedView = view === 'peers' ? 'peers' : 'smartnodes';
-  let nodes;
-  let snapshot = null;
-
-  if (normalizedView === 'peers') {
-    snapshot = await peerSnapshot();
-    const peers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
-    nodes = peers.map((peer) => ({
-      id: peer.address,
-      service: peer.address,
-      ip: serviceHost(peer.address),
-      status: mapNodeStatus(peer, 'peers'),
-      inbound: peer.inbound,
-      version: peer.version,
-      subversion: peer.subversion,
-      pingTime: peer.pingTime,
-      bytesSent: peer.bytesSent,
-      bytesRecv: peer.bytesRecv
-    }));
-  } else {
-    const live = await loadLiveSmartnodes();
-    nodes = live.items.map((node) => ({
-      id: node.proTxHash || node.outpoint,
-      service: node.service,
-      ip: serviceHost(node.service),
-      status: mapNodeStatus(node, 'smartnodes'),
-      payoutAddress: node.payoutAddress,
-      collateralAmount: node.collateralAmount,
-      PoSePenalty: node.PoSePenalty,
-      PoSeBanHeight: node.PoSeBanHeight,
-      proTxHash: node.proTxHash
-    }));
-  }
+async function networkMapData() {
+  const normalizedView = 'peers';
+  const snapshot = await peerSnapshot();
+  const peers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
+  const nodes = peers.map((peer) => ({
+    id: peer.address,
+    service: peer.address,
+    ip: serviceHost(peer.address),
+    status: mapNodeStatus(peer, 'peers'),
+    inbound: peer.inbound,
+    version: peer.version,
+    subversion: peer.subversion,
+    pingTime: peer.pingTime,
+    bytesSent: peer.bytesSent,
+    bytesRecv: peer.bytesRecv
+  }));
 
   const geoByIp = await geolocateIps(nodes.map((node) => node.ip));
   const items = nodes.map((node) => {
@@ -948,9 +930,7 @@ async function networkMapData(view) {
     generatedAt: snapshot?.asOf || new Date().toISOString(),
     ...(snapshot ? { refreshIntervalSeconds: snapshot.refreshIntervalSeconds, connectionCount: snapshot.count } : {}),
     approximate: true,
-    source: normalizedView === 'peers'
-      ? '42-coin Core getpeerinfo'
-      : '42-coin Core smartnodelist/protx',
+    source: '42-coin Core getpeerinfo',
     geolocation: {
       enabled: config.networkMap.enabled,
       provider: config.networkMap.enabled ? 'HackMyIP bulk IP geolocation' : null,
@@ -2385,30 +2365,6 @@ function startMarketHistorySnapshots() {
   interval.unref?.();
 }
 
-async function smartnodeData(url) {
-  const result = await ai.invoke('get_smartnodes', {
-    limit: apiInt(url.searchParams.get('limit'), 100, 1, 500),
-    offset: apiInt(url.searchParams.get('offset'), 0, 0, Number.MAX_SAFE_INTEGER),
-    status: url.searchParams.get('status') || 'ALL',
-    collateral_amount: url.searchParams.has('collateral')
-      ? Number(url.searchParams.get('collateral'))
-      : undefined
-  });
-  return result.data;
-}
-
-async function allSmartnodes() {
-  const first = (await ai.invoke('get_smartnodes', { limit: 500, offset: 0 })).data;
-  const items = [...first.items];
-  for (let offset = 500; offset < first.total; offset += 500) {
-    const page = (await ai.invoke('get_smartnodes', { limit: 500, offset })).data;
-    items.push(...page.items);
-  }
-  return { total: first.total, items };
-}
-
-// 42d builds without the Core address index cannot report a per-address balance;
-// fall back to the wallet richlist (UTXO-set backed) when the address is listed there.
 async function addressBalanceFromRichlist(rpcClient, address) {
   try {
     const snapshot = await cached('address-richlist-balance', 60000, async () => {
@@ -2600,202 +2556,6 @@ async function externalAddressIndex(address, offset, limit) {
   return null;
 }
 
-async function loadLiveSmartnodes() {
-  return cached('smartnodes:live-directory', 15000, async () => {
-    const [listResult, protxResult, countResult, networkResult] = await Promise.all([
-      rpc.call('smartnodelist', ['json']).catch(() => ({})),
-      rpc.call('protx', ['list', 'registered', true]).catch(() => null),
-      rpc.call('smartnode', ['count']).catch(() => null),
-      rpc.call('getnetworkinfo').catch(() => null)
-    ]);
-
-    const detailed = Array.isArray(protxResult) ? protxResult : [];
-    const byHash = new Map(detailed.map((item) => [String(item?.proTxHash || ''), item]));
-
-    const items = Object.entries(listResult || {}).map(([outpoint, row]) => {
-      const protx = byHash.get(String(row?.proTxHash || '')) || null;
-      const state = protx?.state || {};
-      const poseBanHeight = state.PoSeBanHeight ?? state.poseBanHeight ?? -1;
-
-      return {
-        outpoint,
-        proTxHash: row?.proTxHash ?? protx?.proTxHash ?? null,
-        service: row?.address ?? state.service ?? null,
-        payoutAddress: row?.payee ?? state.payoutAddress ?? null,
-        ownerAddress: row?.owneraddress ?? state.ownerAddress ?? null,
-        votingAddress: row?.votingaddress ?? state.votingAddress ?? null,
-        collateralAddress: row?.collateraladdress ?? protx?.collateralAddress ?? null,
-        collateralAmount: protx?.collateralAmount ?? null,
-        pubKeyOperator: row?.pubkeyoperator ?? state.pubKeyOperator ?? null,
-        status: row?.status ?? (poseBanHeight !== -1 ? 'POSE_BANNED' : 'UNKNOWN'),
-        lastPaidTime: row?.lastpaidtime ?? null,
-        lastPaidBlock: row?.lastpaidblock ?? state.lastPaidHeight ?? null,
-        registeredHeight: state.registeredHeight ?? null,
-        PoSePenalty: state.PoSePenalty ?? null,
-        PoSeRevivedHeight: state.PoSeRevivedHeight ?? null,
-        PoSeBanHeight: poseBanHeight,
-        confirmations: protx?.confirmations ?? null,
-        needToUpgrade: Boolean(protx?.needToUpgrade)
-      };
-    });
-
-    const total = typeof countResult === 'object' && countResult !== null
-      ? Number(countResult.total ?? items.length)
-      : items.length;
-    const enabled = typeof countResult === 'object' && countResult !== null
-      ? Number(countResult.enabled ?? items.filter((item) => item.status === 'ENABLED').length)
-      : items.filter((item) => item.status === 'ENABLED').length;
-
-    return {
-      generatedAt: new Date().toISOString(),
-      protocolVersion: networkResult?.protocolversion ?? null,
-      total,
-      enabled,
-      poseBanned: items.filter((item) => item.status === 'POSE_BANNED').length,
-      items
-    };
-  });
-}
-
-async function smartnodeRegisteredTimes(items) {
-  const heights = [...new Set(items
-    .map((item) => Number(item.registeredHeight))
-    .filter((height) => Number.isSafeInteger(height) && height >= 0))];
-
-  if (!heights.length) return new Map();
-
-  try {
-    const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-    const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
-    return new Map(heights.map((height, index) => [height, blocks[index]?.time ?? null]));
-  } catch {
-    return new Map();
-  }
-}
-
-async function smartnodeDirectory(url) {
-  const live = await loadLiveSmartnodes();
-  const query = (url.searchParams.get('q') || '').trim().toLowerCase();
-  const status = (url.searchParams.get('status') || 'ENABLED').trim().toUpperCase();
-  const collateral = (url.searchParams.get('collateral') || '').trim();
-  const sort = (url.searchParams.get('sort') || 'pay-age-asc').trim().toLowerCase();
-  const count = apiInt(url.searchParams.get('count'), 50, 1, 100);
-  const page = apiInt(url.searchParams.get('page'), 1, 1, 1000000);
-
-  let items = [...live.items];
-
-  if (status && status !== 'ALL') {
-    items = items.filter((item) => item.status === status);
-  }
-
-  if (collateral) {
-    const amount = Number(collateral);
-    if (Number.isFinite(amount)) {
-      items = items.filter((item) => Number(item.collateralAmount) === amount);
-    }
-  }
-
-  if (query) {
-    items = items.filter((item) => [
-      item.proTxHash,
-      item.outpoint,
-      item.service,
-      item.payoutAddress,
-      item.ownerAddress,
-      item.votingAddress,
-      item.collateralAddress
-    ].some((value) => String(value || '').toLowerCase().includes(query)));
-  }
-
-  items.sort((a, b) => {
-    const dir = sort.endsWith('-desc') ? -1 : 1;
-    const numeric = (left, right) => (Number(left || 0) - Number(right || 0)) * dir;
-    const text = (left, right) => String(left || '').localeCompare(String(right || '')) * dir;
-
-    if (sort.startsWith('service-') || sort === 'service') {
-      return text(a.service, b.service) || text(a.proTxHash, b.proTxHash);
-    }
-
-    if (sort.startsWith('payout-')) {
-      return text(a.payoutAddress, b.payoutAddress) || text(a.service, b.service);
-    }
-
-    if (sort.startsWith('collateral-') || sort === 'collateral-desc') {
-      return numeric(a.collateralAmount, b.collateralAmount) || text(a.service, b.service);
-    }
-
-    if (sort.startsWith('pose-')) {
-      return numeric(a.PoSePenalty, b.PoSePenalty)
-        || numeric(a.PoSeBanHeight, b.PoSeBanHeight)
-        || text(a.service, b.service);
-    }
-
-    if (sort.startsWith('registered-') || sort === 'registered') {
-      const aHeight = a.registeredHeight ?? Number.MAX_SAFE_INTEGER;
-      const bHeight = b.registeredHeight ?? Number.MAX_SAFE_INTEGER;
-      return (Number(aHeight) - Number(bHeight)) * dir || text(a.service, b.service);
-    }
-
-    if (sort.startsWith('status-')) {
-      return text(a.status, b.status) || text(a.service, b.service);
-    }
-
-    if (sort.startsWith('pay-age-') || sort.startsWith('last-paid-') || sort === 'last-paid') {
-      return numeric(a.lastPaidBlock, b.lastPaidBlock) || text(a.service, b.service);
-    }
-
-    return numeric(a.lastPaidBlock, b.lastPaidBlock) || text(a.service, b.service);
-  });
-
-  const total = items.length;
-  const totalPages = Math.max(1, Math.ceil(total / count));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * count;
-  const pageItems = items.slice(start, start + count);
-  const registeredTimes = await smartnodeRegisteredTimes(pageItems);
-
-  const queueRanks = new Map();
-  live.items
-    .filter((item) => item.status === 'ENABLED')
-    .sort((a, b) => Number(a.lastPaidBlock || 0) - Number(b.lastPaidBlock || 0))
-    .forEach((item, index) => queueRanks.set(item.proTxHash || item.outpoint, index + 1));
-
-  const collateralCounts = {};
-  for (const item of live.items.filter((entry) => entry.status === 'ENABLED')) {
-    const key = item.collateralAmount === null || item.collateralAmount === undefined
-      ? 'unknown'
-      : String(item.collateralAmount);
-    collateralCounts[key] = (collateralCounts[key] || 0) + 1;
-  }
-
-  return {
-    generatedAt: live.generatedAt,
-    protocolVersion: live.protocolVersion,
-    network: {
-      total: live.total,
-      enabled: live.enabled,
-      poseBanned: live.poseBanned
-    },
-    collateralCounts,
-    filters: {
-      q: url.searchParams.get('q') || '',
-      status,
-      collateral,
-      sort
-    },
-    page: safePage,
-    count,
-    total,
-    totalPages,
-    returned: pageItems.length,
-    items: pageItems.map((item) => ({
-      ...item,
-      paymentAgeRank: queueRanks.get(item.proTxHash || item.outpoint) ?? null,
-      registeredTime: registeredTimes.get(Number(item.registeredHeight)) ?? null
-    }))
-  };
-}
-
 async function addressData(address, txLimit = 100, utxoLimit = 100) {
   const result = await ai.invoke('get_address', {
     address,
@@ -2829,8 +2589,6 @@ async function handlePublicApi(req, res, url) {
         richlist: '/api/v1/richlist',
         supply: '/api/v1/supply',
         emission: '/api/v1/emission?height=',
-        smartnodes: '/api/v1/smartnodes?status=ENABLED&page=1&count=50&collateral=&q=&sort=pay-age-asc',
-        networkMap: '/api/v1/network-map?view=smartnodes',
         peers: '/api/v1/network/peers',
         marketPrice: '/api/v1/market-price',
         markets: '/api/v1/markets',
@@ -2849,13 +2607,8 @@ async function handlePublicApi(req, res, url) {
     return sendJson(res, 200, result.data);
   }
 
-  if (path === '/api/v1/smartnodes') {
-    return sendJson(res, 200, await smartnodeDirectory(url));
-  }
-
   if (path === '/api/v1/network-map') {
-    const view = url.searchParams.get('view') === 'peers' ? 'peers' : 'smartnodes';
-    return sendJson(res, 200, await networkMapData(view));
+    return sendJson(res, 200, await networkMapData());
   }
 
   if (path === '/api/v1/network/peers') {
@@ -2973,12 +2726,6 @@ async function handlePublicApi(req, res, url) {
     return sendText(res, 200, await rpc.call('getnetworkhashps'));
   }
 
-  if (path === '/api/getmasternodecount') {
-    const count = await rpc.call('smartnode', ['count']);
-    const total = typeof count === 'object' && count !== null ? (count.total ?? count.enabled ?? 0) : count;
-    return sendText(res, 200, total);
-  }
-
   if (path === '/ext/getmoneysupply') {
     const supply = await supplyData();
     return sendText(res, 200, supply.totalAmountYerb ?? 0);
@@ -3032,16 +2779,13 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/ext/getsummary') {
-    const [chain, network, supply, hashRate, count, market] = await Promise.all([
+    const [chain, network, supply, hashRate, market] = await Promise.all([
       rpc.call('getblockchaininfo'),
       rpc.call('getnetworkinfo'),
       supplyData(),
       rpc.call('getnetworkhashps').catch(() => null),
-      rpc.call('smartnode', ['count']).catch(() => null),
       nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
     ]);
-    const total = typeof count === 'object' && count !== null ? (count.total ?? null) : count;
-    const enabled = typeof count === 'object' && count !== null ? (count.enabled ?? null) : null;
     return sendJson(res, 200, {
       difficulty: chain.difficulty,
       difficultyHybrid: '',
@@ -3049,15 +2793,8 @@ async function handlePublicApi(req, res, url) {
       hashrate: hashRate,
       lastPrice: market?.ticker?.last ?? null,
       connections: network.connections,
-      masternodeCountOnline: enabled,
-      masternodeCountOffline: total !== null && enabled !== null ? Math.max(0, total - enabled) : null,
       blockcount: chain.blocks
     });
-  }
-
-  if (path === '/ext/getmasternodelist') {
-    const nodes = await allSmartnodes();
-    return sendJson(res, 200, nodes.items);
   }
 
   if (path === '/ext/getcurrentprice') {
@@ -3365,22 +3102,8 @@ async function handleApi(req, res, url) {
     const data = await cached('movement:100', 60000, () => recentMovementBlocks(rpc, 100));
     return sendJson(res, 200, { ...data, minimum, source: 'local Core scan (100 blocks)', items: data.items.filter(tx => toDuffs(tx.outputYerb) >= toDuffs(minimum)) });
   }
-  if (url.pathname.startsWith('/api/rewards/')) {
-    const address = decodeURIComponent(url.pathname.slice('/api/rewards/'.length));
-    if (!/^[1-9A-HJ-NP-Za-km-z]{26,40}$/.test(address)) return sendJson(res, 400, { error: 'Invalid address.' });
-    const validation = await rpc.call('validateaddress', [address]);
-    if (!validation.isvalid) return sendJson(res, 400, { error: 'Invalid address.' });
-    const blocks = apiInt(url.searchParams.get('blocks'), 1000, 100, 2000);
-    return sendJson(res, 200, await cached('rewards:' + address + ':' + blocks, 60000, () => smartnodeRewards(rpc, address, blocks, cached)));
-  }
-
   if (url.pathname === '/api/network-map') {
-    const view = url.searchParams.get('view') === 'peers' ? 'peers' : 'smartnodes';
-    return sendJson(res, 200, await networkMapData(view));
-  }
-
-  if (url.pathname === '/api/smartnodes') {
-    return sendJson(res, 200, await smartnodeDirectory(url));
+    return sendJson(res, 200, await networkMapData());
   }
 
   if (url.pathname.startsWith('/api/address/')) {
@@ -3539,15 +3262,14 @@ async function requestHandler(req, res) {
 
     if (url.pathname === '/'
       || url.pathname === '/blocks'
-      || ['/network', '/movement', '/rewards'].includes(url.pathname)
+      || ['/network', '/movement'].includes(url.pathname)
       || url.pathname === '/transactions'
       || url.pathname === '/addresses'
       || url.pathname === '/richlist'
       || url.pathname.startsWith('/block/')
       || url.pathname.startsWith('/tx/')
       || url.pathname.startsWith('/address/')
-      || url.pathname === '/smartnodes'
-      || url.pathname === '/masternodes'
+
       || url.pathname === '/node-map'
       || url.pathname === '/markets'
       || url.pathname.startsWith('/markets/')) {

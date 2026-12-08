@@ -1,7 +1,7 @@
 # Richest-address snapshots
 
 The rich list ranks confirmed, unspent **native YERB** by address. It includes
-immature coinbase rewards and locked smartnode collateral, excludes mempool
+immature coinbase rewards, excludes mempool
 changes, and does not treat addresses as individual owners. Native value in
 scripts without a single extractable destination is reported separately.
 Asset token quantities are not added to YERB balances.

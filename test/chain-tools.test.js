@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { decodeBlockTransactions, enrichTransaction, recentMovementBlocks, smartnodeRewards, toDuffs, fromDuffs } from '../src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, recentMovementBlocks, toDuffs, fromDuffs } from '../src/chain-tools.js';
 import { NetworkHistory } from '../src/network-history.js';
 const cached = (key, ttl, producer) => producer();
 test('input resolution calculates exact fees and preserves unavailable inputs', async () => {
@@ -30,20 +30,6 @@ test('movement scan excludes coinbase and reports exact output sums', async () =
   const data = await recentMovementBlocks(rpc, 2);
   assert.equal(data.blocksScanned, 2); assert.equal(data.fromHeight, 1);
   assert.equal(data.items.length, 2); assert.equal(data.items[0].outputYerb, '0.30000000');
-});
-test('payout lookup excludes future winners and ordinary transfers', async () => {
-  const rpc = { call: async (method, args) => {
-    if (method === 'getblockcount') return 100;
-    if (method === 'smartnode') return { 98: 'different-smartnode, payee', 99: 'payee', 100: 'payee', 101: 'payee' };
-    if (method === 'getblockhash') return 'hash' + args[0];
-    if (method === 'getblock') return { confirmations: 2, time: 123, tx: [
-      { txid: 'cb', vin: [{ coinbase: '00' }], vout: [{ value: 16, scriptPubKey: { addresses: ['payee'] } }] },
-      { txid: 'deposit', vin: [{ txid: 'ordinary' }], vout: [{ value: 1000, scriptPubKey: { addresses: ['payee'] } }] }
-    ] };
-  } };
-  const data = await smartnodeRewards(rpc, 'payee', 100);
-  assert.equal(data.items.length, 2); assert.equal(data.totalYerb, '32.00000000');
-  assert.ok(data.items.every(row => row.height <= 100 && row.txid === 'cb'));
 });
 test('network samples persist, deduplicate buckets and prune old observations', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'network-history-'));

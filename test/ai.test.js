@@ -30,8 +30,6 @@ test('publishes the planned read-only AI tool surface', () => {
     'get_address',
     'get_supply',
     'get_emission',
-    'get_smartnodes',
-    'get_smartnodes_by_collateral',
     'get_market_price'
   ]);
 });
@@ -47,56 +45,6 @@ test('rejects arbitrary or unknown RPC-style tool names', async () => {
   );
 });
 
-test('smartnode results omit wallet ownership metadata and filter collateral', async () => {
-  const gateway = createAiGateway({
-    rpc: fakeRpc({
-      protx: [
-        {
-          proTxHash: 'a'.repeat(64),
-          collateralHash: 'b'.repeat(64),
-          collateralIndex: 1,
-          collateralAddress: 'yCollateral',
-          collateralAmount: 69000,
-          needToUpgrade: false,
-          confirmations: 123,
-          operatorReward: 0,
-          state: {
-            service: '127.0.0.1:9999',
-            registeredHeight: 100,
-            lastPaidHeight: 200,
-            PoSePenalty: 0,
-            PoSeRevivedHeight: -1,
-            PoSeBanHeight: -1,
-            ownerAddress: 'yOwner',
-            votingAddress: 'yVoting',
-            payoutAddress: 'yPayee',
-            pubKeyOperator: 'operator-public-key'
-          },
-          wallet: {
-            hasOwnerKey: true,
-            ownsCollateral: true
-          }
-        },
-        {
-          proTxHash: 'c'.repeat(64),
-          collateralHash: 'd'.repeat(64),
-          collateralIndex: 0,
-          collateralAddress: 'yOtherCollateral',
-          collateralAmount: 100000,
-          needToUpgrade: false,
-          state: { PoSeBanHeight: -1 }
-        }
-      ]
-    })
-  });
-
-  const response = await gateway.invoke('get_smartnodes_by_collateral', { amount: 69000 });
-  assert.equal(response.data.total, 1);
-  assert.equal(response.data.items[0].collateral.amount, 69000);
-  assert.equal(response.data.items[0].status, 'ENABLED');
-  assert.equal('wallet' in response.data.items[0], false);
-  assert.equal('hasOwnerKey' in response.data.items[0], false);
-});
 
 test('invalid address lookup does not expose wallet metadata or require indexes', async () => {
   const calls = [];

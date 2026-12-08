@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-const render = source.slice(source.indexOf('async function renderAddress(address)'), source.indexOf('\n\nfunction smartnodeListHref'));
+const render = source.slice(source.indexOf('async function renderAddress(address)'), source.indexOf('function networkMapHasGeo'));
 async function page(data) {
   const app = { innerHTML: '' };
   const context = vm.createContext({ app, URLSearchParams, location: { search: '', hash: '' }, document: {},

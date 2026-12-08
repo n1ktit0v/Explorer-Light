@@ -222,15 +222,6 @@ POST /api/ai/v1/query
 POST /ext/ai/query
 \`\`\`
 
-Example:
-
-\`\`\`bash
-curl -s \
-  -H 'Content-Type: application/json' \
-  -d '{"tool":"get_smartnodes_by_collateral","arguments":{"amount":69000}}' \
-  http://127.0.0.1:3001/api/ai/v1/query
-\`\`\`
-
 Current tools:
 
 - \`get_network_summary\`
@@ -240,8 +231,6 @@ Current tools:
 - \`get_address\`
 - \`get_supply\`
 - \`get_emission\`
-- \`get_smartnodes\`
-- \`get_smartnodes_by_collateral\`
 - \`get_market_price\`
 
 The AI gateway contains no LLM dependency. An external AI or agent chooses among the published tools; Explorer Light executes only the fixed read-only allowlist.
@@ -338,7 +327,6 @@ The included \`deploy/\` examples provide a local systemd service and nginx reve
 6. \`/api/ai/status\` reports a synced, read-only gateway.
 7. \`get_network_summary\` returns live Core data.
 8. \`get_emission\` returns the Core block subsidy.
-9. \`get_smartnodes_by_collateral\` returns public Smartnode data without wallet metadata.
 10. With \`addressindex=1\`, \`get_address\` returns address history without an Explorer database.
 12. Unknown AI tool names such as \`sendrawtransaction\` are rejected.
 13. Stop \`42d\` and confirm the explorer reports RPC unavailable without crashing.
@@ -371,24 +359,13 @@ Explorer Light exposes a read-only public API backed directly by 42-coin Core an
 Database-dependent legacy routes that cannot be reproduced faithfully without restoring a separate explorer database return HTTP 501 instead of fabricated data.
 
 
-### Smartnode explorer
-
-- `/smartnodes` lists deterministic smartnodes currently known to 42-coin Core and defaults to `ENABLED` nodes.
-- `/masternodes` is retained as a compatibility browser alias.
-- The page merges live `smartnodelist json` data with `protx list registered true` data.
-- Filters include status, collateral amount, search text, and sorting.
-- The public API is `/api/v1/smartnodes`.
-- The displayed pay-age rank is based on oldest last-paid block among enabled nodes and is informational only; it is not a prediction of the next payment winner.
-
 
 ### Network map
 
-- `/node-map` provides a global map with **Network Nodes** and **Smartnodes** views.
-- Network Nodes are the peers currently connected to this Explorer-Light Core node through `getpeerinfo`.
-- Smartnodes are read from the deterministic Smartnode set already exposed by Core.
+- `/node-map` provides a global map of the peers currently connected to this Explorer-Light Core node through `getpeerinfo`.
 - Node locations are approximate IP-geolocation results only; exact operator locations are not exposed.
 - IP geolocation runs server-side, is cached, and is never requested directly from visitors' browsers.
-- The public API is `/api/v1/network-map?view=smartnodes` or `?view=peers`.
+- The public API is `/api/v1/network-map`.
 - Explorer-Light remains database-free; the geolocation cache is ephemeral runtime cache rather than a blockchain/explorer database.
 
 ### Rich list
@@ -407,8 +384,7 @@ Address pages show 40 transactions and 30 unspent outputs per page, with separat
 
 - `/network`: five-minute hashrate/difficulty samples retained for 30 days, plus current peer information and outbound-peer `addnode` commands. Samples start when deployed; missing periods are not backfilled. Set `NETWORK_HISTORY_FILE` to override the default alongside the market-history file.
 - `/movement`: filters non-coinbase transactions in the last 100 blocks by total native output value. Totals include change and do not identify transfers between owners.
-- `/rewards`: checks up to 2,000 recent blocks using Core's scheduled Smartnode winners and matching confirmed coinbase outputs. Totals cover only the displayed range, with at most 100 matching blocks. Another coinbase reward to the same address can be included; this is not a lifetime-earnings calculation.
 - Address QR codes are generated locally by the pinned `qrcode` package. Run `npm ci --omit=dev --ignore-scripts` after updating dependencies.
 - Transaction fees are calculated only when every previous output resolves and input value is at least output value. Coinbase and unavailable previous outputs are explicitly labelled. Resolution is capped at 200 inputs with a bounded previous-output cache.
 
-New API routes mirror these pages: `/api/network-history?days=7`, `/api/peers`, `/api/movement?minimum=1000`, `/api/rewards/:address?blocks=1000`, `/api/qr/:address`.
+New API routes mirror these pages: `/api/network-history?days=7`, `/api/peers`, `/api/movement?minimum=1000`, `/api/qr/:address`.

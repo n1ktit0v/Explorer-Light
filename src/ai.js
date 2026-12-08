@@ -58,39 +58,6 @@ function duffsToYerb(value) {
   return (Number(value) / DUFFS_PER_YERB).toFixed(8);
 }
 
-function normalizeSmartnode(item) {
-  const state = item?.state || {};
-  const poseBanHeight = state.PoSeBanHeight ?? state.poseBanHeight ?? -1;
-  const needToUpgrade = Boolean(item?.needToUpgrade);
-  const status = poseBanHeight !== -1
-    ? 'POSE_BANNED'
-    : (needToUpgrade ? 'COLLATERAL_NOT_PAYABLE' : 'ENABLED');
-
-  return {
-    proTxHash: item?.proTxHash ?? null,
-    status,
-    service: state.service ?? null,
-    collateral: {
-      txid: item?.collateralHash ?? null,
-      index: item?.collateralIndex ?? null,
-      address: item?.collateralAddress ?? null,
-      amount: item?.collateralAmount ?? null
-    },
-    confirmations: item?.confirmations ?? null,
-    needToUpgrade,
-    operatorReward: item?.operatorReward ?? null,
-    registeredHeight: state.registeredHeight ?? null,
-    lastPaidHeight: state.lastPaidHeight ?? null,
-    PoSePenalty: state.PoSePenalty ?? null,
-    PoSeRevivedHeight: state.PoSeRevivedHeight ?? null,
-    PoSeBanHeight: poseBanHeight,
-    ownerAddress: state.ownerAddress ?? null,
-    votingAddress: state.votingAddress ?? null,
-    payoutAddress: state.payoutAddress ?? null,
-    pubKeyOperator: state.pubKeyOperator ?? null
-  };
-}
-
 function rpcReason(error) {
   if (error instanceof RpcError) {
     return {
@@ -104,7 +71,7 @@ function rpcReason(error) {
 export const AI_TOOL_DEFINITIONS = Object.freeze([
   {
     name: 'get_network_summary',
-    description: 'Return a compact live 42-coin chain, peer, mempool, smartnode, and current-emission summary.',
+    description: 'Return a compact live 42-coin chain, peer, mempool, and current-emission summary.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
   },
   {
@@ -179,38 +146,6 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
     }
   },
   {
-    name: 'get_smartnodes',
-    description: 'Return sanitized public deterministic smartnode data with optional status/collateral filters.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        status: {
-          type: 'string',
-          enum: ['ALL', 'ENABLED', 'POSE_BANNED', 'COLLATERAL_NOT_PAYABLE'],
-          default: 'ALL'
-        },
-        collateral_amount: { type: 'number', minimum: 0 },
-        offset: { type: 'integer', minimum: 0, default: 0 },
-        limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'get_smartnodes_by_collateral',
-    description: 'Return sanitized public smartnodes matching an exact collateral amount.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        amount: { type: 'number', minimum: 0 },
-        offset: { type: 'integer', minimum: 0, default: 0 },
-        limit: { type: 'integer', minimum: 1, maximum: 500, default: 500 }
-      },
-      required: ['amount'],
-      additionalProperties: false
-    }
-  },
-  {
     name: 'get_market_price',
     description: 'Return market price data from an administrator-configured read-only JSON endpoint, when configured.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
@@ -235,11 +170,10 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
   async function getNetworkSummary() {
     return cache('ai:network-summary', 5000, async () => {
-      const [chain, network, mempool, smartnodes] = await Promise.all([
+      const [chain, network, mempool] = await Promise.all([
         rpc.call('getblockchaininfo'),
         rpc.call('getnetworkinfo'),
-        rpc.call('getmempoolinfo'),
-        rpc.call('smartnode', ['count']).catch(() => null)
+        rpc.call('getmempoolinfo')
       ]);
 
       let emission = null;
@@ -290,7 +224,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
           bytes: mempool.bytes,
           usage: mempool.usage
         },
-        smartnodes,
         emission
       };
     });
@@ -588,55 +521,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     });
   }
 
-  async function loadSmartnodes() {
-    return cache('ai:smartnodes:registered', 15000, async () => {
-      const rows = await rpc.call('protx', ['list', 'registered', true]);
-      if (!Array.isArray(rows)) return [];
-      return rows.map(normalizeSmartnode);
-    });
-  }
-
-  async function getSmartnodes(args) {
-    const limit = intArg(args.limit, 100, 1, 500, 'limit');
-    const offset = intArg(args.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset');
-    const status = String(args.status || 'ALL').toUpperCase();
-    const allowedStatuses = new Set(['ALL', 'ENABLED', 'POSE_BANNED', 'COLLATERAL_NOT_PAYABLE']);
-    if (!allowedStatuses.has(status)) {
-      throw new AiToolError('Unknown smartnode status filter.', { code: 'INVALID_ARGUMENT' });
-    }
-
-    const collateralAmount = args.collateral_amount === undefined
-      ? null
-      : numberArg(args.collateral_amount, 'collateral_amount');
-
-    let rows = await loadSmartnodes();
-    if (status !== 'ALL') rows = rows.filter((row) => row.status === status);
-    if (collateralAmount !== null) {
-      rows = rows.filter((row) => Number(row.collateral.amount) === collateralAmount);
-    }
-
-    const total = rows.length;
-    const items = rows.slice(offset, offset + limit);
-    return {
-      total,
-      returned: items.length,
-      offset,
-      limit,
-      truncated: offset + items.length < total,
-      items
-    };
-  }
-
-  async function getSmartnodesByCollateral(args) {
-    const amount = numberArg(args.amount, 'amount');
-    return getSmartnodes({
-      collateral_amount: amount,
-      status: 'ALL',
-      offset: args.offset,
-      limit: args.limit ?? 500
-    });
-  }
-
   async function getMarketPrice() {
     if (!marketPriceUrl) {
       return {
@@ -691,8 +575,6 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     get_address: getAddress,
     get_supply: getSupply,
     get_emission: getEmission,
-    get_smartnodes: getSmartnodes,
-    get_smartnodes_by_collateral: getSmartnodesByCollateral,
     get_market_price: getMarketPrice
   };
 

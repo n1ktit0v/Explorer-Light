@@ -2,30 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('network map tolerates 42d builds without smartnodelist/protx RPC methods', async () => {
-  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  assert.ok(server.includes("rpc.call('smartnodelist', ['json']).catch(() => ({}))"));
-  assert.ok(server.includes("rpc.call('protx', ['list', 'registered', true]).catch(() => null)"));
-});
 
 test('network map defaults to the peers view when no view param is present', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';"));
+  assert.ok(app.includes("const view = 'peers';"));
 });
 
-test('network map hides the smartnodes tab and the status legend', async () => {
-  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  const mapView = app.slice(app.indexOf('async function renderNetworkMap('), app.indexOf('async function route('));
-  assert.ok(!mapView.includes('href="/node-map?view=smartnodes"'));
-  assert.ok(!mapView.includes('class="map-legend"'));
-  assert.ok(!mapView.includes('map-legend-item'));
-  assert.ok(!mapView.includes('network-map-tabs'));
-  assert.ok(!mapView.includes("['Offline', stats.offline, 'offline']"));
-  assert.ok(!mapView.includes("['PoSe banned', stats.poseBanned, 'pose-banned']"));
-  assert.ok(!mapView.includes('View currently connected network peers around the world.'));
-  assert.ok(!mapView.includes('registered Smartnodes around the world'));
-  assert.ok(!mapView.includes('42-coin peer geography'));
-});
 
 test('network map pins counter-scale against map zoom', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');

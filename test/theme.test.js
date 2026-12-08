@@ -179,7 +179,7 @@ test('API nav tab is marked current on the info page', async () => {
   assert.ok(html.includes('href="/info" aria-current="page"'));
 });
 
-test('API docs do not advertise masternode endpoints (42-coin has smartnodes only)', async () => {
+test('API docs do not advertise masternode or smartnode endpoints', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('GET /api/getmasternodecount'));

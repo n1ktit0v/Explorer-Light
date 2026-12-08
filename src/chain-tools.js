@@ -92,27 +92,3 @@ export async function recentMovementBlocks(rpc, count = 100) {
   }
   return { tip, fromHeight: blocks.at(-1)?.height ?? tip, blocksScanned: blocks.length, items };
 }
-export async function smartnodeRewards(rpc, address, count = 1000, cached = (key, ttl, producer) => producer()) {
-  const tip = await rpc.call('getblockcount');
-  const tipHash = await rpc.call('getblockhash', [tip]);
-  const winners = await cached('reward-winners:' + tip + ':' + count, 60000, () => rpc.call('smartnode', ['winners', String(count)]));
-  const heights = Object.entries(winners).filter(([height, payees]) => Number(height) <= tip && Number(height) >= Math.max(1, tip - count + 1) && String(payees).split(',')[0].trim() === address)
-    .map(([height]) => Number(height)).sort((a, b) => b - a);
-  const items = [];
-  for (let i = 0; i < Math.min(100, heights.length); i += 5) {
-    const rows = await Promise.all(heights.slice(i, Math.min(i + 5, 100)).map(async height => {
-      const hash = await rpc.call('getblockhash', [height]);
-      const block = await callVerbose(rpc, 'getblock', hash, 2);
-      block.tx = await decodeBlockTransactions(rpc, block);
-      const coinbase = block.tx?.find(tx => tx.vin?.some(input => input.coinbase));
-      const outputs = coinbase?.vout?.filter(output => outputDestinations(output).includes(address)) || [];
-      if (!outputs.length || Number(block.confirmations) < 1) return null;
-      return { height, blockHash: hash, txid: coinbase.txid, time: block.time,
-        amountYerb: fromDuffs(outputs.reduce((sum, output) => sum + toDuffs(output.value), 0n)) };
-    }));
-    items.push(...rows.filter(Boolean));
-  }
-  if (await rpc.call('getblockhash', [tip]) !== tipHash) throw new Error('Chain changed during reward lookup.');
-  return { address, fromHeight: Math.max(1, tip - count + 1), toHeight: tip, truncated: heights.length > 100,
-    totalYerb: fromDuffs(items.reduce((sum, item) => sum + toDuffs(item.amountYerb), 0n)), items };
-}

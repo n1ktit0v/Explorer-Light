@@ -1570,7 +1570,7 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a><a href="/rewards?address=' + encodeURIComponent(data.address) + '">PAYOUT HISTORY</a>' + copyButton(data.address, 'address')) +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a>' + copyButton(data.address, 'address')) +
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     historyNotice +
@@ -1596,152 +1596,6 @@ async function renderAddress(address) {
   void updateWatchedAddressNote();
   if (['#activity', '#unspent'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
-
-
-function smartnodeListHref(params, page) {
-  const next = new URLSearchParams();
-  const q = (params.get('q') || '').trim();
-  const status = params.get('status') || 'ENABLED';
-  const collateral = params.get('collateral') || '';
-  const sort = params.get('sort') || 'pay-age-asc';
-
-  if (q) next.set('q', q);
-  if (status && status !== 'ENABLED') next.set('status', status);
-  if (collateral) next.set('collateral', collateral);
-  if (sort && sort !== 'pay-age-asc') next.set('sort', sort);
-  if (page > 1) next.set('page', String(page));
-
-  const query = next.toString();
-  return '/smartnodes' + (query ? '?' + query : '');
-}
-
-function smartnodeSortHref(params, key) {
-  const current = params.get('sort') || 'pay-age-asc';
-  const nextSort = current === key + '-asc' ? key + '-desc' : key + '-asc';
-  const next = new URLSearchParams();
-
-  const q = (params.get('q') || '').trim();
-  const status = params.get('status') || 'ENABLED';
-  const collateral = params.get('collateral') || '';
-
-  if (q) next.set('q', q);
-  if (status && status !== 'ENABLED') next.set('status', status);
-  if (collateral) next.set('collateral', collateral);
-  next.set('sort', nextSort);
-
-  return '/smartnodes?' + next.toString();
-}
-
-function smartnodeSortHeader(label, key, currentSort) {
-  const activeAsc = currentSort === key + '-asc';
-  const activeDesc = currentSort === key + '-desc';
-  const arrow = activeAsc ? '↑' : (activeDesc ? '↓' : '↕');
-  const activeClass = activeAsc || activeDesc ? ' active' : '';
-
-  return '<a class="sort-header' + activeClass + '" href="' +
-    smartnodeSortHref(new URLSearchParams(location.search), key) +
-    '" title="Sort by ' + esc(label) + '">' +
-    '<span>' + esc(label) + '</span><span class="sort-arrow" aria-hidden="true">' + arrow + '</span>' +
-    '</a>';
-}
-
-async function renderSmartnodes() {
-  renderLoading('Reading smartnodes from 42-coin Core');
-
-  const params = new URLSearchParams(location.search);
-  const request = new URLSearchParams({
-    q: (params.get('q') || '').trim(),
-    status: params.get('status') || 'ENABLED',
-    collateral: params.get('collateral') || '',
-    sort: params.get('sort') || 'pay-age-asc',
-    page: String(Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1)),
-    count: '50'
-  });
-
-  const data = await api('/api/smartnodes?' + request.toString());
-  setRpcState('online', 'Core online');
-  document.title = 'Smartnodes · 42-coin Explorer';
-
-  const collateralOptions = Object.entries(data.collateralCounts || {})
-    .filter(([amount]) => amount !== 'unknown')
-    .sort((a, b) => Number(a[0]) - Number(b[0]))
-    .map(([amount, count]) =>
-      '<option value="' + esc(amount) + '"' + (request.get('collateral') === amount ? ' selected' : '') +
-      '>' + number(amount) + ' 42 (' + number(count) + ')</option>'
-    ).join('');
-
-  const enabled = Number(data.network?.enabled || 0);
-  const total = Number(data.network?.total || 0);
-  const poseBanned = Number(data.network?.poseBanned || 0);
-
-  const collateralRail = Object.entries(data.collateralCounts || {})
-    .filter(([amount]) => amount !== 'unknown')
-    .sort((a, b) => Number(a[0]) - Number(b[0]))
-    .map(([amount, count]) =>
-      '<span><b>' + number(amount) + '</b><small>42</small><strong>' + number(count) + '</strong></span>'
-    ).join('');
-
-  const nodeRows = data.items.length
-    ? data.items.map((node) => {
-        const payout = node.payoutAddress
-          ? '<a class="mono node-payout" title="' + esc(node.payoutAddress) + '" href="/address/' + encodeURIComponent(node.payoutAddress) + '">' + esc(node.payoutAddress) + '</a>'
-          : '<span class="muted">—</span>';
-        return '<div class="node-stream-row">' +
-          '<span class="node-status-dot ' + smartnodeStatusClass(node.status) + '"></span>' +
-          '<span class="node-pay-rank">' + (node.paymentAgeRank === null ? '—' : number(node.paymentAgeRank)) + '</span>' +
-          '<span class="node-service"><b>' + esc(shortService(node.service)) + '</b><code>' + esc(compactHash(node.proTxHash || node.outpoint)) + '</code></span>' +
-          '<span class="node-payout-wrap"><small>42-COIN PAYOUT</small>' + payout + '</span>' +
-          '<span class="node-collateral"><b>' + (node.collateralAmount === null ? '—' : number(node.collateralAmount)) + '</b><small>42</small></span>' +
-          '<span class="node-paid"><small>LAST PAID</small><b>' + (Number(node.lastPaidBlock) > 0 ? 'BLOCK ' + number(node.lastPaidBlock) : 'NEVER') + '</b></span>' +
-          '<span class="node-pose"><small>POSE</small><b>' + number(node.PoSePenalty) + '</b></span>' +
-          '<span class="smartnode-status ' + smartnodeStatusClass(node.status) + '">' + esc(node.status) + '</span>' +
-        '</div>';
-      }).join('')
-    : '<div class="ledger-empty">No smartnodes matched these filters.</div>';
-
-  const pageLinks =
-    '<div class="rail-pagination">' +
-      (data.page > 1 ? '<a href="' + smartnodeListHref(params, data.page - 1) + '">← PREV</a>' : '<span></span>') +
-      '<span>PAGE ' + number(data.page) + ' / ' + number(data.totalPages) + '</span>' +
-      (data.page < data.totalPages ? '<a href="' + smartnodeListHref(params, data.page + 1) + '">NEXT →</a>' : '<span></span>') +
-    '</div>';
-
-  app.innerHTML =
-    ledgerHeader('SMARTNODE NETWORK', 'Smartnodes', number(enabled) + ' enabled', '<a href="/node-map?view=smartnodes">NETWORK MAP ↗</a><a href="/rewards">PAYOUT HISTORY</a><a href="/">LIVE CHAIN</a>') +
-    telemetryRail([
-      { label: 'ENABLED', value: number(enabled), note: total ? ((enabled / total) * 100).toFixed(1) + '%' : '—' },
-      { label: 'REGISTERED', value: number(total), note: 'deterministic' },
-      { label: 'POSE BANNED', value: number(poseBanned), note: 'current' },
-      { label: 'PROTOCOL', value: data.protocolVersion === null ? '—' : number(data.protocolVersion), note: 'local Core' }
-    ]) +
-    '<section class="collateral-rail"><span class="rail-label">COLLATERAL</span>' + collateralRail + '</section>' +
-    '<form class="rail-filter smartnode-rail-filter" action="/smartnodes" method="get">' +
-      '<input name="q" value="' + esc(request.get('q')) + '" placeholder="IP, payout address, ProTx…">' +
-      '<select name="status"><option value="ENABLED"' + (request.get('status') === 'ENABLED' ? ' selected' : '') + '>ENABLED</option><option value="ALL"' + (request.get('status') === 'ALL' ? ' selected' : '') + '>ALL</option><option value="POSE_BANNED"' + (request.get('status') === 'POSE_BANNED' ? ' selected' : '') + '>POSE BANNED</option></select>' +
-      '<select name="collateral"><option value="">ALL COLLATERAL</option>' + collateralOptions + '</select>' +
-      '<select name="sort"><option value="pay-age-asc"' + (request.get('sort') === 'pay-age-asc' ? ' selected' : '') + '>PAY AGE ↑</option><option value="pay-age-desc"' + (request.get('sort') === 'pay-age-desc' ? ' selected' : '') + '>PAY AGE ↓</option><option value="collateral-desc"' + (request.get('sort') === 'collateral-desc' ? ' selected' : '') + '>COLLATERAL ↓</option><option value="last-paid-asc"' + (request.get('sort') === 'last-paid-asc' ? ' selected' : '') + '>LAST PAID ↑</option><option value="registered-asc"' + (request.get('sort') === 'registered-asc' ? ' selected' : '') + '>REGISTERED ↑</option></select>' +
-      '<button type="submit">FILTER</button>' +
-    '</form>' +
-    '<section class="ledger-section">' +
-      railHeading('NODE STREAM', number(data.total) + ' matching smartnodes', 'pay age · service · payout · collateral · state') +
-      '<div class="node-stream-head"><span></span><span>RANK</span><span>SERVICE / PROTX</span><span>42-COIN PAYOUT</span><span>COLLATERAL</span><span>LAST PAID</span><span>POSE</span><span>STATUS</span></div>' +
-      '<div class="node-stream">' + nodeRows + '</div>' +
-      pageLinks +
-    '</section>';
-}
-
-
-function networkMapSeverity(status) {
-  const order = {
-    'online': 1,
-    'slow': 2,
-    'penalized': 3,
-    'offline': 4,
-    'pose-banned': 5
-  };
-  return order[status] || 0;
-}
-
 function networkMapHasGeo(item) {
   return Boolean(
     item?.geo
@@ -1897,7 +1751,7 @@ async function renderNetworkMap() {
   renderLoading('Locating 42-coin network nodes');
 
   const params = new URLSearchParams(location.search);
-  const view = params.get('view') === 'smartnodes' ? 'smartnodes' : 'peers';
+  const view = 'peers';
   const allowedFilters = new Set(['all', 'countries', 'reachable', 'offline', 'pose-banned', 'plotted', 'unlocated', 'online', 'slow', 'penalized']);
   let activeFilter = allowedFilters.has(params.get('filter')) ? params.get('filter') : 'all';
 
@@ -2588,29 +2442,10 @@ async function renderMovements() {
     '<p>' + (data.source ? esc(data.source) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     (data.items.length ? data.items.map(tx => '<a class="movement-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '"><code>' + esc(compactHash(tx.txid)) + '</code><strong>' + esc(tx.outputYerb) + ' 42</strong><span>' + esc(isoTime(tx.time)) + '</span><span>Block ' + number(tx.height) + '</span></a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
 }
-
-async function renderRewards() {
-  const params = new URLSearchParams(location.search);
-  const address = (params.get('address') || '').trim();
-  const blocks = [100,500,1000,2000].includes(Number(params.get('blocks'))) ? Number(params.get('blocks')) : 1000;
-  document.title = 'Smartnode payouts · 42-coin Explorer';
-  const form = '<form class="tool-form" action="/rewards"><label>Payout address<input name="address" required maxlength="40" value="' + esc(address) + '" placeholder="42-coin payout address"></label><label>Recent blocks<select name="blocks">' + [100,500,1000,2000].map(count => '<option' + (count === blocks ? ' selected' : '') + '>' + count + '</option>').join('') + '</select></label><button>Check payouts</button></form>';
-  app.innerHTML = ledgerHeader('SMARTNODE PAYMENTS', 'Verified recent payouts', 'Scheduled payees checked against confirmed coinbase outputs', '<a href="/smartnodes">SMARTNODES</a>') + form +
-    '<p>This is a recent block-window lookup, not lifetime earnings. Only confirmed coinbase outputs to the scheduled Smartnode payee are counted. If mining or other coinbase rewards use the same address, those outputs can also be included.</p><div id="reward-results"></div>';
-  if (!address) return;
-  const target = document.getElementById('reward-results'); target.textContent = 'Checking scheduled payouts…';
-  try {
-    const data = await api('/api/rewards/' + encodeURIComponent(address) + '?blocks=' + blocks);
-    setRpcState('online', 'Core online');
-    target.innerHTML = '<p>Blocks ' + number(data.fromHeight) + '–' + number(data.toHeight) + ' · ' + number(data.items.length) + ' verified payouts · total ' + esc(data.totalYerb) + ' 42' + (data.truncated ? ' · latest 100 matching blocks only' : '') + '</p>' +
-      (data.items.length ? data.items.map(row => '<a class="movement-row" href="/tx/' + encodeURIComponent(row.txid) + '?block=' + encodeURIComponent(row.blockHash) + '"><span>Block ' + number(row.height) + '</span><strong>' + esc(row.amountYerb) + ' 42</strong><time>' + esc(isoTime(row.time)) + '</time></a>').join('') : '<div class="ledger-empty">No verified payouts to this address in the selected range.</div>');
-  } catch(error) { target.textContent = 'Payout lookup unavailable: ' + error.message; }
-}
-
 async function route(background = false) {
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
-  const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses', rewards: 'smartnodes' })[section] || section;
+  const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses' })[section] || section;
   document.querySelectorAll('.header-link').forEach(link => {
     const target = new URL(link.href).pathname.split('/')[1];
     if (target === activeSection) link.setAttribute('aria-current', 'page');
@@ -2626,7 +2461,6 @@ async function route(background = false) {
 
     if (parts[0] === 'network') return await renderNetworkHealth();
     if (parts[0] === 'movement') return await renderMovements();
-    if (parts[0] === 'rewards') return await renderRewards();
 
     if (parts[0] === 'transactions') {
       return await renderTransactions();
@@ -2650,9 +2484,6 @@ async function route(background = false) {
       return await renderAddress(decodeURIComponent(parts.slice(1).join('/')));
     }
 
-    if (parts[0] === 'smartnodes' || parts[0] === 'masternodes') {
-      return await renderSmartnodes();
-    }
 
     if (parts[0] === 'node-map') {
       return await renderNetworkMap();

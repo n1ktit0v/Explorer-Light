@@ -97,7 +97,7 @@ There is no natural-language execution endpoint in Explorer Light. A language mo
 
 ### get_network_summary
 
-Compact live chain, peer, mempool, Smartnode-count, and current-emission data.
+Compact live chain, peer, mempool, and current-emission data.
 
 \`\`\`json
 {"tool":"get_network_summary","arguments":{}}
@@ -192,41 +192,6 @@ Historical height:
 
 Uses Core's \`getblockstats\` subsidy value and returns both duffs and YERB.
 
-### get_smartnodes
-
-\`\`\`json
-{
-  "tool":"get_smartnodes",
-  "arguments":{
-    "status":"ENABLED",
-    "limit":100,
-    "offset":0
-  }
-}
-\`\`\`
-
-Optional status values:
-
-- \`ALL\`
-- \`ENABLED\`
-- \`POSE_BANNED\`
-- \`COLLATERAL_NOT_PAYABLE\`
-
-An exact \`collateral_amount\` may also be supplied.
-
-The source is \`protx list registered true\`, but Explorer Light removes Core's wallet-ownership metadata before returning a result.
-
-### get_smartnodes_by_collateral
-
-\`\`\`json
-{
-  "tool":"get_smartnodes_by_collateral",
-  "arguments":{"amount":69000}
-}
-\`\`\`
-
-This is intended for questions such as how many Smartnodes currently use 69,000 YERB collateral.
-
 ### get_asset
 
 \`\`\`json
@@ -290,7 +255,6 @@ Additional design rules:
 1. RPC credentials never leave the server.
 2. The public API maps to explicit read-only handlers; users cannot supply an RPC method name.
 3. AI POST bodies are capped by \`AI_MAX_BODY_BYTES\`.
-4. Smartnode wallet-ownership flags returned internally by \`protx\` are discarded.
 5. \`validateaddress\` results are reduced to public validation information; wallet ownership fields are not forwarded.
 6. Market data is disabled until an administrator explicitly configures a source.
 7. No LLM package or external AI dependency runs inside Explorer Light.
@@ -330,14 +294,6 @@ curl -s \
   http://127.0.0.1:3001/api/ai/v1/query | python3 -m json.tool
 \`\`\`
 
-69,000 YERB Smartnodes:
-
-\`\`\`bash
-curl -s \
-  -H 'Content-Type: application/json' \
-  -d '{"tool":"get_smartnodes_by_collateral","arguments":{"amount":69000}}' \
-  http://127.0.0.1:3001/api/ai/v1/query | python3 -m json.tool
-\`\`\`
 
 Address:
 

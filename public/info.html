@@ -78,7 +78,6 @@
         <article class="api-row"><div><code>GET /api/v1/address/:address</code><p>Address balance, total received, transaction IDs, and UTXOs.</p></div><span>path parameter</span></article>
         <article class="api-row"><div><code>GET /api/v1/supply</code><p>UTXO-set supply data from <code>gettxoutsetinfo</code>.</p></div><a href="/api/v1/supply">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/emission?height=</code><p>Block subsidy/emission details; defaults to the current tip.</p></div><a href="/api/v1/emission">Try</a></article>
-        <article class="api-row"><div><code>GET /api/v1/smartnodes?status=ENABLED&amp;page=1&amp;count=50&amp;collateral=&amp;q=</code><p>Live deterministic smartnode directory merged from Core smartnodelist and ProTx data. Defaults to active/ENABLED nodes.</p></div><a href="/api/v1/smartnodes?status=ENABLED&count=25">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/network/peers</code><p>Current peer connections reported by this 42-coin Core node.</p></div><a href="/api/v1/network/peers">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/market-price</code><p>Cross-exchange average 42/USDT price from all live feeds, 24h range, per-source breakdown, and market-cap estimate.</p></div><a href="/api/v1/market-price">Try</a></article>
         <article class="api-row"><div><code>GET /api/v1/markets</code><p>Configured AltQuick, NoFinex, XBTS, PancakeSwap BSC, and Raydium Solana market feeds with normalized ticker and valuation data.</p></div><a href="/api/v1/markets">Try</a></article>
@@ -123,8 +122,8 @@
         <article class="api-row"><div><code>GET /ext/getaddresstxs/:address/:start/:length</code><p>Indexed transaction IDs for an address. Length is capped at 100.</p></div><span>path parameters</span></article>
         <article class="api-row"><div><code>GET /ext/gettx/:txid</code><p>Decoded transaction.</p></div><span>path parameter</span></article>
         <article class="api-row"><div><code>GET /ext/getnetworkpeers</code><p>Current peers only. Explorer-Light does not maintain a 24-hour peer/geolocation database.</p></div><a href="/ext/getnetworkpeers">Try</a></article>
-        <article class="api-row"><div><code>GET /ext/getbasicstats</code><p>Block count, supply, live NoFinex 42/USDT price, and smartnode total.</p></div><a href="/ext/getbasicstats">Try</a></article>
-        <article class="api-row"><div><code>GET /ext/getsummary</code><p>Difficulty, supply, hash rate, connections, block count, and smartnode counts.</p></div><a href="/ext/getsummary">Try</a></article>
+        <article class="api-row"><div><code>GET /ext/getbasicstats</code><p>Block count, money supply, and live cross-exchange 42/USDT price.</p></div><a href="/ext/getbasicstats">Try</a></article>
+        <article class="api-row"><div><code>GET /ext/getsummary</code><p>Difficulty, supply, hash rate, connections, and block count.</p></div><a href="/ext/getsummary">Try</a></article>
         <article class="api-row"><div><code>GET /ext/getcurrentprice</code><p>Compatibility route returning the current cross-exchange 42/USDT market price.</p></div><a href="/ext/getcurrentprice">Try</a></article>
       </div>
     </section>
@@ -151,6 +150,6 @@
       <a href="/api/v1">API JSON</a>
     </div>
   </footer>
-<section><h2>Richest addresses</h2><p><a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native 42 balances, snapshot height/hash, update time, and stale flag. Includes immature rewards and locked collateral; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.</p></section>
+<section><h2>Richest addresses</h2><p><a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native 42 balances, snapshot height/hash, update time, and stale flag. Includes immature rewards; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.</p></section>
 </body>
 </html>
