@@ -302,7 +302,7 @@ AI_API_ENABLED=true
 AI_MAX_BODY_BYTES=32768
 
 # Optional
-# AI_MARKET_PRICE_URL=https://trusted.example/yerb-price.json
+# AI_MARKET_PRICE_URL=https://trusted.example/42-price.json
 \`\`\`
 
 Set \`AI_API_ENABLED=false\` to remove the AI routes from the public interface.

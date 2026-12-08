@@ -257,7 +257,7 @@ AI_API_ENABLED=true
 AI_MAX_BODY_BYTES=32768
 
 # Optional trusted read-only JSON market source:
-# AI_MARKET_PRICE_URL=https://example.org/yerb-price.json
+# AI_MARKET_PRICE_URL=https://example.org/42-price.json
 \`\`\`
 
 Market-price retrieval remains disabled until a source is explicitly configured.
