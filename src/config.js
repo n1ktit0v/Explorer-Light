@@ -41,25 +41,8 @@ function csvEnv(name, fallback) {
     .filter(Boolean);
 }
 
-// State dir lives at /var/lib/42-explorer. On first start after an upgrade the
-// previous state directories are renamed into it, so market history and other
-// snapshots survive the move; if rename is not permitted, fall back to reading
-// the old directory in place.
 function stateDirPath() {
-  const preferred = '/var/lib/42-explorer';
-  const previous = '/var/lib/42-coin-explorer-light';
-  const legacy = '/var/lib/yerbas-explorer-light';
-  if (fs.existsSync(preferred)) return preferred;
-  for (const old of [previous, legacy]) {
-    if (!fs.existsSync(old)) continue;
-    try {
-      fs.renameSync(old, preferred);
-      return preferred;
-    } catch {
-      return old;
-    }
-  }
-  return preferred;
+  return '/var/lib/42-explorer';
 }
 
 function defaultMarketHistoryFile() {
