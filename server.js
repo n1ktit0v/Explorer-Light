@@ -3207,6 +3207,7 @@ const staticFiles = new Map([
   ['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
+  ['/theme-boot.js', ['theme-boot.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/42-coin-logo.png', ['42-coin-logo.png', 'image/png']],
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]
