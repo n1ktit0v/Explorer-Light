@@ -1956,11 +1956,11 @@ async function renderNetworkMap() {
         '</div>' +
         '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
+          '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
           '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
           '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
         '</div>' +
         '<div class="map-corner-tr">' +
-          '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
           '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
         '</div>' +
         '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view</button>' +
