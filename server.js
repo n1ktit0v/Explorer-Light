@@ -3229,6 +3229,7 @@ async function handleApi(req, res, url) {
           .map(point => [point.timestamp, point])).values()];
         return [marketStoreKey(market), {
           '24h': referenceHistoryWindow(entries, 24, now),
+          '7d': marketHistory7d(entries, marketNumber(market.ticker?.last), market.quote, market.exchangeName),
           '30d': referenceHistoryWindow(entries, 30 * 24, now)
         }];
       }))),

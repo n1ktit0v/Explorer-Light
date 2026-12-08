@@ -604,7 +604,8 @@ async function renderMarkets() {
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
       const market = data.markets.find(row => (row.exchange + '-' + (row.tickerId || row.pair || row.exchange)) === slot.dataset.marketId);
-      const history = range === '7d' ? market.history7d : data.exchangeHistoryRanges?.[market.exchange + '-' + (market.tickerId || market.pair || market.exchange)]?.[range];
+      const history = data.exchangeHistoryRanges?.[market.exchange + '-' + (market.tickerId || market.pair || market.exchange)]?.[range]
+        || (range === '7d' ? market.history7d : null);
       slot.innerHTML = marketSparkline(history, market.quote, market.exchangeName, range);
     }
     bindMarketSparklines(app, range);
