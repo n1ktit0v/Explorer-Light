@@ -2625,7 +2625,18 @@ searchForm.addEventListener('submit', async (event) => {
 });
 
 window.addEventListener('42-coin-layout-theme-change', () => {
-  route();
+  const footerVersion = document.getElementById('footer-version');
+if (footerVersion) {
+  footerVersion.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(footerVersion.textContent.trim());
+      footerVersion.title = 'Copied!';
+      setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
+    } catch { /* clipboard unavailable */ }
+  });
+}
+
+route();
 });
 
 
