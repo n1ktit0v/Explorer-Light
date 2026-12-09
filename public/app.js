@@ -1865,7 +1865,7 @@ async function renderNetworkMap() {
         g.setAttribute('class', 'map-country-extra-labels');
         for (const l of labels) {
           const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          t.setAttribute('class', 'map-text map-text-extra' + (l.major ? ' map-text-major' : ''));
+          t.setAttribute('class', 'map-text map-text-extra' + (l.rank <= 2 ? ' map-text-major' : '') + (l.rank > 4 ? ' map-text-tiny' : ''));
           t.setAttribute('x', String(Math.round(l.left * 36)));
           t.setAttribute('y', String(Math.round(l.top * 36)));
           t.textContent = l.text;
@@ -2028,6 +2028,7 @@ async function renderNetworkMap() {
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
+    canvas.classList.toggle('map-ultra-zoom', mapView.scale >= 6);
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
