@@ -3205,6 +3205,7 @@ const staticFiles = new Map([
   ['/world-map.svg', ['world-map.svg', 'image/svg+xml']],
   ['/world-map-azimuthal.svg', ['world-map-azimuthal.svg', 'image/svg+xml', 'no-cache']],
   ['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']],
+  ['/map-country-labels.json', ['map-country-labels.json', 'application/json', 'no-cache']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
   ['/theme-boot.js', ['theme-boot.js', 'text/javascript; charset=utf-8']],

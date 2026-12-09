@@ -9740,6 +9740,22 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-base .map-text { fill: #eafaf3; font-family: var(--mono); font-weight: 700; font-size: calc(46px * var(--map-text-scale, 1)); paint-order: stroke; stroke: rgba(2, 10, 8, .95); stroke-width: calc(7px * var(--map-text-scale, 1)); stroke-linejoin: round; opacity: 0; transition: opacity .8s ease; }
 .network-map-base .map-text-major { font-size: calc(58px * var(--map-text-scale, 1)); }
 .network-map-base .map-text-active { opacity: .95; }
+.network-map-country-labels { position: absolute; inset: 0; pointer-events: none; }
+.map-country-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 700 max(9px, calc(13px * var(--map-text-scale, 1))) var(--mono);
+  color: #eafaf3;
+  paint-order: stroke;
+  text-shadow: 0 0 0 transparent;
+  -webkit-text-stroke: calc(3px * var(--map-text-scale, 1)) rgba(2, 10, 8, .95);
+  opacity: 0;
+  transition: opacity .5s ease;
+  white-space: nowrap;
+}
+.map-country-label-major { font-weight: 800; }
+.network-map-canvas.map-detail-zoom .map-country-label { opacity: .92; }
+
 .map-detail-zoom .network-map-base .map-text-active { opacity: 1; }
 .map-close-zoom .network-map-base .map-text { opacity: .45; }
 .map-close-zoom .network-map-base .map-text-active { opacity: 1; }
