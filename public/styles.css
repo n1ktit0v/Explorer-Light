@@ -171,10 +171,10 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-decoration: none;
 }
 
-.hardfork-notice:hover {
+.hardfork-link {
+  color: #158cba;
   text-decoration: underline;
 }
 
