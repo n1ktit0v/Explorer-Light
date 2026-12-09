@@ -2733,7 +2733,19 @@ footerVersion.addEventListener('click', async () => {
     ta.remove();
   }
   footerVersion.title = ok ? 'Copied!' : 'Copy failed';
-  setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
+  let toast = footerVersion.parentElement ? footerVersion.parentElement.querySelector('.footer-copy-toast') : null;
+  if (!toast && footerVersion.parentElement) {
+    toast = document.createElement('span');
+    toast.className = 'footer-copy-toast';
+    footerVersion.parentElement.append(toast);
+  }
+  if (toast) {
+    toast.textContent = ok ? 'Copied!' : 'Copy failed';
+    toast.classList.add('visible');
+    setTimeout(() => { toast.classList.remove('visible'); footerVersion.title = 'Copy version'; }, 1200);
+  } else {
+    setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
+  }
 });
 }
 

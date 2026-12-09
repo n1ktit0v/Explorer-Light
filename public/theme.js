@@ -137,7 +137,19 @@
         ta.remove();
       }
       el.title = ok ? 'Copied!' : 'Copy failed';
-      setTimeout(() => { el.title = 'Copy version'; }, 1200);
+      let toast = el.parentElement ? el.parentElement.querySelector('.footer-copy-toast') : null;
+      if (!toast && el.parentElement) {
+        toast = document.createElement('span');
+        toast.className = 'footer-copy-toast';
+        el.parentElement.append(toast);
+      }
+      if (toast) {
+        toast.textContent = ok ? 'Copied!' : 'Copy failed';
+        toast.classList.add('visible');
+        setTimeout(() => { toast.classList.remove('visible'); el.title = 'Copy version'; }, 1200);
+      } else {
+        setTimeout(() => { el.title = 'Copy version'; }, 1200);
+      }
     });
   }
 

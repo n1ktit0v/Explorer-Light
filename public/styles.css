@@ -986,6 +986,20 @@ tbody tr:hover {
 
 .footer-version { cursor: pointer; }
 .footer-version:hover { color: var(--green-hot); }
+
+.footer-copy-toast {
+  margin-left: 6px;
+  color: var(--green, #2f9e6e);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+
+.footer-copy-toast.visible {
+  opacity: 1;
+}
 .footer-meta {
   display: flex;
   gap: 16px;
