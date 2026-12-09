@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
+import { execSync } from 'node:child_process';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
@@ -23,6 +25,27 @@ import { classifySearchInput } from './src/search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
+
+// Build version = short hash of the current git HEAD, resolved once at startup.
+// The footer version and asset ?v= cache-busters are injected from this at render time.
+function resolveBuildVersion() {
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch { /* fall through to .git parsing */ }
+  try {
+    const head = fsSync.readFileSync(path.join(__dirname, '.git', 'HEAD'), 'utf8').trim();
+    if (!head.startsWith('ref:')) return head.slice(0, 7);
+    const ref = head.slice(4).trim();
+    try {
+      return fsSync.readFileSync(path.join(__dirname, '.git', ref), 'utf8').trim().slice(0, 7);
+    } catch { /* packed-refs fallback */ }
+    const packed = fsSync.readFileSync(path.join(__dirname, '.git', 'packed-refs'), 'utf8');
+    const line = packed.split('\n').find(l => l.endsWith(' ' + ref));
+    if (line) return line.split(' ')[0].slice(0, 7);
+  } catch { /* not a git checkout */ }
+  return 'dev';
+}
+const BUILD_VERSION = resolveBuildVersion();
 const rpc = new CoreRpc(config.rpc);
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
@@ -3250,6 +3273,9 @@ async function sendHtmlPage(req, res, fileName) {
   const cookieTheme = /42-coin-explorer-color-theme=(dark|light)/.exec(req.headers.cookie || '')?.[1];
   let data = await fs.readFile(path.join(publicDir, fileName), 'utf8');
   if (cookieTheme) data = data.replace('data-color-theme="light"', 'data-color-theme="' + cookieTheme + '"');
+  data = data
+    .replace(/(<small id="footer-version"[^>]*>)v-[0-9a-f]+(?: \[[^\]]*\])?<\/small>/, '$1v-' + BUILD_VERSION + '</small>')
+    .replace(/\?v=[0-9a-f]+(")/g, '?v=' + BUILD_VERSION + '$1');
   res.writeHead(200, securityHeaders({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-length': Buffer.byteLength(data) }));
   if (req.method === 'HEAD') return res.end();
   res.end(data);

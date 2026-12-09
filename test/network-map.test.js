@@ -178,3 +178,12 @@ test('known-misplaced IPs have manual geo overrides (24.52.248.239 -> Ontario, C
   assert.ok(server.includes("region: 'Ontario'"));
   assert.ok(server.includes('geoOverrideFor(ip)'));
 });
+
+
+test('server injects build version (git HEAD short hash) into footer and asset ?v= at render time', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('function resolveBuildVersion()'));
+  assert.ok(server.includes("git rev-parse --short HEAD"));
+  assert.ok(server.includes("'$1v-' + BUILD_VERSION + '</small>'"));
+  assert.ok(server.includes("'?v=' + BUILD_VERSION + '$1'"));
+});
