@@ -86,7 +86,6 @@ button {
 }
 
 .header-inner {
-  position: relative;
   width: min(var(--max), calc(100% - 36px));
   min-height: 78px;
   margin: 0 auto;
@@ -160,15 +159,17 @@ button {
 }
 
 .hardfork-notice {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
   color: #ff5c5c;
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: .08em;
   text-transform: uppercase;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-decoration: none;
 }
 
@@ -1191,10 +1192,8 @@ tbody tr:hover {
   }
 
   .hardfork-notice {
-    position: static;
-    transform: none;
-    margin-right: auto;
     font-size: 9px;
+    text-align: left;
   }
 
   .brand-mark {
