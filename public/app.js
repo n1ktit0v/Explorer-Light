@@ -1829,7 +1829,7 @@ async function renderNetworkMap() {
         '<div class="map-foot-info-row">' +
         '<span>' + esc(data.source) + '</span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
-        '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
+        '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant</span>' +
         '</div>' +
       '</div>' +
     '</section></div>';
