@@ -26,7 +26,7 @@ const publicDir = path.join(__dirname, 'public');
 const rpc = new CoreRpc(config.rpc);
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
-const PEER_REFRESH_MS = 6 * 60 * 60 * 1000;
+const PEER_REFRESH_MS = 1 * 60 * 60 * 1000;
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
@@ -2616,7 +2616,7 @@ async function handlePublicApi(req, res, url) {
     return sendJson(res, 200, {
       ...snapshot,
       current: false,
-      note: '42-coin Core connection snapshot, refreshed every 6 hours. Multiple connections can share an IP address.'
+      note: '42-coin Core connection snapshot, refreshed every hour. Multiple connections can share an IP address.'
     });
   }
 
