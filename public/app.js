@@ -2082,16 +2082,16 @@ async function renderNetworkMap() {
           const a = items[i], b = items[j];
           const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
           const bx = b.x + b.w / 2, by = b.y + b.h / 2;
-          const overlapX = (a.w + b.w) / 2 + 1.5 - Math.abs(ax - bx);
-          const overlapY = (a.h + b.h) / 2 + 1.5 - Math.abs(ay - by);
+          const overlapX = (a.w + b.w) / 2 + 2 - Math.abs(ax - bx);
+          const overlapY = (a.h + b.h) / 2 + 2 - Math.abs(ay - by);
           if (overlapX <= 0 || overlapY <= 0) continue;
           moved = true;
           if (overlapX < overlapY) {
             const dir = ax < bx ? -1 : 1;
-            a.x += dir * overlapX * 0.1; b.x -= dir * overlapX * 0.1;
+            a.x += dir * overlapX * 0.05; b.x -= dir * overlapX * 0.05;
           } else {
             const dir = ay < by ? -1 : 1;
-            a.y += dir * overlapY * 0.1; b.y -= dir * overlapY * 0.1;
+            a.y += dir * overlapY * 0.05; b.y -= dir * overlapY * 0.05;
           }
         }
       }
