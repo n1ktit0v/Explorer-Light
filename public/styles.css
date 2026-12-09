@@ -173,9 +173,15 @@ button {
   text-overflow: ellipsis;
 }
 
+.hardfork-word {
+  text-decoration: underline;
+  text-decoration-color: #ff5c5c;
+}
+
 .hardfork-link {
   color: #158cba;
   text-decoration: underline;
+  text-decoration-color: #158cba;
 }
 
 .server-version {
