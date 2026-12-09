@@ -3219,7 +3219,7 @@ const staticFiles = new Map([
 async function sendHtmlPage(req, res, fileName) {
   const cookieTheme = /42-coin-explorer-color-theme=(dark|light)/.exec(req.headers.cookie || '')?.[1];
   let data = await fs.readFile(path.join(publicDir, fileName), 'utf8');
-  if (cookieTheme) data = data.replace('data-color-theme="dark"', 'data-color-theme="' + cookieTheme + '"');
+  if (cookieTheme) data = data.replace('data-color-theme="light"', 'data-color-theme="' + cookieTheme + '"');
   res.writeHead(200, securityHeaders({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-length': Buffer.byteLength(data) }));
   if (req.method === 'HEAD') return res.end();
   res.end(data);
