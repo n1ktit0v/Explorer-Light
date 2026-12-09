@@ -1847,7 +1847,11 @@ async function renderNetworkMap() {
       if (svgText) { baseHost.innerHTML = svgText; applyCountryLabelFilter(); }
       const svg = baseHost.querySelector('svg');
       const labels = await countryLabelsPromise;
-      if (svg && labels.length) {
+      // Skip countries that already have a baked-in label to avoid duplicates.
+      const bakedNames = new Set([...svg.querySelectorAll('.map-text')].map(t => t.textContent.trim().toLowerCase()));
+      const extra = labels.filter(l => !bakedNames.has(l.text.trim().toLowerCase()));
+      if (svg && extra.length) {
+        const labels = extra;
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         g.setAttribute('class', 'map-country-extra-labels');
         for (const l of labels) {
