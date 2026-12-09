@@ -128,7 +128,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(server.includes("['/map-labels.json', ['map-labels.json', 'application/json', 'no-cache']]"));
   assert.ok(app.includes('<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>'));
   assert.ok(app.includes("fetch('/api/map-svg')"));
-  assert.ok(app.includes('finePointer ? 16 : 6'));
+  assert.ok(app.includes('finePointer ? 20 : 6'));
   assert.ok(!/^\.network-map-stage \{[^}]*will-change/m.test(css));
   assert.ok(css.includes('.network-map-canvas.is-animating .network-map-stage'));
   assert.ok(css.includes('.network-map-canvas.is-animating .map-text'));
@@ -142,7 +142,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok(app.includes('map-zoom-level'));
   assert.ok(app.includes('map-reset-view'));
   assert.ok(!css.includes('.map-tour-controls span { display: none; }'));
-  assert.ok(app.includes('finePointer ? 16 : 6'));
+  assert.ok(app.includes('finePointer ? 20 : 6'));
   assert.ok(app.includes('void stage.offsetWidth'));
   assert.ok(css.includes('.network-map-base svg {'));
   assert.ok(css.includes('width: min(100%, calc((100vh - 280px) * 1.265));'));
