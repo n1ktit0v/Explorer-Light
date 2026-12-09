@@ -1819,7 +1819,9 @@ tbody tr:hover {
 }
 
 .map-legend {
-  margin-left: auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2210,6 +2212,7 @@ tbody tr:hover {
 .pin-dot.pin-green { background: #7ff4ad; box-shadow: 0 0 10px #7ff4ad; }
 .pin-dot.pin-red { background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; }
 .network-map-foot {
+  position: relative;
   padding: 14px 18px;
   display: flex;
   justify-content: space-between;
@@ -2240,8 +2243,10 @@ tbody tr:hover {
 
 @media (max-width: 720px) {
   .map-legend {
+    position: static;
+    transform: none;
     width: 100%;
-    margin-left: 0;
+    justify-content: center;
   }
 
   .network-map-stats {
