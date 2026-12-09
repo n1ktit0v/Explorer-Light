@@ -2049,6 +2049,10 @@ async function renderNetworkMap() {
       });
     }
 
+    // Declutter city labels only when the map is not moving: hide labels that
+    // overlap a higher-priority (larger cluster) label already placed.
+    if (pinLabels && !canvas.classList.contains('is-animating')) declutterPinLabels();
+
     if (pinsElement) {
       // The map stage scales geographic positions. Counter-scale the pins so
       // they grow gently with zoom instead of ballooning by the full map scale.
@@ -2057,6 +2061,23 @@ async function renderNetworkMap() {
       pinsElement.style.setProperty('--network-pin-scale', localPinScale.toFixed(4));
       pinsElement.style.setProperty('--network-pin-hover-scale', (localPinScale * 1.16).toFixed(4));
       pinsElement.dataset.mapZoom = mapView.scale.toFixed(2);
+    }
+  }
+
+  function declutterPinLabels() {
+    const labels = [...pinLabels.querySelectorAll('.network-pin-city')];
+    if (!labels.length) return;
+    for (const el of labels) { el.style.visibility = ''; }
+    // Higher-priority labels first: bigger clusters win.
+    const order = labels.map((el, i) => ({ el, i }))
+      .sort((a, b) => Number(b.el.dataset.pinCount || 0) - Number(a.el.dataset.pinCount || 0));
+    const placed = [];
+    for (const { el } of order) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      const hit = placed.some(p => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
+      if (hit) el.style.visibility = 'hidden';
+      else placed.push(r);
     }
   }
 
@@ -2172,7 +2193,7 @@ async function renderNetworkMap() {
       pinLabels.innerHTML = currentClusters.map((cluster, index) => {
         const position = networkMapPinPosition(cluster.latitude, cluster.longitude);
         return cluster.city
-          ? '<span class="network-pin-city" data-pin-left="' + position.left.toFixed(4) + '" data-pin-top="' + position.top.toFixed(4) + '">' + esc(cluster.city) + '</span>'
+          ? '<span class="network-pin-city" data-pin-left="' + position.left.toFixed(4) + '" data-pin-top="' + position.top.toFixed(4) + '" data-pin-count="' + cluster.nodes.length + '">' + esc(cluster.city) + '</span>'
           : '';
       }).join('');
     }
