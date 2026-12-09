@@ -1828,7 +1828,6 @@ async function renderNetworkMap() {
         '<span>' + esc(data.source) + '</span>' +
         '<span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
-        '<span>Node locations are approximate and derived from IP geolocation. Exact operator locations are not exposed.</span>' +
         '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
       '</div>' +
     '</section></div>';
@@ -2626,33 +2625,6 @@ searchForm.addEventListener('submit', async (event) => {
 });
 
 window.addEventListener('42-coin-layout-theme-change', () => {
-  const footerVersion = document.getElementById('footer-version');
-if (footerVersion) {
-  footerVersion.addEventListener('click', async () => {
-    const text = footerVersion.textContent.trim();
-    let ok = false;
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      }
-    } catch { /* fall through to legacy path */ }
-    if (!ok) {
-      // Legacy fallback for non-secure (HTTP) contexts.
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.append(ta);
-      ta.select();
-      try { ok = document.execCommand('copy'); } catch { ok = false; }
-      ta.remove();
-    }
-    footerVersion.title = ok ? 'Copied!' : 'Copy failed';
-    setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
-  });
-}
-
 route();
 });
 
@@ -2733,5 +2705,32 @@ setInterval(refreshExplorerPage, 420000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshExplorerPage();
 });
+
+const footerVersion = typeof document.getElementById === 'function' ? document.getElementById('footer-version') : null;
+if (footerVersion) {
+footerVersion.addEventListener('click', async () => {
+  const text = footerVersion.textContent.trim();
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch { /* fall through to legacy path */ }
+  if (!ok) {
+    // Legacy fallback for non-secure (HTTP) contexts.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+  }
+  footerVersion.title = ok ? 'Copied!' : 'Copy failed';
+  setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
+});
+}
 
 route();

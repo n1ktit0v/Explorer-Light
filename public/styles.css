@@ -1831,8 +1831,8 @@ tbody tr:hover {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font: 8px/1 var(--mono);
-  letter-spacing: .05em;
+  font: 11px/1.4 var(--mono);
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 
