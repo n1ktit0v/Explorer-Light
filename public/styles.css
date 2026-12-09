@@ -9870,8 +9870,8 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
   padding-inline: 9px;
   font-size: 11px;
 }
-.network-map-vector .map-land path { fill: #003049; stroke: #9fe8dc; stroke-opacity: .85; stroke-width: .5; }
-.network-map-vector .map-borders path { stroke: #9fe8dc; stroke-opacity: .65; stroke-width: .35; }
+.network-map-vector .map-land path { fill: #003049; stroke: #9fe8dc; stroke-opacity: .85; stroke-width: .3; }
+.network-map-vector .map-borders path { stroke: #9fe8dc; stroke-opacity: .65; stroke-width: .2; }
 .network-map-vector .map-ocean-disk { fill: #005080; }
 .map-ocean-labels { opacity: .25; }
 .network-map-workspace .network-pin.cluster { border-width: 2px; background: #081b24; }
