@@ -1851,7 +1851,7 @@ async function renderNetworkMap() {
       const alias = { 'czech republic': 'czechia', 'ivory coast': 'cote divoire', 'east timor': 'timor-leste',
         'macedonia': 'north macedonia', 'swaziland': 'eswatini', 'cape verde': 'cabo verde', 'the bahamas': 'bahamas',
         'democratic republic of the congo': 'dr congo', 'republic of the congo': 'congo', "people's republic of china": 'china',
-        'turkiye': 'turkey', 'holland': 'netherlands' };
+        'turkiye': 'turkey', 'holland': 'netherlands', 'united states of america': 'united states' };
       const norm = (name) => {
         const n = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         return alias[n] || n;
@@ -1868,6 +1868,12 @@ async function renderNetworkMap() {
           t.setAttribute('class', 'map-text map-text-extra' + (l.rank <= 2 ? ' map-text-major' : '') + (l.rank > 4 ? ' map-text-tiny' : ''));
           t.setAttribute('x', String(Math.round(l.left * 36)));
           t.setAttribute('y', String(Math.round(l.top * 36)));
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('fill', l.rank <= 2 ? '#d7efe6' : '#cfe7dd');
+          t.setAttribute('stroke', 'rgba(2,10,8,.95)');
+          t.setAttribute('stroke-width', l.rank <= 2 ? '7' : '6');
+          t.setAttribute('paint-order', 'stroke');
+          t.setAttribute('stroke-linejoin', 'round');
           t.textContent = l.text;
           g.append(t);
         }
@@ -2028,7 +2034,7 @@ async function renderNetworkMap() {
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
-    canvas.classList.toggle('map-ultra-zoom', mapView.scale >= 6);
+    canvas.classList.toggle('map-ultra-zoom', mapView.scale >= 8);
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
