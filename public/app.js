@@ -2086,16 +2086,14 @@ async function renderNetworkMap() {
           const overlapY = (a.h + b.h) / 2 - Math.abs(ay - by);
           if (overlapX <= 0 || overlapY <= 0) continue;
           moved = true;
-          // Push apart along the axis of least resistance, with a diagonal nudge.
-          const dirX = ax < bx ? -1 : 1;
-          const dirY = ay < by ? -1 : 1;
-          if (overlapX <= overlapY) {
-            a.x += dirX * overlapX * 0.4; b.x -= dirX * overlapX * 0.4;
-            a.y += dirY * Math.min(overlapY, 2) * 0.4; b.y -= dirY * Math.min(overlapY, 2) * 0.4;
-          } else {
-            a.y += dirY * overlapY * 0.4; b.y -= dirY * overlapY * 0.4;
-            a.x += dirX * Math.min(overlapX, 2) * 0.4; b.x -= dirX * Math.min(overlapX, 2) * 0.4;
-          }
+          // Push apart along the center-to-center vector (diagonal included),
+          // scaled by the smaller overlap so labels stay close.
+          const dx = bx - ax, dy = by - ay;
+          const len = Math.hypot(dx, dy) || 1;
+          const push = Math.min(overlapX, overlapY) * 0.4;
+          const ux = dx / len, uy = dy / len;
+          a.x -= ux * push; a.y -= uy * push;
+          b.x += ux * push; b.y += uy * push;
         }
       }
       if (!moved) break;
