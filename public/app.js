@@ -1825,10 +1825,12 @@ async function renderNetworkMap() {
         '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
       '</div>' +
       '<div class="network-map-foot">' +
+        '<div class="map-foot-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span></div>' +
+        '<div class="map-foot-info-row">' +
         '<span>' + esc(data.source) + '</span>' +
-        '<span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
         '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
+        '</div>' +
       '</div>' +
     '</section></div>';
   const canvas = document.querySelector('#network-map-canvas');
