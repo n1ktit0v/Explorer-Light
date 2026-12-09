@@ -1826,7 +1826,7 @@ async function renderNetworkMap() {
       '</div>' +
       '<div class="network-map-foot">' +
         '<span>' + esc(data.source) + '</span>' +
-        '<span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>current version (0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span>' +
+        '<span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
         '<span>Node locations are approximate and derived from IP geolocation. Exact operator locations are not exposed.</span>' +
         '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
@@ -2629,11 +2629,27 @@ window.addEventListener('42-coin-layout-theme-change', () => {
   const footerVersion = document.getElementById('footer-version');
 if (footerVersion) {
   footerVersion.addEventListener('click', async () => {
+    const text = footerVersion.textContent.trim();
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(footerVersion.textContent.trim());
-      footerVersion.title = 'Copied!';
-      setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
-    } catch { /* clipboard unavailable */ }
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch { /* fall through to legacy path */ }
+    if (!ok) {
+      // Legacy fallback for non-secure (HTTP) contexts.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+    }
+    footerVersion.title = ok ? 'Copied!' : 'Copy failed';
+    setTimeout(() => { footerVersion.title = 'Copy version'; }, 1200);
   });
 }
 
