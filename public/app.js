@@ -2075,7 +2075,7 @@ async function renderNetworkMap() {
       const y = Number(el.style.top.replace('px', '')) || 0;
       return { el, x, y, w: r.width, h: r.height };
     });
-    for (let iter = 0; iter < 24; iter++) {
+    for (let iter = 0; iter < 80; iter++) {
       let moved = false;
       for (let i = 0; i < items.length; i++) {
         for (let j = i + 1; j < items.length; j++) {
@@ -2086,12 +2086,15 @@ async function renderNetworkMap() {
           const overlapY = (a.h + b.h) / 2 + 2 - Math.abs(ay - by);
           if (overlapX <= 0 || overlapY <= 0) continue;
           moved = true;
-          if (overlapX < overlapY) {
-            const dir = ax < bx ? -1 : 1;
-            a.x += dir * overlapX / 2; b.x -= dir * overlapX / 2;
+          // Push apart along the axis of least resistance, with a diagonal nudge.
+          const dirX = ax < bx ? -1 : 1;
+          const dirY = ay < by ? -1 : 1;
+          if (overlapX <= overlapY) {
+            a.x += dirX * overlapX / 2; b.x -= dirX * overlapX / 2;
+            a.y += dirY * Math.min(overlapY, 4) / 2; b.y -= dirY * Math.min(overlapY, 4) / 2;
           } else {
-            const dir = ay < by ? -1 : 1;
-            a.y += dir * overlapY / 2; b.y -= dir * overlapY / 2;
+            a.y += dirY * overlapY / 2; b.y -= dirY * overlapY / 2;
+            a.x += dirX * Math.min(overlapX, 4) / 2; b.x -= dirX * Math.min(overlapX, 4) / 2;
           }
         }
       }
