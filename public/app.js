@@ -1645,6 +1645,10 @@ function networkMapFilterLabel(filter) {
   return labels[filter] || labels.all;
 }
 
+function networkMapSeverity(status) {
+  return { 'pose-banned': 5, penalized: 4, offline: 3, slow: 2, online: 1 }[status] || 0;
+}
+
 function networkMapClusters(items) {
   const groups = new Map();
 
