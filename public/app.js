@@ -1810,7 +1810,6 @@ async function renderNetworkMap() {
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
         '<div id="network-map-stage" class="network-map-stage">' +
           '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
-          '<div id="network-map-country-labels" class="network-map-country-labels" aria-hidden="true"></div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
         '</div>' +
@@ -1841,24 +1840,26 @@ async function renderNetworkMap() {
   const filterStatus = document.querySelector('#network-map-filter-status');
 
   // Inline the vector basemap so it stays crisp at any zoom (an <img> would rasterize once and blur).
-  const countryLabelHost = document.querySelector('#network-map-country-labels');
-  if (countryLabelHost && !countryLabelHost.firstChild) {
-    try {
-      const labels = await (await fetch('/map-country-labels.json')).json();
-      // Set positions via CSSOM: inline style attributes are blocked by style-src 'self'.
-      for (const l of labels) {
-        const el = document.createElement('span');
-        el.className = 'map-country-label' + (l.major ? ' map-country-label-major' : '');
-        el.style.left = l.left + '%';
-        el.style.top = l.top + '%';
-        el.textContent = l.text;
-        countryLabelHost.append(el);
-      }
-    } catch { /* labels are optional */ }
-  }
+  const countryLabelsPromise = fetch('/map-country-labels.json')
+    .then(r => (r.ok ? r.json() : [])).catch(() => []);
   if (baseHost && !baseHost.firstChild) {
-    fetch('/api/map-svg').then(r => (r.ok ? r.text() : '')).then(svgText => {
+    fetch('/api/map-svg').then(r => (r.ok ? r.text() : '')).then(async svgText => {
       if (svgText) { baseHost.innerHTML = svgText; applyCountryLabelFilter(); }
+      const svg = baseHost.querySelector('svg');
+      const labels = await countryLabelsPromise;
+      if (svg && labels.length) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'map-country-extra-labels');
+        for (const l of labels) {
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('class', 'map-text map-text-extra' + (l.major ? ' map-text-major' : ''));
+          t.setAttribute('x', String(Math.round(l.left * 36)));
+          t.setAttribute('y', String(Math.round(l.top * 36)));
+          t.textContent = l.text;
+          g.append(t);
+        }
+        svg.append(g);
+      }
     }).catch(() => {});
   }
 
