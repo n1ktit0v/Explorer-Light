@@ -1845,8 +1845,15 @@ async function renderNetworkMap() {
   if (countryLabelHost && !countryLabelHost.firstChild) {
     try {
       const labels = await (await fetch('/map-country-labels.json')).json();
-      countryLabelHost.innerHTML = labels.map(l =>
-        '<span class="map-country-label' + (l.major ? ' map-country-label-major' : '') + '" style="left:' + l.left + '%;top:' + l.top + '%">' + esc(l.text) + '</span>').join('');
+      // Set positions via CSSOM: inline style attributes are blocked by style-src 'self'.
+      for (const l of labels) {
+        const el = document.createElement('span');
+        el.className = 'map-country-label' + (l.major ? ' map-country-label-major' : '');
+        el.style.left = l.left + '%';
+        el.style.top = l.top + '%';
+        el.textContent = l.text;
+        countryLabelHost.append(el);
+      }
     } catch { /* labels are optional */ }
   }
   if (baseHost && !baseHost.firstChild) {
