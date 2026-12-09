@@ -1702,7 +1702,7 @@ function networkMapPinPosition(latitude, longitude) {
 }
 
 function networkMapLocationLabel(cluster) {
-  return [cluster.city, cluster.region, cluster.country]
+  return [cluster.city, cluster.region, cluster.countryCode || cluster.country]
     .filter(Boolean)
     .filter((value, index, array) => array.indexOf(value) === index)
     .join(', ') || 'Approximate location';
@@ -2218,8 +2218,9 @@ async function renderNetworkMap() {
     if (pinLabels) {
       pinLabels.innerHTML = currentClusters.map((cluster, index) => {
         const position = networkMapPinPosition(cluster.latitude, cluster.longitude);
-        return cluster.city
-          ? '<span class="network-pin-city" data-pin-left="' + position.left.toFixed(4) + '" data-pin-top="' + position.top.toFixed(4) + '" data-pin-count="' + cluster.nodes.length + '">' + esc(cluster.city) + '</span>'
+        const pinLabel = cluster.city || cluster.region;
+        return pinLabel
+          ? '<span class="network-pin-city" data-pin-left="' + position.left.toFixed(4) + '" data-pin-top="' + position.top.toFixed(4) + '" data-pin-count="' + cluster.nodes.length + '">' + esc(pinLabel) + '</span>'
           : '';
       }).join('');
     }
