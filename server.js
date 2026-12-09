@@ -3213,6 +3213,17 @@ const staticFiles = new Map([
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]
 ]);
 
+// HTML pages are sent with the theme cookie applied to the static <html> tag,
+// so even the first paint before any script matches the user's chosen theme.
+async function sendHtmlPage(req, res, fileName) {
+  const cookieTheme = /42-coin-explorer-color-theme=(dark|light)/.exec(req.headers.cookie || '')?.[1];
+  let data = await fs.readFile(path.join(publicDir, fileName), 'utf8');
+  if (cookieTheme) data = data.replace('data-color-theme="dark"', 'data-color-theme="' + cookieTheme + '"');
+  res.writeHead(200, securityHeaders({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-length': Buffer.byteLength(data) }));
+  if (req.method === 'HEAD') return res.end();
+  res.end(data);
+}
+
 async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cache') {
   const data = await fs.readFile(path.join(publicDir, fileName));
   res.writeHead(200, securityHeaders({
@@ -3258,7 +3269,7 @@ async function requestHandler(req, res) {
     if (staticFile) return await sendFile(req, res, staticFile[0], staticFile[1], staticFile[2] || 'no-cache');
 
     if (url.pathname === '/info') {
-      return await sendFile(req, res, 'info.html', 'text/html; charset=utf-8', 'no-cache');
+      return await sendHtmlPage(req, res, 'info.html');
     }
 
     if (url.pathname === '/'
@@ -3274,7 +3285,7 @@ async function requestHandler(req, res) {
       || url.pathname === '/node-map'
       || url.pathname === '/markets'
       || url.pathname.startsWith('/markets/')) {
-      return await sendFile(req, res, 'index.html', 'text/html; charset=utf-8', 'no-cache');
+      return await sendHtmlPage(req, res, 'index.html');
     }
 
     return sendJson(res, 404, { error: 'Page not found.' });

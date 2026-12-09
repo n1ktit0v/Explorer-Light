@@ -78,6 +78,8 @@
       button.addEventListener('click', () => {
         colorTheme = colorTheme === 'light' ? 'dark' : 'light';
         try { localStorage.setItem(colorStorageKey, colorTheme); } catch { /* Optional preference. */ }
+        // Cookie lets the server render the correct static <html> theme on the next load.
+        document.cookie = colorStorageKey + '=' + colorTheme + '; max-age=31536000; path=/; SameSite=Lax';
         updateColorTheme();
       });
     });
