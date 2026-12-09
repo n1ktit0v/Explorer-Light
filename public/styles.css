@@ -141,11 +141,9 @@ button {
 }
 
 .brand-copy {
-  display: flex;
-  align-items: baseline;
+  display: grid;
   line-height: 1;
-  gap: 12px;
-  white-space: nowrap;
+  gap: 5px;
 }
 
 .brand-copy strong {
@@ -161,16 +159,22 @@ button {
 }
 
 .hardfork-notice {
+  margin-right: auto;
   color: #ff5c5c;
+  font-family: var(--mono);
   font-size: 10px;
   letter-spacing: .08em;
   text-transform: uppercase;
   white-space: nowrap;
+  text-decoration: none;
 }
 
-.hardfork-notice a {
-  color: inherit;
+.hardfork-notice:hover {
   text-decoration: underline;
+}
+
+.server-version {
+  text-transform: none;
 }
 
 .header-actions {

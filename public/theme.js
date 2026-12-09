@@ -96,4 +96,24 @@
   } else {
     bindControls();
   }
+
+  function loadServerVersion() {
+    if (typeof document.getElementById !== 'function') return;
+    const el = document.getElementById('server-version');
+    if (!el || typeof fetch !== 'function') return;
+    fetch('/api/v1/status').then(r => (r.ok ? r.json() : null)).then(data => {
+      const sub = data && data.network && data.network.subversion;
+      const m = typeof sub === 'string' ? sub.match(/:([^/]+)\/?$/) : null;
+      if (m && m[1]) {
+        el.textContent = 'v' + m[1];
+        el.title = '42-coin Core on this server: ' + sub;
+      }
+    }).catch(() => { /* Version label is optional. */ });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadServerVersion, { once: true });
+  } else {
+    loadServerVersion();
+  }
 })();
