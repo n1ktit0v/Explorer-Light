@@ -2207,6 +2207,8 @@ tbody tr:hover {
   font: 8px/1.4 var(--mono);
 }
 
+.pin-dot.pin-green { background: #7ff4ad; box-shadow: 0 0 10px #7ff4ad; }
+.pin-dot.pin-red { background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; }
 .network-map-foot {
   padding: 14px 18px;
   display: flex;

@@ -1826,6 +1826,7 @@ async function renderNetworkMap() {
       '</div>' +
       '<div class="network-map-foot">' +
         '<span>' + esc(data.source) + '</span>' +
+        '<span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>current version (0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
         '<span>Node locations are approximate and derived from IP geolocation. Exact operator locations are not exposed.</span>' +
         '<span>Geo: HackMyIP · Map: Natural Earth · 1:50m · public domain · azimuthal equidistant (north pole)</span>' +
