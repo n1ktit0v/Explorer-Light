@@ -2049,9 +2049,8 @@ async function renderNetworkMap() {
       });
     }
 
-    // Declutter city labels only when the map is not moving: hide labels that
-    // overlap a higher-priority (larger cluster) label already placed.
-    if (pinLabels && !canvas.classList.contains('is-animating')) declutterPinLabels();
+    // Spread city labels apart only when the map is not moving.
+    if (pinLabels && !canvas.classList.contains('is-animating')) repelPinLabels();
 
     if (pinsElement) {
       // The map stage scales geographic positions. Counter-scale the pins so
@@ -2064,20 +2063,44 @@ async function renderNetworkMap() {
     }
   }
 
-  function declutterPinLabels() {
+  // Simple force-repel: push overlapping city labels apart (never hide them).
+  function repelPinLabels() {
     const labels = [...pinLabels.querySelectorAll('.network-pin-city')];
-    if (!labels.length) return;
-    for (const el of labels) { el.style.visibility = ''; }
-    // Higher-priority labels first: bigger clusters win.
-    const order = labels.map((el, i) => ({ el, i }))
-      .sort((a, b) => Number(b.el.dataset.pinCount || 0) - Number(a.el.dataset.pinCount || 0));
-    const placed = [];
-    for (const { el } of order) {
+    if (labels.length < 2) return;
+    const rect = canvas.getBoundingClientRect();
+    const items = labels.map(el => {
       const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) continue;
-      const hit = placed.some(p => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
-      if (hit) el.style.visibility = 'hidden';
-      else placed.push(r);
+      const x = Number(el.style.left.replace('px', '')) || 0;
+      const y = Number(el.style.top.replace('px', '')) || 0;
+      return { el, x, y, w: r.width, h: r.height };
+    });
+    for (let iter = 0; iter < 24; iter++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+          const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+          const overlapX = (a.w + b.w) / 2 + 2 - Math.abs(ax - bx);
+          const overlapY = (a.h + b.h) / 2 + 2 - Math.abs(ay - by);
+          if (overlapX <= 0 || overlapY <= 0) continue;
+          moved = true;
+          if (overlapX < overlapY) {
+            const dir = ax < bx ? -1 : 1;
+            a.x += dir * overlapX / 2; b.x -= dir * overlapX / 2;
+          } else {
+            const dir = ay < by ? -1 : 1;
+            a.y += dir * overlapY / 2; b.y -= dir * overlapY / 2;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    for (const it of items) {
+      it.x = Math.max(0, Math.min(rect.width - it.w, it.x));
+      it.y = Math.max(0, Math.min(rect.height - it.h, it.y));
+      it.el.style.left = it.x + 'px';
+      it.el.style.top = it.y + 'px';
     }
   }
 
