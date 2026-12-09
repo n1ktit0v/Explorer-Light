@@ -1855,6 +1855,15 @@ tbody tr:hover {
   box-shadow: 0 0 10px currentColor;
 }
 
+.map-legend-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.map-legend-link:hover {
+  text-decoration: underline;
+}
+
 .map-legend-item i.status-online { color: var(--green); background: var(--green); }
 .map-legend-item i.status-slow { color: var(--amber); background: var(--amber); }
 .map-legend-item i.status-penalized { color: #e39f62; background: #e39f62; }

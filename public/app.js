@@ -1825,7 +1825,7 @@ async function renderNetworkMap() {
         '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
       '</div>' +
       '<div class="network-map-foot">' +
-        '<div class="map-foot-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span></div>' +
+        '<div class="map-foot-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class=\"map-legend-link\" href=\"https://github.com/42-coin/42/releases\" target=\"_blank\" rel=\"noopener noreferrer\">update required</a></span></span></div>' +
         '<div class="map-foot-info-row">' +
         '<span>' + esc(data.source) + '</span>' +
         '<span id="network-map-filter-status" role="status" aria-live="polite"></span>' +
