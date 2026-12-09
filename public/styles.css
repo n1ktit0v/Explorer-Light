@@ -9726,6 +9726,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-pin.status-penalized { --pin-color: #f0a265; }
 .network-pin.status-offline { --pin-color: #94a3b8; }
 .network-pin.status-pose-banned { --pin-color: #ff879b; }
+.network-pin.version-0130 { --pin-color: #ff5c5c; }
 .network-map-workspace .network-pin { width: 9px; height: 9px; background: var(--pin-color); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 6px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster { width: 25px; height: 25px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster span { color: var(--pin-color); font-size: 9px; }
