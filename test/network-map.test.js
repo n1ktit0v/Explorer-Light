@@ -173,8 +173,8 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
 
 test('known-misplaced IPs have manual geo overrides (24.52.248.239 -> Ontario, CA)', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  assert.ok(server.includes("['24.52.248.239'"));
+  assert.ok(server.includes("['24.52.248.0/24'"));
   assert.ok(server.includes("countryCode: 'CA'"));
   assert.ok(server.includes("region: 'Ontario'"));
-  assert.ok(server.includes('GEO_OVERRIDES.get(ip)'));
+  assert.ok(server.includes('geoOverrideFor(ip)'));
 });

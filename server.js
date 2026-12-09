@@ -31,10 +31,10 @@ const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').spli
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
 
-// Manual geolocation corrections for IPs that the provider misplaces (verified by node operators).
+// Manual geolocation corrections for IP ranges that the provider misplaces (verified by node operators).
+// Keys: exact IP or /24 CIDR. Shown as region-level location without a misleading city name.
 const GEO_OVERRIDES = new Map([
-  ['24.52.248.239', {
-    ip: '24.52.248.239',
+  ['24.52.248.0/24', {
     latitude: 43.65,
     longitude: -79.38,
     city: null,
@@ -45,6 +45,15 @@ const GEO_OVERRIDES = new Map([
     asn: null
   }]
 ]);
+
+function geoOverrideFor(ip) {
+  const direct = GEO_OVERRIDES.get(ip);
+  if (direct) return { ...direct, ip };
+  const parts = String(ip).split('.');
+  if (parts.length !== 4) return null;
+  const cidr = GEO_OVERRIDES.get(parts.slice(0, 3).join('.') + '.0/24');
+  return cidr ? { ...cidr, ip } : null;
+}
 const previousOutputCache = new Map();
 function cachedPreviousOutput(key, ttl, producer) {
   const entry = previousOutputCache.get(key);
@@ -823,7 +832,7 @@ async function geolocateIps(ips) {
   const missing = [];
 
   for (const ip of unique) {
-    const override = GEO_OVERRIDES.get(ip);
+    const override = geoOverrideFor(ip);
     if (override) {
       results.set(ip, override);
       networkGeoCache.set(ip, { value: override, expiresAt: now + config.networkMap.geoCacheMs });
