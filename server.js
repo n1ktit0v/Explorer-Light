@@ -30,6 +30,21 @@ const PEER_REFRESH_MS = 1 * 60 * 60 * 1000;
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
+
+// Manual geolocation corrections for IPs that the provider misplaces (verified by node operators).
+const GEO_OVERRIDES = new Map([
+  ['24.52.248.239', {
+    ip: '24.52.248.239',
+    latitude: 43.65,
+    longitude: -79.38,
+    city: null,
+    region: 'Ontario',
+    countryCode: 'CA',
+    country: 'Canada',
+    isp: null,
+    asn: null
+  }]
+]);
 const previousOutputCache = new Map();
 function cachedPreviousOutput(key, ttl, producer) {
   const entry = previousOutputCache.get(key);
@@ -808,6 +823,12 @@ async function geolocateIps(ips) {
   const missing = [];
 
   for (const ip of unique) {
+    const override = GEO_OVERRIDES.get(ip);
+    if (override) {
+      results.set(ip, override);
+      networkGeoCache.set(ip, { value: override, expiresAt: now + config.networkMap.geoCacheMs });
+      continue;
+    }
     const cachedGeo = networkGeoCache.get(ip);
     if (cachedGeo && cachedGeo.expiresAt > now) {
       if (cachedGeo.value) results.set(ip, cachedGeo.value);
