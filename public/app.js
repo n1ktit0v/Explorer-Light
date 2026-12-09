@@ -1804,7 +1804,7 @@ async function renderNetworkMap() {
       '<label>Country<select id="map-country"><option value="">All countries</option>' + countryOptions + '</select></label>' +
       '<button type="button" id="map-clear">Clear filters</button>' +
       '<a class="map-refresh" href="/node-map?view=' + view + '">Refresh snapshot</a>' +
-      '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 12 hours' : '') + '</span>' +
+      '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 6 hours' : '') + '</span>' +
     '</form>' +
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
       '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
@@ -2501,7 +2501,7 @@ async function renderNetworkHealth() {
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty', value => number(value, 8)) + '</div>' +
     railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
-    '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 12 hours.</p>' +
+    '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 6 hours.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
     (() => {
       const groups = new Map();
