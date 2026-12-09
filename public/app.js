@@ -2020,6 +2020,7 @@ async function renderNetworkMap() {
         // Force a crisp re-raster of the inline SVG at the final zoom.
         stage.style.transform = stage.style.transform + '';
         void stage.offsetWidth;
+        repelPinLabels();
       }, 60);
     }
     clampMapView();
