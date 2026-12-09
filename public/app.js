@@ -2710,7 +2710,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const footerVersion = typeof document.getElementById === 'function' ? document.getElementById('footer-version') : null;
-if (footerVersion) {
+if (footerVersion && !footerVersion.dataset.copyBound) {
+footerVersion.dataset.copyBound = '1';
 footerVersion.addEventListener('click', async () => {
   const text = footerVersion.textContent.trim();
   let ok = false;

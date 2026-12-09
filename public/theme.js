@@ -111,9 +111,41 @@
     }).catch(() => { /* Version label is optional. */ });
   }
 
+  function bindFooterVersionCopy() {
+    if (typeof document.getElementById !== 'function') return;
+    const el = document.getElementById('footer-version');
+    if (!el || el.dataset.copyBound) return;
+    el.dataset.copyBound = '1';
+    el.addEventListener('click', async () => {
+      const text = el.textContent.trim();
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch { /* fall through to legacy path */ }
+      if (!ok) {
+        // Legacy fallback for non-secure (HTTP) contexts.
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      el.title = ok ? 'Copied!' : 'Copy failed';
+      setTimeout(() => { el.title = 'Copy version'; }, 1200);
+    });
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', loadServerVersion, { once: true });
+    document.addEventListener('DOMContentLoaded', bindFooterVersionCopy, { once: true });
   } else {
     loadServerVersion();
+    bindFooterVersionCopy();
   }
 })();
