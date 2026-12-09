@@ -86,6 +86,7 @@ button {
 }
 
 .header-inner {
+  position: relative;
   width: min(var(--max), calc(100% - 36px));
   min-height: 78px;
   margin: 0 auto;
@@ -159,7 +160,9 @@ button {
 }
 
 .hardfork-notice {
-  margin-right: auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   color: #ff5c5c;
   font-family: var(--mono);
   font-size: 10px;
@@ -1185,6 +1188,13 @@ tbody tr:hover {
 
   .header-inner {
     min-height: 68px;
+  }
+
+  .hardfork-notice {
+    position: static;
+    transform: none;
+    margin-right: auto;
+    font-size: 9px;
   }
 
   .brand-mark {
