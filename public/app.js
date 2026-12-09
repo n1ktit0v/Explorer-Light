@@ -1848,8 +1848,17 @@ async function renderNetworkMap() {
       const svg = baseHost.querySelector('svg');
       const labels = await countryLabelsPromise;
       // Skip countries that already have a baked-in label to avoid duplicates.
-      const bakedNames = new Set([...svg.querySelectorAll('.map-text')].map(t => t.textContent.trim().toLowerCase()));
-      const extra = labels.filter(l => !bakedNames.has(l.text.trim().toLowerCase()));
+      const alias = { 'czech republic': 'czechia', 'ivory coast': 'cote divoire', 'east timor': 'timor-leste',
+        'macedonia': 'north macedonia', 'swaziland': 'eswatini', 'cape verde': 'cabo verde', 'the bahamas': 'bahamas',
+        'democratic republic of the congo': 'dr congo', 'republic of the congo': 'congo', "people's republic of china": 'china',
+        'turkiye': 'turkey', 'holland': 'netherlands' };
+      const norm = (name) => {
+        const n = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return alias[n] || n;
+      };
+      const bakedNames = new Set([...svg.querySelectorAll('.map-text')].map(t => norm(t.textContent)));
+      const seen = new Set(bakedNames);
+      const extra = labels.filter(l => { const n = norm(l.text); if (seen.has(n)) return false; seen.add(n); return true; });
       if (svg && extra.length) {
         const labels = extra;
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
