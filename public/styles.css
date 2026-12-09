@@ -141,9 +141,11 @@ button {
 }
 
 .brand-copy {
-  display: grid;
+  display: flex;
+  align-items: baseline;
   line-height: 1;
-  gap: 5px;
+  gap: 12px;
+  white-space: nowrap;
 }
 
 .brand-copy strong {
@@ -163,6 +165,7 @@ button {
   font-size: 10px;
   letter-spacing: .08em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .hardfork-notice a {
