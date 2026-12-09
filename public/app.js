@@ -1996,9 +1996,6 @@ async function renderNetworkMap() {
       }, 60);
     }
     clampMapView();
-    canvas.classList.toggle('is-zoomed', mapView.scale > 1);
-    canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
-    canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
     stage.style.zoom = '';
     stage.style.transform = viewTransformCss(mapView);
     applyMapViewExtras();
@@ -2007,6 +2004,9 @@ async function renderNetworkMap() {
   // Badge, pin labels and pin counter-scale — cheap DOM writes that still need
   // to track mapView every animation frame, but never touch the stage transform.
   function applyMapViewExtras() {
+    canvas.classList.toggle('is-zoomed', mapView.scale > 1);
+    canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
+    canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
