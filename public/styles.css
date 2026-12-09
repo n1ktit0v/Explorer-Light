@@ -2050,6 +2050,11 @@ tbody tr:hover {
   box-shadow: 0 0 0 3px rgba(111, 123, 115, .08), 0 0 10px rgba(111, 123, 115, .5);
 }
 
+.network-pin.version-0130 {
+  background: #ff5c5c;
+  box-shadow: 0 0 0 3px rgba(255, 92, 92, .12), 0 0 14px rgba(255, 92, 92, .8);
+}
+
 .network-pin.status-pose-banned {
   background: var(--danger);
   box-shadow: 0 0 0 3px rgba(255, 156, 156, .1), 0 0 13px rgba(255, 156, 156, .75);

@@ -2157,7 +2157,8 @@ async function renderNetworkMap() {
       const count = cluster.nodes.length;
       const position = networkMapPinPosition(cluster.latitude, cluster.longitude);
 
-      return '<button class="network-pin status-' + esc(cluster.status) + (count > 1 ? ' cluster' : '') + '"' +
+      const legacy013 = cluster.nodes.some(n => String(n.subversion || '').includes('0.13.0'));
+      return '<button class="network-pin status-' + esc(cluster.status) + (count > 1 ? ' cluster' : '') + (legacy013 ? ' version-0130' : '') + '"' +
         ' type="button" aria-label="' + esc(label + ', ' + count + (count > 1 ? ' nodes. Zoom to cluster or view details' : ' node')) + '" data-map-cluster="' + index + '"' +
         ' data-map-left="' + position.left.toFixed(4) + '"' +
         ' data-map-top="' + position.top.toFixed(4) + '"' +
