@@ -2088,10 +2088,10 @@ async function renderNetworkMap() {
           moved = true;
           if (overlapX < overlapY) {
             const dir = ax < bx ? -1 : 1;
-            a.x += dir * overlapX / 2; b.x -= dir * overlapX / 2;
+            a.x += dir * overlapX * 0.2; b.x -= dir * overlapX * 0.2;
           } else {
             const dir = ay < by ? -1 : 1;
-            a.y += dir * overlapY / 2; b.y -= dir * overlapY / 2;
+            a.y += dir * overlapY * 0.2; b.y -= dir * overlapY * 0.2;
           }
         }
       }
