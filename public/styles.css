@@ -158,6 +158,18 @@ button {
   letter-spacing: .19em;
 }
 
+.hardfork-notice {
+  color: #ff5c5c;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.hardfork-notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
