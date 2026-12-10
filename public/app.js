@@ -2128,7 +2128,7 @@ async function renderNetworkMap() {
 
     const rect = canvas.getBoundingClientRect();
     const oldScale = mapView.scale;
-    const maxZoom = 18;
+    const maxZoom = 21;
     const scale = Math.max(1, Math.min(maxZoom, nextScale));
 
     if (Math.abs(scale - oldScale) < 0.0001) return;
