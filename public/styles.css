@@ -9814,12 +9814,12 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-workspace .network-map-base { opacity: 1; filter: none; mix-blend-mode: normal; }
 .network-map-vector { display: block; width: 100%; height: 100%; }
 .network-map-base .map-text { fill: #eafaf3; font-family: var(--mono); font-weight: 700; font-size: calc(46px * var(--map-text-scale, 1)); paint-order: stroke; stroke: rgba(2, 10, 8, .95); stroke-width: calc(7px * var(--map-text-scale, 1)); stroke-linejoin: round; opacity: 0; transition: opacity .8s ease; }
-.network-map-base .map-text-major { font-size: calc(58px * var(--map-text-scale, 1)); }
+.network-map-base .map-text-major { font-size: calc(46px * var(--map-text-scale, 1)); }
 .network-map-base .map-text-active { opacity: .95; }
 .network-map-base .map-text-extra { opacity: 0; transition: opacity .8s ease; }
 .map-detail-zoom .network-map-base .map-text:not(.map-text-extra) { opacity: .85; }
 .map-mid-zoom .network-map-base .map-text-extra:not(.map-text-tiny) { opacity: .85; }
-.map-ultra-zoom .network-map-base .map-text-extra.map-text-tiny { opacity: .7; }
+.map-ultra-zoom .network-map-base .map-text-extra.map-text-tiny { opacity: .85; }
 
 .map-detail-zoom .network-map-base .map-text-active { opacity: 1; }
 .map-close-zoom .network-map-base .map-text:not(.map-text-extra) { opacity: .45; }
