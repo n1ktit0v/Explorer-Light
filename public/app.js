@@ -2059,8 +2059,12 @@ async function renderNetworkMap() {
       pinLabels.querySelectorAll('.network-pin-city').forEach((el) => {
         const l = Number(el.dataset.pinLeft), t = Number(el.dataset.pinTop);
         if (!Number.isFinite(l) || !Number.isFinite(t)) return;
-        el.style.left = (mapView.x + (l / 100) * rect.width * mapView.scale) + 'px';
-        el.style.top = (mapView.y + (t / 100) * rect.height * mapView.scale) + 'px';
+        const x = mapView.x + (l / 100) * rect.width * mapView.scale;
+        const y = mapView.y + (t / 100) * rect.height * mapView.scale;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        // Hide labels whose pin is outside the visible viewport (e.g. other continents at high zoom).
+        el.classList.toggle('is-offscreen', x < -60 || y < -30 || x > rect.width + 60 || y > rect.height + 30);
       });
     }
 
@@ -2080,7 +2084,7 @@ async function renderNetworkMap() {
 
   // Simple force-repel: push overlapping city labels apart (never hide them).
   function repelPinLabels() {
-    const labels = [...pinLabels.querySelectorAll('.network-pin-city')];
+    const labels = [...pinLabels.querySelectorAll('.network-pin-city:not(.is-offscreen)')];
     if (labels.length < 2) return;
     const rect = canvas.getBoundingClientRect();
     const items = labels.map(el => {

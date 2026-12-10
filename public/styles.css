@@ -2098,6 +2098,10 @@ tbody tr:hover {
   opacity: 1;
 }
 
+.network-pin-city.is-offscreen {
+  visibility: hidden;
+}
+
 .network-pin:hover {
   z-index: 6;
   transform: translate(-50%, -50%) scale(var(--network-pin-hover-scale, 1.16));
