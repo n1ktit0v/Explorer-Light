@@ -187,3 +187,13 @@ test('server injects build version (git HEAD short hash) into footer and asset ?
   assert.ok(server.includes("'$1v-' + BUILD_VERSION + '</small>'"));
   assert.ok(server.includes("'?v=' + BUILD_VERSION + '$1'"));
 });
+
+
+test('network difficulty chart renders PoW + PoS series (posDifficulty, dashed blue)', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes("function networkTrendChart(items, field, title, format, secondField)"));
+  assert.ok(app.includes("'posDifficulty'"));
+  assert.ok(app.includes('network-chart-line-pos'));
+  assert.ok(css.includes('.network-chart-line-pos'));
+});

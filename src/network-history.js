@@ -13,6 +13,7 @@ export class NetworkHistory {
   record(sample) {
     const write = async () => {
       if (![sample.time, sample.difficulty, sample.hashrate].every(Number.isFinite) || sample.hashrate < 0 || sample.difficulty < 0) return;
+      if (sample.posDifficulty !== undefined && !(Number.isFinite(sample.posDifficulty) && sample.posDifficulty >= 0)) delete sample.posDifficulty;
       const rows = (await this.read()).filter(row => row.time >= sample.time - 30 * 86400 && Math.floor(row.time / 300) !== Math.floor(sample.time / 300));
       rows.push(sample); rows.sort((a,b) => a.time - b.time);
       await fs.mkdir(path.dirname(this.file), { recursive: true });

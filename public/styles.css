@@ -10387,3 +10387,8 @@ html[data-layout-theme="new"] .layout-toggle .color-theme-toggle {
   letter-spacing: 0;
 }
 html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display: none; }
+
+.network-chart-line-pos {
+  stroke: var(--blue, #158cba);
+  stroke-dasharray: 5 4;
+}

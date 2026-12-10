@@ -3386,8 +3386,8 @@ server.listen(config.port, config.host, () => {
     if (historyRunning) return;
     historyRunning = true;
     try {
-      const [chain, hashrate] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null)]);
-      if (!chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate) });
+      const [chain, hashrate, mining] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null), rpc.call('getmininginfo').catch(() => null)]);
+      if (!chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate), posDifficulty: Number(mining?.difficulty?.['proof-of-stake']) });
     } catch (error) { console.warn('Network history sample unavailable:', error.message); }
     finally { historyRunning = false; }
   };

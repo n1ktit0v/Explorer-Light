@@ -2487,20 +2487,32 @@ async function renderTransaction(txid) {
 }
 
 
-function networkTrendChart(items, field, title, format) {
+function networkTrendChart(items, field, title, format, secondField) {
   if (items.length < 2) return '<section class="network-chart"><h3>' + title + '</h3><p>Collecting observations. Charts appear after two samples, approximately five minutes apart. No earlier history is inferred.</p></section>';
   const minTime = items[0].time, maxTime = items.at(-1).time;
-  const values = items.map(row => row[field]);
-  const minimum = Math.min(...values), maximum = Math.max(...values);
-  const segments = []; let current = [];
-  items.forEach((row, index) => {
-    if (index && row.time - items[index - 1].time > 900) { segments.push(current); current = []; }
-    current.push((20 + (row.time - minTime) / Math.max(1, maxTime - minTime) * 760).toFixed(2) + ',' + (160 - (row[field] - minimum) / Math.max(1e-12, maximum - minimum) * 130).toFixed(2));
-  });
-  segments.push(current);
-  return '<section class="network-chart"><h3>' + title + '</h3><p>' + esc(format(minimum)) + ' – ' + esc(format(maximum)) + '</p>' +
+  const segmentsFor = (key) => {
+    const rows = items.filter(row => Number.isFinite(Number(row[key])));
+    if (!rows.length) return null;
+    const values = rows.map(row => Number(row[key]));
+    const minimum = Math.min(...values), maximum = Math.max(...values);
+    const segments = []; let current = [];
+    rows.forEach((row, index) => {
+      if (index && row.time - rows[index - 1].time > 900) { segments.push(current); current = []; }
+      current.push((20 + (row.time - minTime) / Math.max(1, maxTime - minTime) * 760).toFixed(2) + ',' + (160 - (Number(row[key]) - minimum) / Math.max(1e-12, maximum - minimum) * 130).toFixed(2));
+    });
+    segments.push(current);
+    return { minimum, maximum, segments: segments.filter(points => points.length > 1) };
+  };
+  const main = segmentsFor(field);
+  const secondary = secondField ? segmentsFor(secondField) : null;
+  if (!main) return '<section class="network-chart"><h3>' + title + '</h3><p>No observations for this metric in the selected window.</p></section>';
+  const lines = main.segments.map(points => '<polyline class="network-chart-line" points="' + points.join(' ') + '"/>').join('')
+    + (secondary ? secondary.segments.map(points => '<polyline class="network-chart-line network-chart-line-pos" points="' + points.join(' ') + '"/>').join('') : '');
+  const rangeText = esc(format(main.minimum)) + ' – ' + esc(format(main.maximum))
+    + (secondary ? ' · PoS ' + esc(format(secondary.minimum)) + ' – ' + esc(format(secondary.maximum)) : '');
+  return '<section class="network-chart"><h3>' + title + '</h3><p>' + rangeText + '</p>' +
     '<svg viewBox="0 0 800 180" role="img" aria-label="' + esc(title) + ' over the selected period"><path d="M20 20V160H780" class="chart-axis"/>' +
-    segments.filter(points => points.length > 1).map(points => '<polyline class="network-chart-line" points="' + points.join(' ') + '"/>').join('') + '</svg>' +
+    lines + '</svg>' +
     '<div class="chart-range"><span>' + esc(new Date(minTime * 1000).toLocaleString()) + '</span><span>' + esc(new Date(maxTime * 1000).toLocaleString()) + '</span></div></section>';
 }
 
@@ -2516,7 +2528,7 @@ async function renderNetworkHealth() {
   app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty and current peer connections', '<a href="/node-map">GEOGRAPHIC MAP</a>') +
     '<nav class="rail-pagination network-range-nav"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
-    '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty', value => number(value, 8)) + '</div>' +
+    '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
     railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
     '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every hour.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
