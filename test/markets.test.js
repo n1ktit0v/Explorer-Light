@@ -516,3 +516,10 @@ test('markets page shows only online exchanges and offline feeds are rechecked e
   assert.ok(server.includes('const OFFLINE_FEED_CACHE_MS = 300000;'));
   assert.ok(server.includes('marketSummaryForCached(feed)'));
 });
+
+
+test('market history snapshots are stored per trading pair key (exchange-tickerId), matching readers', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("baseExchange + '-' + String(market.tickerId || market.pair)"));
+  assert.ok(server.includes("function marketStoreKey(market)"));
+});

@@ -1222,7 +1222,11 @@ function recordMarketHistorySnapshot(markets, referenceSummary = null, now = Mat
       for (const market of observations) {
         if (!market || market.available === false) continue;
 
-        const exchange = String(market.exchange || '').trim().toLowerCase();
+        const baseExchange = String(market.exchange || '').trim().toLowerCase();
+        // Store per trading pair (e.g. 'altquick-42_BTC'); reference series stays 'reference-avg-usdt'.
+        const exchange = (market.tickerId || market.pair)
+          ? baseExchange + '-' + String(market.tickerId || market.pair)
+          : baseExchange;
         const price = marketNumber(market.ticker?.last);
         if (!exchange || price === null || price <= 0) continue;
 
