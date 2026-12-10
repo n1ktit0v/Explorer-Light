@@ -1853,14 +1853,26 @@ async function renderNetworkMap() {
       const alias = { 'czech republic': 'czechia', 'ivory coast': 'cote divoire', 'east timor': 'timor-leste',
         'macedonia': 'north macedonia', 'swaziland': 'eswatini', 'cape verde': 'cabo verde', 'the bahamas': 'bahamas',
         'democratic republic of the congo': 'dr congo', 'republic of the congo': 'congo', "people's republic of china": 'china',
-        'turkiye': 'turkey', 'holland': 'netherlands', 'united states of america': 'united states' };
+        'turkiye': 'turkey', 'holland': 'netherlands', 'united states of america': 'united states',
+        'western sahara': 'w. sahara', 'south sudan': 's. sudan' };
       const norm = (name) => {
         const n = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         return alias[n] || n;
       };
+      const toks = (n) => n.replace(/[.]/g, ' ').split(/\s+/).filter(t => t.length > 1);
+      const abbrEq = (a, b) => {
+        const ta = toks(a), tb = toks(b);
+        return ta.length === tb.length && ta.length > 0 && ta.every((t, i) => tb[i] === t || tb[i].startsWith(t));
+      };
       const bakedNames = new Set([...svg.querySelectorAll('.map-text')].map(t => norm(t.textContent)));
+      const bakedList = [...bakedNames];
       const seen = new Set(bakedNames);
-      const extra = labels.filter(l => { const n = norm(l.text); if (seen.has(n)) return false; seen.add(n); return true; });
+      const extra = labels.filter(l => {
+        const n = norm(l.text);
+        if (seen.has(n) || bakedList.some(b => abbrEq(b, n))) return false;
+        seen.add(n);
+        return true;
+      });
       if (svg && extra.length) {
         const labels = extra;
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
