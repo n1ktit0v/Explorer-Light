@@ -1009,7 +1009,7 @@ async function renderHome() {
   document.title = '42-coin Explorer';
   renderLoading('Reading live blockchain state');
 
-  const pageSize = 24;
+  const pageSize = 18;
   const requestedPage = Math.max(1, Number.parseInt(new URLSearchParams(location.search).get('page') || '1', 10) || 1);
   const marketPromise = api('/api/market-reference').catch(() => null);
   const status = await api('/api/status');

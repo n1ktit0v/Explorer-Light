@@ -1530,7 +1530,8 @@ async function nofinexMarketSummary(pair) {
   const listing = nofinexMarketListing(pair);
   if (!config.markets.enabled) return listing;
   if (pair.currencyTradeId === null) return { ...listing, status: 'missing-currency-id' };
-  return cached('market:nofinex:' + pair.tickerId, config.markets.cacheMs, async () => {
+  // NoFinex is polled 4x less often than other feeds (30s -> 120s) to avoid hammering a flaky API.
+  return cached('market:nofinex:' + pair.tickerId, config.markets.cacheMs * 4, async () => {
     try {
       const body = await nofinexPost('/Orders/history.html', nofinexHistoryBody(pair));
       const rows = nofinexRows(body);
