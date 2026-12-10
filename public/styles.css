@@ -9821,7 +9821,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-base .map-text-major { font-size: calc(46px * var(--map-text-scale, 1)); }
 .network-map-base .map-text-active { opacity: .95; }
 .network-map-base .map-text-extra { opacity: 0; transition: opacity .8s ease; }
-.map-detail-zoom .network-map-base .map-text:not(.map-text-extra) { opacity: .85; }
+.map-detail-zoom .network-map-base .map-text:not(.map-text-extra) { opacity: .45; }
 .map-mid-zoom .network-map-base .map-text-extra:not(.map-text-tiny) { opacity: .5; }
 .map-ultra-zoom .network-map-base .map-text-extra.map-text-tiny { opacity: .5; }
 
