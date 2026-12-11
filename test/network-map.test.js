@@ -197,3 +197,13 @@ test('network difficulty chart renders PoW + PoS series (posDifficulty, dashed b
   assert.ok(app.includes('network-chart-line-pos'));
   assert.ok(css.includes('.network-chart-line-pos'));
 });
+
+
+test('map keeps offline peers for 12h (peer memory) and dims offline pins', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(server.includes('const PEER_MEMORY_MS = 12 * 60 * 60 * 1000;'));
+  assert.ok(server.includes('mergeRememberedPeers(livePeers)'));
+  assert.ok(server.includes("status: peer.offline ? 'offline' : mapNodeStatus(peer, 'peers')"));
+  assert.ok(css.includes('.network-pin.status-offline { --pin-color: #94a3b8; opacity: .45; }'));
+});

@@ -941,15 +941,55 @@ function mapNodeStatus(node, view) {
   return 'offline';
 }
 
+// Peers that drop off the live peer list stay on the map for 12 hours as dimmed offline pins.
+const PEER_MEMORY_MS = 12 * 60 * 60 * 1000;
+const peerMemoryFile = path.join(path.dirname(config.markets.historyFile), 'network-peers.json');
+
+async function loadPeerMemory() {
+  try {
+    const value = JSON.parse(await fs.readFile(peerMemoryFile, 'utf8'));
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+
+async function mergeRememberedPeers(currentPeers) {
+  const now = Date.now();
+  const cutoff = now - PEER_MEMORY_MS;
+  const memory = new Map((await loadPeerMemory()).map(row => [row.address, row]));
+  for (const peer of currentPeers) {
+    memory.set(peer.address, {
+      address: peer.address,
+      inbound: peer.inbound,
+      version: peer.version,
+      subversion: peer.subversion,
+      pingTime: peer.pingTime,
+      lastSeen: now
+    });
+  }
+  const rows = [...memory.values()].filter(row => Number(row.lastSeen) >= cutoff);
+  try {
+    await fs.mkdir(path.dirname(peerMemoryFile), { recursive: true });
+    const tmp = peerMemoryFile + '.tmp-' + process.pid;
+    await fs.writeFile(tmp, JSON.stringify(rows) + '\n', { mode: 0o600 });
+    await fs.rename(tmp, peerMemoryFile);
+  } catch { /* memory is best-effort */ }
+  const currentAddrs = new Set(currentPeers.map(peer => peer.address));
+  const offline = rows
+    .filter(row => !currentAddrs.has(row.address))
+    .map(row => ({ ...row, offline: true }));
+  return [...currentPeers, ...offline];
+}
+
 async function networkMapData() {
   const normalizedView = 'peers';
   const snapshot = await peerSnapshot();
-  const peers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
+  const livePeers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
+  const peers = await mergeRememberedPeers(livePeers);
   const nodes = peers.map((peer) => ({
     id: peer.address,
     service: peer.address,
     ip: serviceHost(peer.address),
-    status: mapNodeStatus(peer, 'peers'),
+    status: peer.offline ? 'offline' : mapNodeStatus(peer, 'peers'),
     inbound: peer.inbound,
     version: peer.version,
     subversion: peer.subversion,

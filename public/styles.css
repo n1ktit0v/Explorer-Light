@@ -2124,6 +2124,7 @@ tbody tr:hover {
 .network-pin.status-offline {
   background: #8a9199;
   box-shadow: 0 0 0 3px rgba(111, 123, 115, .08), 0 0 10px rgba(111, 123, 115, .5);
+  opacity: .45;
 }
 
 .network-pin.version-0130 {
@@ -9797,7 +9798,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-pin.status-online { --pin-color: #7ff4ad; }
 .network-pin.status-slow { --pin-color: #f0d18a; }
 .network-pin.status-penalized { --pin-color: #f0a265; }
-.network-pin.status-offline { --pin-color: #94a3b8; }
+.network-pin.status-offline { --pin-color: #94a3b8; opacity: .45; }
 .network-pin.status-pose-banned { --pin-color: #ff879b; }
 .network-pin:not(.version-0130) { --pin-color: #ff5c5c; }
 .network-pin.version-0130 { --pin-color: #7ff4ad; }
