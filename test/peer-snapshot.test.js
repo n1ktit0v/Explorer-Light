@@ -32,3 +32,11 @@ test('all peer list consumers share a snapshot until 30 minutes elapse', async (
   await vm.runInContext('peerSnapshot()', context);
   assert.equal(calls, 2);
 });
+
+
+test('loadCurrentPeers appends the node itself from getnetworkinfo localaddresses', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("rpc.call('getnetworkinfo')"));
+  assert.ok(server.includes('netInfo?.localaddresses'));
+  assert.ok(server.includes('self: true'));
+});

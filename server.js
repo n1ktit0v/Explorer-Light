@@ -1060,10 +1060,13 @@ async function currentPeers() {
 }
 
 async function loadCurrentPeers() {
-  const peers = await rpc.call('getpeerinfo');
+  const [peers, netInfo] = await Promise.all([
+    rpc.call('getpeerinfo'),
+    rpc.call('getnetworkinfo').catch(() => null)
+  ]);
   if (!Array.isArray(peers)) return [];
 
-  return peers.map((peer) => ({
+  const mapped = peers.map((peer) => ({
     address: peer.addr ?? null,
     addrlocal: peer.addrlocal ?? null,
     services: peer.services ?? null,
@@ -1082,6 +1085,35 @@ async function loadCurrentPeers() {
     syncedHeaders: peer.synced_headers ?? null,
     syncedBlocks: peer.synced_blocks ?? null
   }));
+
+  // getpeerinfo never lists the node itself — add the server's own address from getnetworkinfo.
+  const local = Array.isArray(netInfo?.localaddresses) ? netInfo.localaddresses[0] : null;
+  if (local?.address) {
+    const ownAddress = local.address + ':' + (local.port || config.rpc.port || 2121);
+    if (!mapped.some(peer => peer.address === ownAddress)) {
+      mapped.push({
+        address: ownAddress,
+        addrlocal: ownAddress,
+        services: null,
+        relayTxes: true,
+        lastSend: null,
+        lastRecv: null,
+        bytesSent: null,
+        bytesRecv: null,
+        connectionTime: null,
+        timeOffset: 0,
+        pingTime: 0,
+        version: netInfo?.version ?? null,
+        subversion: netInfo?.subversion ?? null,
+        inbound: false,
+        startingHeight: null,
+        syncedHeaders: null,
+        syncedBlocks: null,
+        self: true
+      });
+    }
+  }
+  return mapped;
 }
 
 async function supplyData() {
