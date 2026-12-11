@@ -34,11 +34,13 @@ test('all peer list consumers share a snapshot until 30 minutes elapse', async (
 });
 
 
-test('loadCurrentPeers appends the node itself from EXPLORER_SELF_ADDRESS (no localaddresses reliance)', async () => {
+test('loadCurrentPeers appends the node itself from getinfo "ip" (env override wins), no localaddresses', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("rpc.call('getinfo')"));
+  assert.ok(server.includes('isPublicIp(info?.ip)'));
   assert.ok(server.includes('EXPLORER_SELF_ADDRESS'));
   assert.ok(server.includes('self: true'));
-  assert.ok(!server.slice(server.indexOf('async function loadCurrentPeers'), server.indexOf('async function supplyData')).includes('getnetworkinfo'));
+  assert.ok(!server.slice(server.indexOf('async function loadCurrentPeers'), server.indexOf('async function supplyData')).includes('localaddresses'));
 });
 
 
@@ -49,8 +51,7 @@ test('peer memory is keyed by IP host, so a reconnected node does not duplicate 
 });
 
 
-test('self node address comes only from EXPLORER_SELF_ADDRESS and must be a public IP', async () => {
+test('self node host must be public; env EXPLORER_SELF_ADDRESS overrides getinfo ip', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  assert.ok(server.includes('if (selfHost && isPublicIp(selfHost))'));
-  assert.ok(server.includes('EXPLORER_SELF_ADDRESS'));
+  assert.ok(server.includes('const selfHost = (envHost && isPublicIp(envHost)) ? envHost : (isPublicIp(info?.ip) ? String(info.ip) : null);'));
 });

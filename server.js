@@ -1065,7 +1065,10 @@ async function currentPeers() {
 }
 
 async function loadCurrentPeers() {
-  const peers = await rpc.call('getpeerinfo');
+  const [peers, info] = await Promise.all([
+    rpc.call('getpeerinfo'),
+    rpc.call('getinfo').catch(() => null)
+  ]);
   if (!Array.isArray(peers)) return [];
 
   const mapped = peers.map((peer) => ({
@@ -1088,12 +1091,13 @@ async function loadCurrentPeers() {
     syncedBlocks: peer.synced_blocks ?? null
   }));
 
-  // getpeerinfo never lists the node itself — add the server's own public address
-  // from EXPLORER_SELF_ADDRESS (host[:port], default P2P port 4242).
+  // getpeerinfo never lists the node itself — add the server's own public address.
+  // Source: EXPLORER_SELF_ADDRESS env override, else the "ip" field of getinfo (default P2P port 4242).
   const envSelf = (process.env.EXPLORER_SELF_ADDRESS || '').trim();
-  const selfHost = envSelf ? envSelf.split(':')[0] : null;
-  if (selfHost && isPublicIp(selfHost)) {
-    const ownAddress = selfHost + ':' + (Number(envSelf.split(':')[1]) || 4242);
+  const envHost = envSelf ? envSelf.split(':')[0] : null;
+  const selfHost = (envHost && isPublicIp(envHost)) ? envHost : (isPublicIp(info?.ip) ? String(info.ip) : null);
+  if (selfHost) {
+    const ownAddress = selfHost + ':' + (envHost ? (Number(envSelf.split(':')[1]) || 4242) : 4242);
     if (!mapped.some(peer => peer.address === ownAddress)) {
       mapped.push({
         address: ownAddress,
@@ -1107,8 +1111,8 @@ async function loadCurrentPeers() {
         connectionTime: null,
         timeOffset: 0,
         pingTime: 0,
-        version: null,
-        subversion: '/Satoshi:0.13.0/',
+        version: info?.version ?? null,
+        subversion: '/Satoshi:' + String(info?.version || '').replace(/^42-v?/, '').replace(/\..*$/, '') + '/',
         inbound: false,
         startingHeight: null,
         syncedHeaders: null,
