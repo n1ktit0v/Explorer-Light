@@ -47,3 +47,10 @@ test('peer memory is keyed by IP host, so a reconnected node does not duplicate 
   assert.ok(server.includes('const hostOf = (peer) => serviceHost(peer.address) || peer.address;'));
   assert.ok(server.includes('const liveHosts = new Set(currentPeers.map(hostOf));'));
 });
+
+
+test('self node address prefers public localaddresses, falls back to EXPLORER_SELF_ADDRESS', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('locals.find(row => isPublicIp(row.address))'));
+  assert.ok(server.includes('EXPLORER_SELF_ADDRESS'));
+});

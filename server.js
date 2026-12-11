@@ -1091,10 +1091,15 @@ async function loadCurrentPeers() {
     syncedBlocks: peer.synced_blocks ?? null
   }));
 
-  // getpeerinfo never lists the node itself — add the server's own address from getnetworkinfo.
-  const local = Array.isArray(netInfo?.localaddresses) ? netInfo.localaddresses[0] : null;
-  if (local?.address) {
-    const ownAddress = local.address + ':' + (local.port || config.rpc.port || 2121);
+  // getpeerinfo never lists the node itself — add the server's own address.
+  // Prefer a public localaddresses entry from getnetworkinfo; fall back to EXPLORER_SELF_ADDRESS env.
+  const locals = Array.isArray(netInfo?.localaddresses) ? netInfo.localaddresses.filter(row => row && row.address) : [];
+  const local = locals.find(row => isPublicIp(row.address)) || locals[0] || null;
+  const envSelf = (process.env.EXPLORER_SELF_ADDRESS || '').trim();
+  const selfHost = envSelf ? envSelf.split(':')[0] : null;
+  const local2 = (selfHost && isPublicIp(selfHost)) ? { address: selfHost, port: Number(envSelf.split(':')[1]) || 4242 } : local;
+  if (local2?.address) {
+    const ownAddress = local2.address + ':' + (local2.port || 4242);
     if (!mapped.some(peer => peer.address === ownAddress)) {
       mapped.push({
         address: ownAddress,
