@@ -955,9 +955,14 @@ async function loadPeerMemory() {
 async function mergeRememberedPeers(currentPeers) {
   const now = Date.now();
   const cutoff = now - PEER_MEMORY_MS;
-  const memory = new Map((await loadPeerMemory()).map(row => [row.address, row]));
+  // Key by IP, not address:port — a reconnecting node often gets a new source port,
+  // and keying by port would create a duplicate offline pin next to the live one.
+  const hostOf = (peer) => serviceHost(peer.address) || peer.address;
+  const memory = new Map((await loadPeerMemory()).map(row => [row.host || hostOf(row), row]));
   for (const peer of currentPeers) {
-    memory.set(peer.address, {
+    const host = hostOf(peer);
+    memory.set(host, {
+      host,
       address: peer.address,
       inbound: peer.inbound,
       version: peer.version,
@@ -973,9 +978,9 @@ async function mergeRememberedPeers(currentPeers) {
     await fs.writeFile(tmp, JSON.stringify(rows) + '\n', { mode: 0o600 });
     await fs.rename(tmp, peerMemoryFile);
   } catch { /* memory is best-effort */ }
-  const currentAddrs = new Set(currentPeers.map(peer => peer.address));
+  const liveHosts = new Set(currentPeers.map(hostOf));
   const offline = rows
-    .filter(row => !currentAddrs.has(row.address))
+    .filter(row => !liveHosts.has(row.host || hostOf(row)))
     .map(row => ({ ...row, offline: true }));
   return [...currentPeers, ...offline];
 }
