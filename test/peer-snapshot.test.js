@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { createTimedCache } from '../src/timed-cache.js';
 
-test('all peer list consumers share a snapshot until one hour elapses', async () => {
+test('all peer list consumers share a snapshot until 30 minutes elapse', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = server.indexOf('async function peerSnapshot()');
   const end = server.indexOf('async function loadCurrentPeers()', start);
@@ -12,7 +12,7 @@ test('all peer list consumers share a snapshot until one hour elapses', async ()
   let calls = 0;
   const context = vm.createContext({
     cachedPeerSnapshot: createTimedCache(1, () => now),
-    PEER_REFRESH_MS: 1 * 60 * 60 * 1000,
+    PEER_REFRESH_MS: 30 * 60 * 1000,
     serviceHost: address => address.split(':')[0],
     loadCurrentPeers: async () => {
       calls++;
@@ -23,8 +23,8 @@ test('all peer list consumers share a snapshot until one hour elapses', async ()
   const snapshot = await vm.runInContext('peerSnapshot()', context);
   assert.equal(snapshot.count, 3);
   assert.equal(snapshot.uniqueIpCount, 2);
-  assert.equal(snapshot.refreshIntervalSeconds, 3600);
-  now = 3599999;
+  assert.equal(snapshot.refreshIntervalSeconds, 1800);
+  now = 1799999;
   const items = await vm.runInContext('currentPeers()', context);
   assert.strictEqual(items, snapshot.items);
   assert.equal(calls, 1);
