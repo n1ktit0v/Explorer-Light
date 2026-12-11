@@ -1112,7 +1112,7 @@ async function loadCurrentPeers() {
         timeOffset: 0,
         pingTime: 0,
         version: info?.version ?? null,
-        subversion: '/Satoshi:' + String(info?.version || '').replace(/^42-v?/, '').replace(/\..*$/, '') + '/',
+        subversion: '/Satoshi:' + ((String(info?.version || '').match(/\d+\.\d+\.\d+/) || ['0.13.0'])[0]) + '/',
         inbound: false,
         startingHeight: null,
         syncedHeaders: null,
