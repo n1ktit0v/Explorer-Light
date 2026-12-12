@@ -3150,8 +3150,13 @@ function enrichMarketRow(market, reference, rates) {
     if (!detail) return sendJson(res, 404, { error: 'Unknown ' + exchangeId + ' market pair.' });
     // Enrich like /api/markets so MARKET CAP EST and USDT conversion work on detail pages too.
     const summaries = await currentMarketSummaries(false);
+    const supplyYerb = await coreSupplyYerb();
+    const rows = supplyYerb === null ? summaries : summaries.map(market => ({
+      ...market,
+      valuation: { ...(market.valuation || {}), supplyYerb }
+    }));
     const rates = await resolveQuoteRates(summaries);
-    const reference = marketReferenceSummary(summaries, rates);
+    const reference = marketReferenceSummary(rows, rates);
     return sendJson(res, 200, enrichMarketRow(detail, reference, rates));
   }
 
