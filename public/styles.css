@@ -10414,3 +10414,6 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   width: 100%;
   height: 100%;
 }
+
+.map-42-center { opacity: 0; transition: opacity .6s ease; }
+.map-max-zoom .map-42-center { opacity: .92; }

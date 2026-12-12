@@ -2085,6 +2085,7 @@ async function renderNetworkMap() {
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
     canvas.classList.toggle('map-mid-zoom', mapView.scale >= 4.6);
     canvas.classList.toggle('map-ultra-zoom', mapView.scale >= 8);
+    canvas.classList.toggle('map-max-zoom', mapView.scale >= 23.5);
     canvas.style.setProperty('--map-text-scale', (1 / mapView.scale).toFixed(4));
     const zoomBadge = document.getElementById('map-zoom-level');
     if (zoomBadge) zoomBadge.textContent = mapView.scale.toFixed(1) + '×';
