@@ -1958,17 +1958,32 @@ async function pancakeswapMarketHistory(pair, last) {
 const PANCAKE_SWAP_TOPIC = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
 const FORTY_TWO_BSC_ADDRESS = '0x73cf73c2503154de4dc12067546aa9357dadff2';
 
-async function bscRpcCall(method, params) {
-  const response = await fetch(config.markets.bscRpcBase, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    signal: AbortSignal.timeout(10000)
-  });
-  if (!response.ok) throw new Error('BSC RPC HTTP ' + response.status);
-  const body = await response.json();
-  if (body.error) throw new Error(body.error.message || 'BSC RPC error');
-  return body.result;
+const BSC_RPC_SEEDS = [
+  config.markets.bscRpcBase,
+  'https://bsc.publicnode.com',
+  'https://bsc-dataseed.binance.org',
+  'https://bsc-dataseed1.defibit.io'
+].filter((value, index, all) => value && all.indexOf(value) === index);
+
+async function bscRpcCall(method, params, spanBlocks = 8000) {
+  let lastError = null;
+  for (const seed of BSC_RPC_SEEDS) {
+    try {
+      const response = await fetch(seed, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error('BSC RPC HTTP ' + response.status);
+      const body = await response.json();
+      if (body.error) throw new Error(body.error.message || 'BSC RPC error');
+      return body.result;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('All BSC RPC seeds failed');
 }
 
 async function bscTokenDecimals(tokenAddress) {
@@ -2051,8 +2066,15 @@ async function pancakeswapMarketDetail(pair) {
   try {
     const match = (await pancakeswapBscPairs())
       .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
-    if (match?.pairAddress) trades = await pancakeswapTradesFromLogs(pair, match.pairAddress).catch(() => null);
-  } catch { /* trades are best-effort */ }
+    if (match?.pairAddress) {
+      trades = await pancakeswapTradesFromLogs(pair, match.pairAddress).catch((error) => {
+        console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', error.message);
+        return null;
+      });
+    } else {
+      console.warn('PancakeSwap trades: no pairAddress for ' + pair.tickerId);
+    }
+  } catch (error) { console.warn('PancakeSwap trades outer failed for ' + pair.tickerId + ':', error.message); }
   return { ...summary, orderbook: null, trades };
 }
 
