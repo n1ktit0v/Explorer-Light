@@ -523,3 +523,10 @@ test('market history snapshots are stored per trading pair key (exchange-tickerI
   assert.ok(server.includes("baseExchange + '-' + String(market.tickerId || market.pair)"));
   assert.ok(server.includes("function marketStoreKey(market)"));
 });
+
+
+test('XBTS ticker tries public.xbts.io first, legacy api.xbts.io fallback, 2h cache', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes("'https://public.xbts.io/ticker/' + pair.apiPair"));
+  assert.ok(server.includes("cached('market:xbts:' + pair.tickerId, 7200000,"));
+});

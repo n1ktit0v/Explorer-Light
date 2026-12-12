@@ -2142,12 +2142,30 @@ async function xbtsGet(path) {
   return response.json();
 }
 
+// XBTS public ticker: docs say https://public.xbts.io/ticker/<pair>; legacy api.xbts.io/api/ticker/<pair> kept as fallback.
+// Polled at most every 2 hours while the API is flaky.
+async function xbtsTickerBody(pair) {
+  const candidates = [
+    'https://public.xbts.io/ticker/' + pair.apiPair,
+    config.markets.xbtsApiBase.replace(/\/$/, '') + '/api/ticker/' + pair.apiPair
+  ];
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(config.markets.timeoutMs || 7000), headers: { accept: 'application/json' } });
+      if (!response.ok) continue;
+      const body = await response.json();
+      if (body && typeof body === 'object') return body;
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
 async function xbtsMarketSummary(pair) {
   const listing = xbtsMarketListing(pair);
   if (!config.markets.enabled) return listing;
-  return cached('market:xbts:' + pair.tickerId, config.markets.cacheMs, async () => {
+  return cached('market:xbts:' + pair.tickerId, 7200000, async () => {
     try {
-      const body = await xbtsGet('/api/ticker/' + pair.apiPair).catch(() => null);
+      const body = await xbtsTickerBody(pair);
       const ticker = body?.[pair.base + '_' + pair.quote] || body?.[pair.apiPair.toUpperCase()] || null;
       const last = marketNumber(ticker?.last);
       if (!(last > 0)) return listing;
