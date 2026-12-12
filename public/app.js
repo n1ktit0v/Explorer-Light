@@ -851,6 +851,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     ? ''
     : ' · ≈ ' + marketPrice(ticker.lastUsdt) + ' USDT';
   const valuationNote = market.valuation?.basis || 'USDT conversion unavailable';
+  const isDex = ['pancakeswap', 'raydium'].includes(market.exchange);
 
   app.innerHTML =
     ledgerHeader(
@@ -862,8 +863,12 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     telemetryRail([
       { label: 'LAST', value: marketPrice(ticker.last) + ' ' + quote, note: 'last trade' + usdtMirror },
       { label: '24H CHANGE', value: marketPercent(ticker.change24hPct), note: 'rolling 24h' },
-      { label: 'BID', value: marketPrice(ticker.bid), note: 'highest bid · ' + quote },
-      { label: 'ASK', value: marketPrice(ticker.ask), note: 'lowest ask · ' + quote },
+      (isDex
+        ? { label: 'Pooled ' + (market.base || '42'), value: marketPrice(ticker.bid), note: 'base pool · ' + (market.base || '42') }
+        : { label: 'BID', value: marketPrice(ticker.bid), note: 'highest bid · ' + quote }),
+      (isDex
+        ? { label: 'Pooled ' + quote, value: marketPrice(ticker.ask), note: 'quote pool · ' + quote }
+        : { label: 'ASK', value: marketPrice(ticker.ask), note: 'lowest ask · ' + quote }),
       { label: '24H HIGH', value: marketPrice(ticker.high), note: quote },
       { label: '24H LOW', value: marketPrice(ticker.low), note: quote }
     ]) +
