@@ -9999,7 +9999,8 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 
 .market-spark-slot { display: contents; }
 
-.market-valuation { position: relative; }
+.market-valuation { position: relative; min-width: 0; overflow: hidden; }
+.market-valuation-trigger { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .market-valuation-trigger {
   justify-self: start; color: inherit; background: none; border: 0; padding: 0; font: inherit; cursor: help;
   text-decoration: underline dotted; text-underline-offset: 3px;
