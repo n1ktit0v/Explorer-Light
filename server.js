@@ -3080,6 +3080,30 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, marketReferenceSummary(rows, await resolveQuoteRates(summaries)));
   }
 
+function enrichMarketRow(market, reference, rates) {
+  if (!market || !market.available) return market;
+  const last = marketNumber(market.ticker?.last);
+  if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
+  const quote = String(market.quote || '').toUpperCase();
+  const { rate: quoteRate, source: quoteRateSource } = quoteUsdtRate(quote, rates);
+  const lastUsdt = quote === 'USDT' ? last : quoteRate > 0 ? last * quoteRate : null;
+  const ticker = { ...(market.ticker || {}), last };
+  if (lastUsdt !== null && lastUsdt !== last) {
+    ticker.lastUsdt = lastUsdt;
+    ticker.quoteUsdt = quoteRate;
+    ticker.quoteUsdtSource = quoteRateSource;
+  }
+  return {
+    ...market,
+    ticker,
+    valuation: {
+      supplyYerb: reference.supplyYerb,
+      marketCapUsdt: lastUsdt !== null ? reference.supplyYerb * lastUsdt : null,
+      basis: '42-coin Core UTXO-set total amount × ' + market.exchangeName + (lastUsdt !== null && lastUsdt !== last ? ' USDT-converted' : '') + ' last price'
+    }
+  };
+}
+
   if (url.pathname === '/api/markets') {
     const summaries = await currentMarketSummaries(true);
     const supplyYerb = await coreSupplyYerb();
@@ -3090,29 +3114,7 @@ async function handleApi(req, res, url) {
       history7d: await marketHistoryFor(market, market.ticker.last)
     })));
     const reference = marketReferenceSummary(marketRows, rates);
-    const markets = marketRows.map(market => {
-      if (!market.available) return market;
-      const last = marketNumber(market.ticker?.last);
-      if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
-      const quote = String(market.quote || '').toUpperCase();
-      const { rate: quoteRate, source: quoteRateSource } = quoteUsdtRate(quote, rates);
-      const lastUsdt = quote === 'USDT' ? last : quoteRate > 0 ? last * quoteRate : null;
-      const ticker = { ...(market.ticker || {}), last };
-      if (lastUsdt !== null && lastUsdt !== last) {
-        ticker.lastUsdt = lastUsdt;
-        ticker.quoteUsdt = quoteRate;
-        ticker.quoteUsdtSource = quoteRateSource;
-      }
-      return {
-        ...market,
-        ticker,
-        valuation: {
-          supplyYerb: reference.supplyYerb,
-          marketCapUsdt: lastUsdt !== null ? reference.supplyYerb * lastUsdt : null,
-          basis: '42-coin Core UTXO-set total amount × ' + market.exchangeName + (lastUsdt !== null && lastUsdt !== last ? ' USDT-converted' : '') + ' last price'
-        }
-      };
-    });
+    const markets = marketRows.map(market => enrichMarketRow(market, reference, rates));
     await recordMarketHistorySnapshot(markets, reference);
     const referenceEntries = await persistedMarketHistoryEntries('reference-avg-usdt');
     const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Cross-exchange average 42 price in USDT (all feeds)');
@@ -3146,7 +3148,11 @@ async function handleApi(req, res, url) {
     }
     const detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
     if (!detail) return sendJson(res, 404, { error: 'Unknown ' + exchangeId + ' market pair.' });
-    return sendJson(res, 200, detail);
+    // Enrich like /api/markets so MARKET CAP EST and USDT conversion work on detail pages too.
+    const summaries = await currentMarketSummaries(false);
+    const rates = await resolveQuoteRates(summaries);
+    const reference = marketReferenceSummary(summaries, rates);
+    return sendJson(res, 200, enrichMarketRow(detail, reference, rates));
   }
 
   if (url.pathname === '/api/blocks') {

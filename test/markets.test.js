@@ -530,3 +530,11 @@ test('XBTS ticker tries public.xbts.io first, legacy api.xbts.io fallback, 2h ca
   assert.ok(server.includes("'https://public.xbts.io/ticker/' + pair.apiPair"));
   assert.ok(server.includes("cached('market:xbts:' + pair.tickerId, 7200000,"));
 });
+
+
+test('/api/market/<exchange>/<base>/<quote> detail is enriched with USDT conversion and valuation like /api/markets', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('function enrichMarketRow(market, reference, rates)'));
+  assert.ok(server.includes('marketRows.map(market => enrichMarketRow(market, reference, rates))'));
+  assert.ok(server.includes('return sendJson(res, 200, enrichMarketRow(detail, reference, rates));'));
+});
