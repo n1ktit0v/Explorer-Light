@@ -2349,11 +2349,11 @@ async function dexscreenerBtcUsdt() {
 }
 
 async function dexscreenerBnbUsdt() {
-  return dexscreenerTopPairUsdt('BNB/USDT', new Set(['BNB']), 'market:bnb-usdt-dexscreener');
+  return dexscreenerTopPairUsdt('BNB/USDT', new Set(['BNB', 'WBNB']), 'market:bnb-usdt-dexscreener');
 }
 
 async function dexscreenerSolUsdt() {
-  return dexscreenerTopPairUsdt('SOL/USDT', new Set(['SOL']), 'market:sol-usdt-dexscreener');
+  return dexscreenerTopPairUsdt('SOL/USDT', new Set(['SOL', 'WSOL']), 'market:sol-usdt-dexscreener');
 }
 
 // When the external BTC/USDT rate is unavailable, derive it from the live
