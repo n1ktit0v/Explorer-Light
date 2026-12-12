@@ -10415,5 +10415,15 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   height: 100%;
 }
 
-.map-42-center { opacity: 0; transition: opacity .6s ease; }
-.map-max-zoom .map-42-center { opacity: .92; }
+.network-map-text-overlay .map-42-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.4%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+
+.map-max-zoom .network-map-text-overlay .map-42-center { opacity: .92; }

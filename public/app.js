@@ -1831,7 +1831,7 @@ async function renderNetworkMap() {
           '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
-          '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"></div>' +
+          '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"><img class="map-42-center" src="/42-center.png" alt="42"></div>' +
         '</div>' +
         '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
