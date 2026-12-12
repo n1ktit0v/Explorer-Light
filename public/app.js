@@ -150,7 +150,6 @@ function marketSparkline(history, fallbackQuote = '', exchangeName = '', range =
 
   if (!plotted.length) {
     return '<span class="market-sparkline market-sparkline-empty">' +
-      '<small>' + rangeLabel + ' · ' + esc(quote) + '</small>' +
       '<span class="sparkline-placeholder">BUILDING HISTORY</span>' +
       '<em>' + esc((range === '7d' ? pricedDays + '/' + totalDays + 'D · ' : '') + sparkObservations + ' OBS') + '</em>' +
     '</span>';
@@ -203,7 +202,6 @@ function marketSparkline(history, fallbackQuote = '', exchangeName = '', range =
   ) + ' · ' + sparkObservations + ' OBS';
 
   return '<span class="market-sparkline ' + changeClass + '" data-spark-exchange="' + esc(exchangeName) + '">' +
-    '<small>' + rangeLabel + ' · ' + esc(quote) + '</small>' +
     '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" role="img" aria-label="' + esc(rangeTitle) + '">' +
       '<title>' + esc(rangeTitle) + '</title>' +
       '<line class="sparkline-guide" x1="0" y1="' + (height / 2) + '" x2="' + width + '" y2="' + (height / 2) + '"></line>' +
