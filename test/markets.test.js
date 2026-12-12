@@ -79,7 +79,7 @@ test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () 
   assert.ok(server.includes("exchange: 'xbts'"));
   assert.ok(server.includes("exchangeName: 'XBTS'"));
   assert.ok(server.includes("apiPair: '42_btc', tradeUrl: 'https://ex.xbts.io/market/XBTSX.42_XBTSX.BTC'"));
-  assert.ok(server.includes("xbtsGet('/api/ticker/' + pair.apiPair)"));
+  assert.ok(server.includes("xbtsTickerBody(pair)"));
   assert.ok(server.includes("cached('market:xbts:' + pair.tickerId"));
   assert.ok(server.includes('xbtsMarketSummary(feed.pair)'));
 });
