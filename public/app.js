@@ -827,12 +827,16 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     const timeOrId = trade.timestamp
       ? marketTime(trade.timestamp)
       : (trade.id === null || trade.id === undefined ? '—' : '#' + trade.id);
+    const traderCell = trade.trader
+      ? '<a class="trade-trader" href="https://bscscan.com/address/' + esc(trade.trader) + '" target="_blank" rel="noopener noreferrer" title="' + esc(trade.trader) + '">' + esc(trade.trader.slice(0, 6) + '…' + trade.trader.slice(-4)) + '</a>'
+      : '<span>—</span>';
     return '<div class="market-trade-row ' + esc(side) + '">' +
       '<span class="trade-side">' + esc(trade.side || '—') + '</span>' +
       '<span>' + marketPrice(trade.price) + '</span>' +
       '<span>' + number(trade.amount, 8) + '</span>' +
       '<span>' + marketMoney(trade.total) + '</span>' +
       '<span>' + esc(timeOrId) + '</span>' +
+      traderCell +
     '</div>';
   }).join('');
 

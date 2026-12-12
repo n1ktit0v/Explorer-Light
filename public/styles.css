@@ -10394,3 +10394,9 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   stroke: #ffb454;
   stroke-dasharray: 5 4;
 }
+
+.market-trade-row .trade-trader {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--holo-cyan);
+}

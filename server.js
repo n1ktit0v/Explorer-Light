@@ -2065,13 +2065,17 @@ async function pancakeswapTradesFromLogs(pair, match) {
       const baseAmount = Number(baseAmountRaw) / 10 ** baseDecimals;
       const quoteAmount = Number(quoteAmountRaw) / 10 ** quoteDecimals;
       const price = quoteAmount / baseAmount; // quote per 1 base
+      const trader = Array.isArray(log.topics) && log.topics[2]
+        ? '0x' + String(log.topics[2]).slice(-40)
+        : null;
       items.push({
         id: String(log.transactionHash || '').slice(0, 10),
         side: soldBase ? 'SELL' : 'BUY',
         price,
         amount: baseAmount,
         total: quoteAmount,
-        timestamp: blockTimes.get(log.blockNumber) || null
+        timestamp: blockTimes.get(log.blockNumber) || null,
+        trader
       });
     } catch { /* skip undecodable log */ }
   }
