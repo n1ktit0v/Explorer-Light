@@ -3536,6 +3536,7 @@ const staticFiles = new Map([
   ['/theme-boot.js', ['theme-boot.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/42-coin-logo.png', ['42-coin-logo.png', 'image/png']],
+  ['/42-center.png', ['42-center.png', 'image/png', 'no-cache']],
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]
 ]);
 
