@@ -536,7 +536,7 @@ test('/api/market/<exchange>/<base>/<quote> detail is enriched with USDT convers
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes('function enrichMarketRow(market, reference, rates)'));
   assert.ok(server.includes('marketRows.map(market => enrichMarketRow(market, reference, rates))'));
-  assert.ok(server.includes('return sendJson(res, 200, enrichMarketRow(detail, reference, rates));'));
+  assert.ok(server.includes('history7d: await marketHistoryFor(detail, detail.ticker?.last)'));
 });
 
 

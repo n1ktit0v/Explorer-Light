@@ -3311,7 +3311,7 @@ function enrichMarketRow(market, reference, rates) {
     }));
     const rates = await resolveQuoteRates(summaries);
     const reference = marketReferenceSummary(rows, rates);
-    return sendJson(res, 200, enrichMarketRow(detail, reference, rates));
+    return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
   }
 
   if (url.pathname === '/api/blocks') {

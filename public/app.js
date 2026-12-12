@@ -885,7 +885,12 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
     '</section>' +
     liquidityRail +
-    '<section class="market-split">' +
+    (isDex
+      ? '<section class="ledger-section">' +
+          railHeading('PRICE HISTORY', exchangeName + ' ' + (market.base || '42') + ' / ' + quote, '7-day explorer snapshots') +
+          '<div class="market-detail-chart" id="market-price-chart">' + referencePriceChart(market.history7d, null, '7d') + '</div>' +
+        '</section>'
+      : '<section class="market-split">' +
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
         '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
@@ -896,7 +901,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
         '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
         '<div class="orderbook-list">' + (askRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
       '</div>' +
-    '</section>' +
+    '</section>') +
     '<section class="ledger-section">' +
       railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded') +
       '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
@@ -905,6 +910,10 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +
     '</div>';
+  if (isDex) {
+    const chart = document.getElementById('market-price-chart');
+    if (chart) bindReferenceChart(chart);
+  }
 }
 
 async function renderOriginalHome() {
