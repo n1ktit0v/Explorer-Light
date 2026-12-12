@@ -7462,7 +7462,7 @@ body::after {
 .market-trade-head,
 .market-trade-row {
   display: grid;
-  grid-template-columns: 64px 130px 130px 110px minmax(150px, 1fr) 110px;
+  grid-template-columns: 64px 130px 130px 110px 110px minmax(150px, 1fr);
   gap: 10px;
   align-items: center;
 }

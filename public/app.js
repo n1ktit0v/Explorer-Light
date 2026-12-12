@@ -835,8 +835,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span>' + marketPrice(trade.price) + '</span>' +
       '<span>' + number(trade.amount, 8) + '</span>' +
       '<span>' + marketMoney(trade.total) + '</span>' +
-      '<span>' + esc(timeOrId) + '</span>' +
       traderCell +
+      '<span>' + esc(timeOrId) + '</span>' +
     '</div>';
   }).join('');
 
@@ -899,7 +899,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</section>' +
     '<section class="ledger-section">' +
       railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded') +
-      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TIME / ID</span><span>TRADER</span></div>' +
+      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>TIME / ID</span></div>' +
       '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">Trade history unavailable.</div>') + '</div>' +
     '</section>' +
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
