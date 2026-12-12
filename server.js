@@ -1835,8 +1835,9 @@ async function altquickMarketDetail(pair) {
 
 const PANCAKESWAP_BSC_TOKEN = '0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2';
 const PANCAKESWAP_PAIRS = [
-  { base: '42', quote: 'BTCB', tickerId: '42_BTCB', quoteSymbol: 'BTCB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c' },
-  { base: '42', quote: 'WBNB', tickerId: '42_WBNB', quoteSymbol: 'WBNB', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' }
+  // pairAddress = PancakeSwap v2 pool (Swap events); used for the trade stream via BSC RPC logs.
+  { base: '42', quote: 'BTCB', tickerId: '42_BTCB', quoteSymbol: 'BTCB', pairAddress: '0x335D9Bd82dDE909A5F3F5504522A90a2a3D3C121', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c' },
+  { base: '42', quote: 'WBNB', tickerId: '42_WBNB', quoteSymbol: 'WBNB', pairAddress: '0x85B4ebe2313cf8e2d9088c8E38F0eFec493B7981', tradeUrl: 'https://pancakeswap.finance/swap?outputCurrency=0x73CF73c2503154dE4Dc12067546AA9357DaDAFF2&chainId=56&inputCurrency=0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' }
 ];
 
 function pancakeswapPairFor(tickerId) {
@@ -1956,7 +1957,7 @@ async function pancakeswapMarketHistory(pair, last) {
 }
 
 const PANCAKE_SWAP_TOPIC = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
-const FORTY_TWO_BSC_ADDRESS = '0x73cf73c2503154de4dc12067546aa9357dadff2';
+const FORTY_TWO_BSC_ADDRESS = '73cf73c2503154de4dc12067546aa9357dadaff2'; // no 0x, compared with raw eth_call output
 
 const BSC_RPC_SEEDS = [
   config.markets.bscRpcBase,
@@ -1986,37 +1987,53 @@ async function bscRpcCall(method, params, spanBlocks = 8000) {
   throw lastError || new Error('All BSC RPC seeds failed');
 }
 
-async function bscTokenDecimals(tokenAddress) {
-  try {
-    const raw = await bscRpcCall('eth_call', [{ to: tokenAddress, data: '0x313ce567' }, 'latest']);
-    const value = Number(BigInt(raw || '0x0'));
-    return value > 0 && value <= 36 ? value : 18;
-  } catch { return 18; }
-}
-
 // Recent swaps of a PancakeSwap pair, decoded from Swap event logs via public BSC RPC.
-async function pancakeswapTradesFromLogs(pair, pairAddress) {
+// Token orientation/decimals come from the DexScreener pair metadata (no extra contract calls).
+async function pancakeswapTradesFromLogs(pair, match) {
+  const pairAddress = match?.pairAddress;
+  if (!pairAddress) return null;
+  // Orientation from the pair contract itself (token0()), DexScreener metadata as fallback.
+  let baseIsToken0 = String(match?.baseToken?.address || '').toLowerCase().replace(/^0x/, '') === FORTY_TWO_BSC_ADDRESS;
+  try {
+    const token0Raw = await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x0dfe1681' }, 'latest']);
+    const token0 = String(token0Raw || '').slice(-40).toLowerCase();
+    if (/^[0-9a-f]{40}$/.test(token0)) baseIsToken0 = token0 === FORTY_TWO_BSC_ADDRESS;
+  } catch { /* keep metadata fallback */ }
+  // Decimals: DexScreener metadata first, decimals() eth_call on the token contracts as fallback.
+  async function tokenDecimals(address, fallback) {
+    try {
+      const raw = await bscRpcCall('eth_call', [{ to: address, data: '0x313ce567' }, 'latest']);
+      const value = Number(BigInt(raw || '0x0'));
+      if (value > 0 && value <= 36) return value;
+    } catch { /* fallback */ }
+    return fallback;
+  }
+  const baseTokenAddress = match?.baseToken?.address || ('0x' + FORTY_TWO_BSC_ADDRESS);
+  const quoteTokenAddress = match?.quoteToken?.address || null;
+  let baseDecimals = Number(match?.baseToken?.decimals);
+  let quoteDecimals = Number(match?.quoteToken?.decimals);
+  if (!(baseDecimals > 0) && baseTokenAddress) baseDecimals = await tokenDecimals(baseTokenAddress, 8);
+  if (!(quoteDecimals > 0) && quoteTokenAddress) quoteDecimals = await tokenDecimals(quoteTokenAddress, 18);
+  if (!(baseDecimals > 0)) baseDecimals = 8;
+  if (!(quoteDecimals > 0)) quoteDecimals = 18;
   const latestHex = await bscRpcCall('eth_blockNumber', []);
   const latest = Number(BigInt(latestHex || '0x0'));
   if (!(latest > 0)) return null;
-  const fromBlock = '0x' + Math.max(0, latest - 8000).toString(16);
-  const toBlock = '0x' + latest.toString(16);
-  const logs = await bscRpcCall('eth_getLogs', [{
-    address: pairAddress,
-    topics: [PANCAKE_SWAP_TOPIC],
-    fromBlock,
-    toBlock
-  }]);
-  if (!Array.isArray(logs) || !logs.length) return null;
-
-  const token0Raw = await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x0dfe1681' }, 'latest']);
-  const token0 = String(token0Raw || '').slice(-40).toLowerCase();
-  const baseIsToken0 = token0 === FORTY_TWO_BSC_ADDRESS;
-  const baseToken = baseIsToken0 ? token0 : String(await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c' }, 'latest'])).slice(-40).toLowerCase();
-  const quoteToken = baseIsToken0 ? String(await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c' }, 'latest'])).slice(-40).toLowerCase() : token0;
-  const [baseDecimals, quoteDecimals] = await Promise.all([
-    bscTokenDecimals('0x' + baseToken), bscTokenDecimals('0x' + quoteToken)
-  ]);
+  // Chunked scan (~3.5 days): public RPCs cap eth_getLogs block range at ~10k blocks.
+  const CHUNK = 10000;
+  const SPAN = 100000;
+  const logs = [];
+  for (let to = latest; to > Math.max(0, latest - SPAN) && logs.length < 200; to -= CHUNK) {
+    const from = Math.max(0, to - CHUNK + 1);
+    const chunk = await bscRpcCall('eth_getLogs', [{
+      address: pairAddress,
+      topics: [PANCAKE_SWAP_TOPIC],
+      fromBlock: '0x' + from.toString(16),
+      toBlock: '0x' + to.toString(16)
+    }]).catch(() => null);
+    if (Array.isArray(chunk)) logs.push(...chunk);
+  }
+  if (!logs.length) return null;
 
   const recent = logs.slice(-20).reverse();
   const blockNumbers = [...new Set(recent.map(log => log.blockNumber))];
@@ -2064,10 +2081,11 @@ async function pancakeswapMarketDetail(pair) {
   const summary = await pancakeswapMarketSummary(pair);
   let trades = null;
   try {
-    const match = (await pancakeswapBscPairs())
-      .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
+    // v2 pool address is pinned in the pair config; metadata (orientation/decimals) from DexScreener.
+    const pairBody = await dexscreenerGet('/latest/dex/pairs/bsc/' + pair.pairAddress).catch(() => null);
+    const match = Array.isArray(pairBody?.pairs) ? pairBody.pairs[0] : null;
     if (match?.pairAddress) {
-      trades = await pancakeswapTradesFromLogs(pair, match.pairAddress).catch((error) => {
+      trades = await pancakeswapTradesFromLogs(pair, match).catch((error) => {
         console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', error.message);
         return null;
       });
