@@ -538,3 +538,13 @@ test('/api/market/<exchange>/<base>/<quote> detail is enriched with USDT convers
   assert.ok(server.includes('marketRows.map(market => enrichMarketRow(market, reference, rates))'));
   assert.ok(server.includes('return sendJson(res, 200, enrichMarketRow(detail, reference, rates));'));
 });
+
+
+test('PancakeSwap detail loads recent trades from BSC Swap logs via public RPC', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("bscRpcBase: process.env.BSC_RPC_BASE || 'https://bsc.publicnode.com'"));
+  assert.ok(server.includes('pancakeswapTradesFromLogs'));
+  assert.ok(server.includes("topics: [PANCAKE_SWAP_TOPIC]"));
+  assert.ok(server.includes('return { ...summary, orderbook: null, trades };'));
+});

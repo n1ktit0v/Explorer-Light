@@ -116,6 +116,7 @@ export const config = Object.freeze({
     xbtsApiBase: process.env.XBTS_API_BASE || 'https://api.xbts.io',
     coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3',
     cacheMs: intEnv('MARKETS_CACHE_MS', 30000, 5000, 300000),
+    bscRpcBase: process.env.BSC_RPC_BASE || 'https://bsc.publicnode.com',
     timeoutMs: intEnv('MARKETS_TIMEOUT_MS', 10000, 1000, 30000),
     historyFile: process.env.MARKETS_HISTORY_FILE || defaultMarketHistoryFile(),
     historySnapshotMs: intEnv('MARKETS_HISTORY_SNAPSHOT_MS', 3600000, 600000, 21600000),

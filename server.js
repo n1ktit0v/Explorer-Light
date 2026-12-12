@@ -1955,9 +1955,105 @@ async function pancakeswapMarketHistory(pair, last) {
   return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
 }
 
+const PANCAKE_SWAP_TOPIC = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
+const FORTY_TWO_BSC_ADDRESS = '0x73cf73c2503154de4dc12067546aa9357dadff2';
+
+async function bscRpcCall(method, params) {
+  const response = await fetch(config.markets.bscRpcBase, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error('BSC RPC HTTP ' + response.status);
+  const body = await response.json();
+  if (body.error) throw new Error(body.error.message || 'BSC RPC error');
+  return body.result;
+}
+
+async function bscTokenDecimals(tokenAddress) {
+  try {
+    const raw = await bscRpcCall('eth_call', [{ to: tokenAddress, data: '0x313ce567' }, 'latest']);
+    const value = Number(BigInt(raw || '0x0'));
+    return value > 0 && value <= 36 ? value : 18;
+  } catch { return 18; }
+}
+
+// Recent swaps of a PancakeSwap pair, decoded from Swap event logs via public BSC RPC.
+async function pancakeswapTradesFromLogs(pair, pairAddress) {
+  const latestHex = await bscRpcCall('eth_blockNumber', []);
+  const latest = Number(BigInt(latestHex || '0x0'));
+  if (!(latest > 0)) return null;
+  const fromBlock = '0x' + Math.max(0, latest - 8000).toString(16);
+  const toBlock = '0x' + latest.toString(16);
+  const logs = await bscRpcCall('eth_getLogs', [{
+    address: pairAddress,
+    topics: [PANCAKE_SWAP_TOPIC],
+    fromBlock,
+    toBlock
+  }]);
+  if (!Array.isArray(logs) || !logs.length) return null;
+
+  const token0Raw = await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x0dfe1681' }, 'latest']);
+  const token0 = String(token0Raw || '').slice(-40).toLowerCase();
+  const baseIsToken0 = token0 === FORTY_TWO_BSC_ADDRESS;
+  const baseToken = baseIsToken0 ? token0 : String(await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c' }, 'latest'])).slice(-40).toLowerCase();
+  const quoteToken = baseIsToken0 ? String(await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c' }, 'latest'])).slice(-40).toLowerCase() : token0;
+  const [baseDecimals, quoteDecimals] = await Promise.all([
+    bscTokenDecimals('0x' + baseToken), bscTokenDecimals('0x' + quoteToken)
+  ]);
+
+  const recent = logs.slice(-20).reverse();
+  const blockNumbers = [...new Set(recent.map(log => log.blockNumber))];
+  const blockTimes = new Map();
+  await Promise.all(blockNumbers.map(async (blockHex) => {
+    try {
+      const block = await bscRpcCall('eth_getBlockByNumber', [blockHex, false]);
+      if (block?.timestamp) blockTimes.set(blockHex, Number(BigInt(block.timestamp)));
+    } catch { /* skip */ }
+  }));
+
+  const items = [];
+  for (const log of recent) {
+    try {
+      const data = String(log.data || '').replace(/^0x/, '');
+      if (data.length < 256) continue;
+      const word = (i) => BigInt('0x' + data.slice(i * 64, (i + 1) * 64));
+      const amount0In = word(0), amount1In = word(1), amount0Out = word(2), amount1Out = word(3);
+      // base = 42 side
+      const baseIn = baseIsToken0 ? amount0In : amount1In;
+      const baseOut = baseIsToken0 ? amount0Out : amount1Out;
+      const quoteIn = baseIsToken0 ? amount1In : amount0In;
+      const quoteOut = baseIsToken0 ? amount1Out : amount0Out;
+      const soldBase = baseIn > 0n;
+      const baseAmountRaw = soldBase ? baseIn : baseOut;
+      const quoteAmountRaw = soldBase ? quoteOut : quoteIn;
+      if (baseAmountRaw <= 0n || quoteAmountRaw <= 0n) continue;
+      const baseAmount = Number(baseAmountRaw) / 10 ** baseDecimals;
+      const quoteAmount = Number(quoteAmountRaw) / 10 ** quoteDecimals;
+      const price = quoteAmount / baseAmount; // quote per 1 base
+      items.push({
+        id: String(log.transactionHash || '').slice(0, 10),
+        side: soldBase ? 'SELL' : 'BUY',
+        price,
+        amount: baseAmount,
+        total: quoteAmount,
+        timestamp: blockTimes.get(log.blockNumber) || null
+      });
+    } catch { /* skip undecodable log */ }
+  }
+  return items.length ? { page: 1, items } : null;
+}
+
 async function pancakeswapMarketDetail(pair) {
   const summary = await pancakeswapMarketSummary(pair);
-  return { ...summary, orderbook: null, trades: null };
+  let trades = null;
+  try {
+    const match = (await pancakeswapBscPairs())
+      .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
+    if (match?.pairAddress) trades = await pancakeswapTradesFromLogs(pair, match.pairAddress).catch(() => null);
+  } catch { /* trades are best-effort */ }
+  return { ...summary, orderbook: null, trades };
 }
 
 const RAYDIUM_POOL_42_WSOL = 'EeEBBN5WGr8JHPvNdxVUx2yXegh6GYyhyLNMzScRrfxL';
