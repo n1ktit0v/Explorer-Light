@@ -2098,7 +2098,17 @@ async function pancakeswapMarketDetail(pair) {
       console.warn('PancakeSwap trades: no pairAddress for ' + pair.tickerId);
     }
   } catch (error) { console.warn('PancakeSwap trades outer failed for ' + pair.tickerId + ':', error.message); }
-  return { ...summary, orderbook: null, trades };
+  // DexScreener has no 24h high/low for BSC pairs — derive them from the scanned Swap logs.
+  let high = null, low = null;
+  const dayAgo = Math.floor(Date.now() / 1000) - 86400;
+  for (const trade of trades?.items || []) {
+    if (!(Number(trade.timestamp) >= dayAgo) || !(Number(trade.price) > 0)) continue;
+    high = high === null ? trade.price : Math.max(high, trade.price);
+    low = low === null ? trade.price : Math.min(low, trade.price);
+  }
+  const ticker = { ...(summary.ticker || {}) };
+  if (high !== null) { ticker.high = high; ticker.low = low; }
+  return { ...summary, ticker, orderbook: null, trades };
 }
 
 const RAYDIUM_POOL_42_WSOL = 'EeEBBN5WGr8JHPvNdxVUx2yXegh6GYyhyLNMzScRrfxL';
