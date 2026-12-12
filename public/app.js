@@ -864,10 +864,10 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       { label: 'LAST', value: marketPrice(ticker.last) + ' ' + quote, note: 'last trade' + usdtMirror },
       { label: '24H CHANGE', value: marketPercent(ticker.change24hPct), note: 'rolling 24h' },
       (isDex
-        ? { label: 'Pooled ' + (market.base || '42'), value: marketPrice(ticker.bid), note: 'base pool · ' + (market.base || '42') }
+        ? { label: 'Pooled ' + (market.base || '42'), value: ticker.poolBase != null ? number(ticker.poolBase, 8) : marketPrice(ticker.bid), note: 'liquidity pool reserve · ' + (market.base || '42') }
         : { label: 'BID', value: marketPrice(ticker.bid), note: 'highest bid · ' + quote }),
       (isDex
-        ? { label: 'Pooled ' + quote, value: marketPrice(ticker.ask), note: 'quote pool · ' + quote }
+        ? { label: 'Pooled ' + quote, value: ticker.poolQuote != null ? number(ticker.poolQuote, 8) : marketPrice(ticker.ask), note: 'liquidity pool reserve · ' + quote }
         : { label: 'ASK', value: marketPrice(ticker.ask), note: 'lowest ask · ' + quote }),
       { label: '24H HIGH', value: marketPrice(ticker.high), note: quote },
       { label: '24H LOW', value: marketPrice(ticker.low), note: quote }

@@ -1936,7 +1936,9 @@ async function pancakeswapMarketSummary(pair) {
           low: null,
           baseVolume: priceUsd > 0 && volumeUsd > 0 ? volumeUsd / priceUsd : null,
           quoteVolume: quoteVolumeNative !== null ? quoteVolumeNative : null,
-          liquidityUsdt: liquidityUsd > 0 ? liquidityUsd : null
+          liquidityUsdt: liquidityUsd > 0 ? liquidityUsd : null,
+          poolBase: marketNumber(match?.liquidity?.base),
+          poolQuote: marketNumber(match?.liquidity?.quote)
         }
       };
     } catch (error) {
@@ -2058,7 +2060,9 @@ async function raydiumMarketSummary(pair) {
           low,
           baseVolume: null,
           quoteVolume: volume > 0 ? volume : null,
-          liquidityUsdt: tvl > 0 ? tvl : null
+          liquidityUsdt: tvl > 0 ? tvl : null,
+          poolBase: (() => { const a = marketNumber(pool?.mintAmountA), b = marketNumber(pool?.mintAmountB); const aIsBase = String(pool?.mintA?.symbol || '').toUpperCase() === '42'; return aIsBase ? a : b; })(),
+          poolQuote: (() => { const a = marketNumber(pool?.mintAmountA), b = marketNumber(pool?.mintAmountB); const aIsBase = String(pool?.mintA?.symbol || '').toUpperCase() === '42'; return aIsBase ? b : a; })()
         }
       };
     } catch (error) {
