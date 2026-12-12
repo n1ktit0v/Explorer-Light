@@ -2066,7 +2066,7 @@ async function renderNetworkMap() {
   // to track mapView every animation frame, but never touch the stage transform.
   function applyMapViewExtras() {
     canvas.classList.toggle('is-zoomed', mapView.scale > 1);
-    canvas.classList.toggle('map-label-zoom', mapView.scale >= 1.4);
+    canvas.classList.toggle('map-label-zoom', mapView.scale >= 1.35);
     canvas.classList.toggle('map-detail-zoom', mapView.scale >= 1.6);
     canvas.classList.toggle('map-close-zoom', mapView.scale >= 2.1);
     canvas.classList.toggle('map-mid-zoom', mapView.scale >= 4.6);
