@@ -1939,7 +1939,8 @@ async function pancakeswapMarketSummary(pair) {
           quoteVolume: quoteVolumeNative !== null ? quoteVolumeNative : null,
           liquidityUsdt: liquidityUsd > 0 ? liquidityUsd : null,
           poolBase: marketNumber(match?.liquidity?.base),
-          poolQuote: marketNumber(match?.liquidity?.quote)
+          poolQuote: marketNumber(match?.liquidity?.quote),
+          trades24h: (Number(match?.txns?.h24?.buys) || 0) + (Number(match?.txns?.h24?.sells) || 0) || null
         }
       };
     } catch (error) {
