@@ -1831,6 +1831,7 @@ async function renderNetworkMap() {
           '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
           '<div class="network-map-grid" aria-hidden="true"></div>' +
           '<div id="network-map-pins" class="network-map-pins"></div>' +
+          '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"></div>' +
         '</div>' +
         '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
         '<div class="network-map-controls" aria-label="Map controls">' +
@@ -1912,6 +1913,18 @@ async function renderNetworkMap() {
         }
         svg.append(g);
       }
+      // Move country labels into a dedicated overlay above the pins, so labels
+      // always render on top of pin circles at any zoom.
+      const overlayHost = document.getElementById('network-map-text-overlay');
+      if (overlayHost && !overlayHost.firstChild) {
+        const overlaySvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        overlaySvg.setAttribute('class', 'network-map-vector network-map-base network-map-text-layer');
+        overlaySvg.setAttribute('viewBox', svg.getAttribute('viewBox') || '0 0 3600 1800');
+        overlaySvg.setAttribute('preserveAspectRatio', svg.getAttribute('preserveAspectRatio') || 'xMidYMid meet');
+        svg.querySelectorAll('.map-text').forEach((t) => overlaySvg.append(t));
+        const extraGroup = svg.querySelector('g');
+        overlayHost.append(overlaySvg);
+      }
     }).catch(() => {});
   }
 
@@ -1920,11 +1933,12 @@ async function renderNetworkMap() {
   let mapAnimTimer = null;
   let activeCountryIso = new Set();
   function applyCountryLabelFilter() {
-    const svg = baseHost && baseHost.querySelector('svg');
-    if (!svg) return;
-    svg.querySelectorAll('.map-text').forEach((t) => {
-      t.classList.toggle('map-text-active', activeCountryIso.has(t.dataset.iso));
-    });
+    const hosts = [baseHost && baseHost.querySelector('svg'), document.getElementById('network-map-text-overlay')].filter(Boolean);
+    for (const host of hosts) {
+      host.querySelectorAll('.map-text').forEach((t) => {
+        t.classList.toggle('map-text-active', activeCountryIso.has(t.dataset.iso));
+      });
+    }
   }
   // On touch devices the composited layer blurs while zooming; keep it vector-crisp instead.
   const finePointer = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);

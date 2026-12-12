@@ -10401,3 +10401,16 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   font-size: 10px;
   color: var(--holo-cyan);
 }
+
+.network-map-text-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.network-map-text-overlay svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
