@@ -573,6 +573,7 @@ async function renderMarkets() {
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(ticker.change24hPct) + '</span>' +
       '<span><small>VOL 42</small>' + number(ticker.baseVolume, 2) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + marketMoney(ticker.quoteVolume) + '</span>' +
+      '<span><small>LIQUIDITY</small>' + marketMoney(ticker.liquidityUsdt) + ' USDT</span>' +
       marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +
