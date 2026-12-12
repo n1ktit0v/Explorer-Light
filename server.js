@@ -2199,7 +2199,10 @@ async function raydiumMarketSummary(pair) {
           quoteVolume: volume > 0 ? volume : null,
           liquidityUsdt: tvl > 0 ? tvl : null,
           poolBase: (() => { const a = marketNumber(pool?.mintAmountA), b = marketNumber(pool?.mintAmountB); const aIsBase = String(pool?.mintA?.symbol || '').toUpperCase() === '42'; return aIsBase ? a : b; })(),
-          poolQuote: (() => { const a = marketNumber(pool?.mintAmountA), b = marketNumber(pool?.mintAmountB); const aIsBase = String(pool?.mintA?.symbol || '').toUpperCase() === '42'; return aIsBase ? b : a; })()
+          poolQuote: (() => { const a = marketNumber(pool?.mintAmountA), b = marketNumber(pool?.mintAmountB); const aIsBase = String(pool?.mintA?.symbol || '').toUpperCase() === '42'; return aIsBase ? b : a; })(),
+          trades24h: await dexscreenerGet('/latest/dex/pairs/solana/' + pair.poolId)
+            .then(body => { const t = Array.isArray(body?.pairs) ? body.pairs[0]?.txns?.h24 : null; return t ? (Number(t.buys) || 0) + (Number(t.sells) || 0) : null; })
+            .catch(() => null)
         }
       };
     } catch (error) {

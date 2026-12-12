@@ -875,7 +875,9 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<section class="market-value-rail">' +
       '<span><small>24H VOLUME</small><b>' + number(ticker.baseVolume, 8) + ' 42</b><em>' + marketMoney(ticker.quoteVolume) + ' ' + quote + '</em></span>' +
       '<span><small>MARKET CAP EST.</small><b>' + marketMoney(market.valuation?.marketCapUsdt) + ' USDT</b><em>' + esc(valuationNote) + '</em></span>' +
-      '<span class="' + changeClass + '"><small>SPREAD</small><b>' + marketPrice(ticker.spread) + ' ' + quote + '</b><em>' + marketPercent(ticker.spreadPct) + '</em></span>' +
+      (isDex
+        ? '<span><small>TRADES 24H</small><b>' + number(ticker.trades24h) + '</b><em>dex swaps · 1 day</em></span>'
+        : '<span class="' + changeClass + '"><small>SPREAD</small><b>' + marketPrice(ticker.spread) + ' ' + quote + '</b><em>' + marketPercent(ticker.spreadPct) + '</em></span>') +
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
     '</section>' +
     liquidityRail +
