@@ -2138,8 +2138,8 @@ tbody tr:hover {
 }
 
 .network-pin.cluster {
-  width: 12px;
-  height: 12px;
+  width: 15px;
+  height: 15px;
   border: 1px solid rgba(255, 255, 255, .16);
   display: grid;
   place-items: center;
@@ -7942,8 +7942,8 @@ body::after {
 }
 
 .network-pin.cluster {
-  width: 11px;
-  height: 11px;
+  width: 15px;
+  height: 15px;
 }
 
 .network-pin.cluster span {
@@ -7953,8 +7953,8 @@ body::after {
 
 @media (max-width: 700px) {
   .network-pin.cluster {
-    width: 10px;
-    height: 10px;
+    width: 15px;
+    height: 15px;
   }
 
   .network-pin.cluster span {
@@ -9803,7 +9803,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-pin:not(.version-0130) { --pin-color: #ff5c5c; }
 .network-pin.version-0130 { --pin-color: #7ff4ad; }
 .network-map-workspace .network-pin { width: 9px; height: 9px; background: var(--pin-color); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 6px rgba(0,0,0,.7); }
-.network-map-workspace .network-pin.cluster { width: 12.5px; height: 12.5px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
+.network-map-workspace .network-pin.cluster { width: 15px; height: 15px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster span { color: var(--pin-color); font-size: 9px; }
 .map-tour-controls { position: absolute; left: 20px; bottom: 18px; z-index: 10; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-solid); box-shadow: var(--shadow); }
 .map-tour-controls button { white-space: nowrap; color: var(--green-hot); background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer; }
@@ -10417,3 +10417,7 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
 
 .map-42-center { opacity: 0; transition: opacity .6s ease; }
 .map-max-zoom .map-42-center { opacity: .92; }
+
+.network-pin.version-0130 { z-index: 4; }
+.network-pin:not(.version-0130) { z-index: 1; }
+.network-pin.version-0130:hover { z-index: 6; }
