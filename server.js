@@ -2453,7 +2453,17 @@ async function xbtsTradesViaWs(pair) {
 async function xbtsMarketDetail(pair) {
   const summary = await xbtsMarketSummary(pair);
   const trades = (await xbtsTrades(pair).catch(() => null)) || (await xbtsTradesViaWs(pair).catch(() => null));
-  return { ...summary, orderbook: null, trades };
+  // REST has no order book; expose the best bid/ask from the ticker as single levels.
+  const ticker = summary.ticker || {};
+  const bid = marketNumber(ticker.bid);
+  const ask = marketNumber(ticker.ask);
+  const orderbook = (bid > 0 || ask > 0)
+    ? {
+        bids: bid > 0 ? [{ price: bid, amount: null, total: null }] : [],
+        asks: ask > 0 ? [{ price: ask, amount: null, total: null }] : []
+      }
+    : null;
+  return { ...summary, orderbook, trades };
 }
 
 const MARKET_FEEDS = [
