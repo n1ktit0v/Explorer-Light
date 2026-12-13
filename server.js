@@ -2111,7 +2111,7 @@ async function pancakeswapMarketDetail(pair) {
   // Trade stream always covers the last 24 hours.
   if (trades?.items?.length) {
     const dayAgo = Math.floor(Date.now() / 1000) - 86400;
-    trades = { ...trades, items: trades.items.filter(t => Number(t.timestamp) >= dayAgo) };
+    trades = { ...trades, items: trades.items.filter(t => { const ts = Number(t.timestamp); return !ts || ts >= dayAgo; }) };
     if (!trades.items.length) trades = null;
   }
   return { ...summary, ticker, orderbook: null, trades };
