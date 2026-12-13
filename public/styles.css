@@ -4529,9 +4529,14 @@ tbody tr:hover {
 
 .observatory-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  column-gap: 10px;
   white-space: nowrap;
+}
+
+.observatory-label strong {
+  flex-basis: 100%;
 }
 
 .observatory-label .observatory-source {
