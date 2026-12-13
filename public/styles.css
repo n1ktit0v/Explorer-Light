@@ -10486,5 +10486,9 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
 }
 
 .block-tx-group + .block-tx-group {
-  border-top: 1px dashed rgba(130, 244, 255, .18);
+  border-top: 1.5px dashed rgba(130, 244, 255, .4);
+}
+
+html[data-color-theme="light"] .block-tx-group + .block-tx-group {
+  border-top-color: rgba(0, 48, 73, .45);
 }
