@@ -1087,6 +1087,7 @@ async function renderHome() {
       '<span class="tape-height">#' + number(block.height) + '</span>' +
       '<span class="tape-age">' + esc(timeAgo(block.time)) + '<small class="tape-confirmation">' + esc(maturityLabel) + '</small></span>' +
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
+      '<span class="tape-stat"><small>IN</small><b>' + number(block.inputs) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +

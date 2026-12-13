@@ -4646,7 +4646,7 @@ tbody tr:hover {
 .chain-tape-row {
   min-height: 46px;
   display: grid;
-  grid-template-columns: 42px 105px 80px 58px 90px minmax(160px, 1fr) 52px 20px;
+  grid-template-columns: 42px 105px 80px 52px 52px 90px minmax(160px, 1fr) 52px 20px;
   align-items: center;
   gap: 10px;
   padding: 0 3px 0 0;
@@ -5475,7 +5475,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 42px 96px 70px 48px 76px minmax(120px, 1fr) 50px 18px;
+    grid-template-columns: 42px 96px 70px 48px 44px 76px minmax(120px, 1fr) 50px 18px;
   }
 
   .asset-matrix-row {
@@ -5515,7 +5515,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 35px 92px 66px 44px 70px minmax(90px, 1fr) 46px 18px;
+    grid-template-columns: 35px 92px 66px 44px 40px 70px minmax(90px, 1fr) 46px 18px;
   }
 
   .tape-activity {

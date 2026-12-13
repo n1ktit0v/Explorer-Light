@@ -643,6 +643,9 @@ async function recentBlocks(limit, offset = 0) {
   const heights = Array.from({ length: Math.min(limit, start + 1) }, (_, i) => start - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+  // getblockstats carries input/output counters (ins/outs) without fetching full transactions.
+  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] })))
+    .catch(() => []);
 
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
@@ -650,6 +653,7 @@ async function recentBlocks(limit, offset = 0) {
     time: block.time,
     confirmations: block.confirmations,
     transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
+    inputs: statsList[index]?.ins ?? null,
     size: block.size,
     difficulty: block.difficulty,
     flags: block.flags ?? null,
