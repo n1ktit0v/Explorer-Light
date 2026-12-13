@@ -3576,7 +3576,8 @@ function enrichMarketRow(market, reference, rates) {
         || (history.balance == null
           && (history.txidsTotal || 0) === 0
           && (history.utxosTotal || 0) === 0);
-      if (history.limited || coreEmpty) {
+      // t42 has no getaddresstxids: even with a working UTXO scan, take tx history from the external index.
+      if (history.limited || coreEmpty || !history.txidsAvailable) {
         const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);
         if (external) {
           Object.assign(result.data.history, external);
