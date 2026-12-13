@@ -5578,9 +5578,6 @@ tbody tr:hover {
     padding: 10px 0;
   }
 
-  .observatory-source {
-    display: none;
-  }
 
   .chain-tape-row {
     min-height: 52px;
