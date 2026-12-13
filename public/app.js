@@ -1201,6 +1201,7 @@ async function renderBlock(identifier) {
     telemetryRail([
       { label: 'CONFIRMATIONS', value: number(block.confirmations), note: 'active chain' },
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
+      { label: 'INPUTS', value: number(block.inputs), note: 'vin entries across all txs' },
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },

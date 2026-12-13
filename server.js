@@ -643,6 +643,7 @@ async function recentBlocks(limit, offset = 0) {
   const heights = Array.from({ length: Math.min(limit, start + 1) }, (_, i) => start - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
@@ -650,6 +651,7 @@ async function recentBlocks(limit, offset = 0) {
     time: block.time,
     confirmations: block.confirmations,
     transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
+    inputs: statsList[index]?.ins ?? null,
     size: block.size,
     difficulty: block.difficulty,
     flags: block.flags ?? null,
@@ -3459,6 +3461,8 @@ function enrichMarketRow(market, reference, rates) {
     const includeTransactions = url.searchParams.get('transactions') === '1'
       || url.searchParams.get('verbose') === '2';
     const block = await callVerbose(rpc, 'getblock', hash, includeTransactions ? 2 : 1);
+    const blockStats = await rpc.call('getblockstats', [hash]).catch(() => null);
+    if (blockStats) block.inputs = blockStats.ins ?? null;
     if (includeTransactions && Array.isArray(block.tx)) {
       block.tx = await decodeBlockTransactions(rpc, block);
       // Attach per-transaction fees so burned fees in PoS blocks are visible on the block page.
