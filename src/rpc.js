@@ -63,9 +63,10 @@ export class CoreRpc {
     }
   }
 
-  async post(payload) {
+  async post(payload, timeoutMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.options.timeoutMs);
+    const effectiveTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : this.options.timeoutMs;
+    const timer = setTimeout(() => controller.abort(), effectiveTimeout);
 
     try {
       const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
@@ -92,7 +93,7 @@ export class CoreRpc {
       return reply;
     } catch (error) {
       if (error?.name === 'AbortError') {
-        throw new RpcError('42-coin RPC request timed out after ' + this.options.timeoutMs + ' ms.');
+        throw new RpcError('42-coin RPC request timed out after ' + effectiveTimeout + ' ms.');
       }
       if (error instanceof RpcError) throw error;
       throw new RpcError('Unable to reach 42-coin RPC at ' + this.url + ': ' + error.message);
@@ -101,9 +102,9 @@ export class CoreRpc {
     }
   }
 
-  async call(method, params = []) {
+  async call(method, params = [], timeoutMs) {
     const id = this.nextId++;
-    const reply = await this.post({ jsonrpc: '1.0', id, method, params });
+    const reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
     if (reply.id !== id) throw new RpcError('Mismatched 42-coin RPC response ID.', { method });
     if (reply.error) {
       throw new RpcError(reply.error.message || '42-coin RPC error.', {
