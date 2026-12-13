@@ -2396,7 +2396,32 @@ function xbtsWsCall(nodeUrl, apiId, method, params, timeoutMs = 10000) {
   });
 }
 
+// XBTS public REST has no raw-trade endpoint, only hourly OHLC candles —
+// the trade stream is filled from those (real market activity, hourly resolution).
 async function xbtsTrades(pair) {
+  try {
+    const body = await xbtsGet('/api/history/market/' + pair.apiPair + '/24/hours').catch(() => null);
+    if (!Array.isArray(body) || !body.length) return null;
+    const items = body.map((candle) => {
+      const open = marketNumber(candle?.open);
+      const close = marketNumber(candle?.close);
+      const vol = marketNumber(candle?.vol);
+      const volCur = marketNumber(candle?.vol_cur);
+      return {
+        id: null,
+        side: close !== null && open !== null ? (close >= open ? 'BUY' : 'SELL') : null,
+        price: close,
+        amount: vol,
+        total: volCur,
+        timestamp: marketEpochSeconds(candle?.time) || null,
+        trader: null
+      };
+    }).filter(t => t.price !== null);
+    return items.length ? { page: 1, items } : null;
+  } catch { return null; }
+}
+
+async function xbtsTradesViaWs(pair) {
   const baseSymbol = 'XBTSX.' + pair.base;
   const quoteSymbol = 'XBTSX.' + pair.quote;
   for (const node of XBTS_WS_NODES) {
@@ -2427,7 +2452,7 @@ async function xbtsTrades(pair) {
 
 async function xbtsMarketDetail(pair) {
   const summary = await xbtsMarketSummary(pair);
-  const trades = await xbtsTrades(pair).catch(() => null);
+  const trades = (await xbtsTrades(pair).catch(() => null)) || (await xbtsTradesViaWs(pair).catch(() => null));
   return { ...summary, orderbook: null, trades };
 }
 

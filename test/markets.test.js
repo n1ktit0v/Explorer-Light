@@ -554,5 +554,6 @@ test('XBTS detail loads trade stream via BitShares websocket get_trade_history (
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes('get_trade_history'));
   assert.ok(server.includes('lookup_asset_symbols'));
-  assert.ok(server.includes('const trades = await xbtsTrades(pair).catch(() => null);'));
+  assert.ok(server.includes("xbtsGet('/api/history/market/' + pair.apiPair + '/24/hours')"));
+  assert.ok(server.includes('await xbtsTradesViaWs(pair)'));
 });
