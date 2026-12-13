@@ -1195,8 +1195,6 @@ async function renderBlock(identifier) {
             '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
             '<span class="block-tx-type">' + (isCoinbase ? 'COINBASE' : 'TRANSACTION') + '</span>' +
             txLink +
-            '<span class="block-tx-summary"><small>INPUTS</small><b>' + number(Array.isArray(tx?.vin) ? tx.vin.length : null) + '</b></span>' +
-            '<span class="block-tx-summary"><small>OUTPUTS</small><b>' + number(outputs.length) + '</b></span>' +
             '<span class="block-tx-summary"><small>TOTAL</small><b>' + yerb(totalOutput) + ' 42</b></span>' +
             (tx.feeYerb != null ? '<span class="block-tx-summary"><small>FEE' + (consensus === 'pos' ? ' · BURNED' : '') + '</small><b>' + yerbAuto(tx.feeYerb) + ' 42</b></span>' : '') +
             (txid ? '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' : '') +
