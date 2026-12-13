@@ -167,7 +167,7 @@ test('address page keeps full precision for tiny balances instead of rounding to
   assert.ok(app.includes('function yerbAuto(value)'));
   assert.ok(app.includes('Math.abs(parsed) < 0.001 ? 8 : 3'));
   assert.ok(app.includes('yerb(balance.balanceYerb, 8)'));
-  assert.ok(app.includes('yerbAuto(balance.receivedYerb)'));
+  assert.ok(app.includes('yerb(balance.receivedYerb, 8)'));
   assert.ok(app.includes('yerbAuto(detail.amountYerb)'));
 });
 

@@ -1587,7 +1587,7 @@ async function renderAddress(address) {
     ? utxos.map((utxo) =>
         '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + '">' +
           '<span class="ledger-row-label">UTXO</span>' +
-          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 3) + ' 42</strong>' +
+          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
           '<span>block ' + number(utxo.height) + '</span>' +
           '<code>' + esc(compactHash(utxo.txid)) + '</code>' +
@@ -1613,7 +1613,7 @@ async function renderAddress(address) {
     historyNotice +
     '<div class="address-summary">' + telemetryRail([
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8) + ' 42', note: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via eiquidus.42-coin.org' : 'current' },
-      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerbAuto(balance.receivedYerb) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
+      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed' },
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
     ]) + '</div>' +
