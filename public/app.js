@@ -1678,7 +1678,10 @@ function networkMapClusters(items) {
 
     const latitude = Number(item.geo.latitude);
     const longitude = Number(item.geo.longitude);
-    const key = latitude.toFixed(2) + ',' + longitude.toFixed(2);
+    // Nodes in the same city always cluster together (one pin, one label),
+    // even if their geolocation coordinates differ slightly.
+    const cityKey = item.geo.city ? 'city:' + String(item.geo.city).trim().toLowerCase() : null;
+    const key = cityKey || (latitude.toFixed(2) + ',' + longitude.toFixed(2));
 
     if (!groups.has(key)) {
       groups.set(key, {
