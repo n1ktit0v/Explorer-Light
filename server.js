@@ -5,7 +5,7 @@ import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
 import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
-import { falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
+import { base58CheckDecode, falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
 import { isIP } from 'node:net';
@@ -3159,19 +3159,25 @@ async function handleApi(req, res, url) {
       try {
         const height = await rpc.call('getblockcount');
         const bestblock = await rpc.call('getblockhash', [height]);
+        // Dedup by base58 payload, not by address string: the external index uses the
+        // falcon form (version 95, "9...") of the same 20-byte hash that Core reports
+        // as P2SH ("f..."), so string keys would list one holder twice.
+        const payloadKey = (address) => {
+          const decoded = base58CheckDecode(String(address || ''));
+          return decoded ? decoded.payload.toString('hex') : String(address);
+        };
         const merged = new Map();
-        for (const item of external.items) merged.set(item.address, item);
-        // The external eIquidus index lists no P2SH ("5...") addresses; merge in
-        // the Core getrichlist rows so those holders are not lost. Keep the raw
+        for (const item of external.items) merged.set(payloadKey(item.address), item);
+        // Merge in the Core getrichlist rows so P2SH holders are not lost. Keep the raw
         // addresses (no falcon reinterpretation) so the list matches Core output.
         try {
           const local = await cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]));
           const localRows = Array.isArray(local?.richlist) ? local.richlist : [];
           for (const row of localRows) {
             const address = String(row?.address || '');
-            if (!address || merged.has(address)) continue;
+            if (!address || merged.has(payloadKey(address))) continue;
             try {
-              merged.set(address, { address, balanceSatoshis: String(toDuffs(row.balance)) });
+              merged.set(payloadKey(address), { address, balanceSatoshis: String(toDuffs(row.balance)) });
             } catch { /* skip unparseable balance */ }
           }
         } catch { /* external index only */ }
