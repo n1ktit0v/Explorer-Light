@@ -2972,6 +2972,22 @@ async function externalAddressIndex(address, offset, limit) {
     });
     const balanceDuffs = coinToDuffs(info.balance);
     const receivedDuffs = coinToDuffs(info.received);
+    // eIquidus exposes no total count; when the requested page is full, count the rest by
+    // paging (100/request, capped) and cache it so pagination reflects the real total.
+    let txidsTotal = offset + txids.length;
+    if (txids.length === limit) {
+      const counted = await cached('ext-txcount:' + candidate, 300000, async () => {
+        let count = 0;
+        while (count < 5000) {
+          const rows = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + count + '/100');
+          const n = Array.isArray(rows) ? rows.length : 0;
+          count += n;
+          if (n < 100) return count;
+        }
+        return 5000;
+      });
+      if (Number.isFinite(counted) && counted > txidsTotal) txidsTotal = counted;
+    }
     return {
       balance: balanceDuffs !== null ? {
         balanceDuffs,
@@ -2983,7 +2999,7 @@ async function externalAddressIndex(address, offset, limit) {
       transactions,
       txids,
       txidsReturned: txids.length,
-      txidsTotal: offset + txids.length + (txids.length === limit ? limit : 0),
+      txidsTotal,
       txidsAvailable: true,
       txOffset: offset,
       txLimit: limit,
