@@ -350,7 +350,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     if (!utxoList || !balanceValue) {
       try {
         const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
-          const result = await rpc.call('scantxoutset', ['start', [{ desc: 'addr(' + address + ')' }]], 180000);
+          const result = await rpc.call('scantxoutset', ['start', ['addr(' + address + ')']], 180000);
           const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
           return unspents.map(row => ({
             txid: row.txid,
