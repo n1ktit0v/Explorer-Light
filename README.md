@@ -1,6 +1,6 @@
 # 42-coin Explorer Light
 
-A deliberately small, **RPC-first** block explorer and read-only AI data gateway for 42-coin (YERB).
+A deliberately small, **RPC-first** block explorer and read-only AI data gateway for 42-coin (42).
 
 Explorer Light treats 42-coin Core and the blockchain as the source of truth. It talks directly to \`42d\` over JSON-RPC and does **not** require MongoDB, PostgreSQL, MySQL, SQLite, Redis, Express, React, or runtime npm packages.
 
@@ -378,7 +378,7 @@ required. See [docs/RICHLIST.md](docs/RICHLIST.md) for deployment and balance ru
 
 ### Address history
 
-Address pages show 40 transactions and 30 unspent outputs per page, with separate page navigation. Transaction dates and confirmations come from Core block headers; amounts are the exact net native YERB change for the address (including change and fees), not the transaction's gross output value. If an index or header lookup fails, unavailable details are labelled rather than inferred. Page contents follow the live confirmed chain and can shift when new transactions arrive.
+Address pages show 40 transactions and 30 unspent outputs per page, with separate page navigation. Transaction dates and confirmations come from Core block headers; amounts are the exact net native 42 change for the address (including change and fees), not the transaction's gross output value. If an index or header lookup fails, unavailable details are labelled rather than inferred. Page contents follow the live confirmed chain and can shift when new transactions arrive.
 
 ### Additional lightweight chain tools
 

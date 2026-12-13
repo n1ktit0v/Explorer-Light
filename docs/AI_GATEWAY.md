@@ -190,7 +190,7 @@ Historical height:
 {"tool":"get_emission","arguments":{"height":1234567}}
 \`\`\`
 
-Uses Core's \`getblockstats\` subsidy value and returns both duffs and YERB.
+Uses Core's \`getblockstats\` subsidy value and returns both duffs and 42.
 
 ### get_asset
 

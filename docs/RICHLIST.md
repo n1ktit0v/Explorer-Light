@@ -1,10 +1,10 @@
 # Richest-address snapshots
 
-The rich list ranks confirmed, unspent **native YERB** by address. It includes
+The rich list ranks confirmed, unspent **native 42** by address. It includes
 immature coinbase rewards, excludes mempool
 changes, and does not treat addresses as individual owners. Native value in
 scripts without a single extractable destination is reported separately.
-Asset token quantities are not added to YERB balances.
+Asset token quantities are not added to 42 balances.
 
 No explorer database, new Core index, or runtime npm package is required.
 Core's `getrichlist` RPC scans its existing chainstate. Temporary RAM grows with
