@@ -10429,3 +10429,18 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
 .network-pin.version-0130 { z-index: 4; }
 .network-pin:not(.version-0130) { z-index: 1; }
 .network-pin.version-0130:hover { z-index: 6; }
+
+.block-input-list {
+  border-top: 1px dashed rgba(130, 244, 255, .12);
+  padding: 6px 4px;
+  display: grid;
+  gap: 4px;
+}
+
+.block-input-row {
+  display: grid;
+  grid-template-columns: 52px 130px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 11px;
+}
