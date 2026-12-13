@@ -2102,7 +2102,8 @@ async function pancakeswapMarketDetail(pair) {
   let high = null, low = null;
   const dayAgo = Math.floor(Date.now() / 1000) - 86400;
   for (const trade of trades?.items || []) {
-    if (!(Number(trade.timestamp) >= dayAgo) || !(Number(trade.price) > 0)) continue;
+    const tradeTs = Number(trade.timestamp);
+    if ((tradeTs && tradeTs < dayAgo) || !(Number(trade.price) > 0)) continue;
     high = high === null ? trade.price : Math.max(high, trade.price);
     low = low === null ? trade.price : Math.min(low, trade.price);
   }
