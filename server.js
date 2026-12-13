@@ -1773,8 +1773,15 @@ async function altquickMarketSummary(pair) {
       const prices = window.map(row => row.price);
       const high = Math.max(...prices);
       const low = Math.min(...prices);
-      const volume = window.reduce((sum, row) => sum + row.amount, 0);
-      const quoteVolume = window.reduce((sum, row) => sum + row.price * row.amount, 0);
+      // Prefer the exchange's own ticker volumes; the /trades quantities are unreliable.
+      const tickerBaseVolume = marketNumber(ticker?.volume);
+      const tickerQuoteVolume = marketNumber(ticker?.quoteVolume);
+      const weeklyBaseVolume = marketNumber(ticker?.weeklyVolume);
+      const weeklyQuoteVolume = marketNumber(ticker?.weeklyQuoteVolume);
+      const volume = tickerBaseVolume > 0 ? tickerBaseVolume
+        : (weeklyBaseVolume > 0 ? weeklyBaseVolume : window.reduce((sum, row) => sum + row.amount, 0));
+      const quoteVolume = tickerQuoteVolume > 0 ? tickerQuoteVolume
+        : (weeklyQuoteVolume > 0 ? weeklyQuoteVolume : window.reduce((sum, row) => sum + row.price * row.amount, 0));
       const oldest = window[window.length - 1];
       const change24hPct = oldest && oldest.price > 0
         ? ((last - oldest.price) / oldest.price) * 100
