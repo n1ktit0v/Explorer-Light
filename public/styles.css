@@ -10484,3 +10484,7 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.block-tx-group + .block-tx-group {
+  border-top: 1px dashed rgba(130, 244, 255, .18);
+}
