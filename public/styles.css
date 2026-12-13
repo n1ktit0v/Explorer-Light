@@ -10417,6 +10417,10 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   z-index: 5;
 }
 
+.map-parallel-labels text {
+  opacity: .45;
+}
+
 .network-map-text-overlay svg {
   display: block;
   width: 100%;
