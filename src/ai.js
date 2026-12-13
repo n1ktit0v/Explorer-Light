@@ -368,7 +368,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
             balanceValue = { balance: total.toString(), received: null };
           }
         }
-      } catch { /* scantxoutset unavailable on this node */ }
+      } catch (error) { console.warn('scantxoutset fallback failed for ' + address + ':', error?.message || error); }
     }
 
     const indexed = [balanceResult, txidResult, utxoResult].some((result) => result.status === 'fulfilled')
