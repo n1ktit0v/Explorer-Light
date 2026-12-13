@@ -1,5 +1,6 @@
 import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
-import { base58CheckDecode } from './falcon.js';
+import { config } from './config.js';
+import { base58CheckDecode, base58CheckEncode, falconAddressVersion } from './falcon.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
 
 // Derive raw scriptPubKey candidates for an address so scantxoutset can match via raw() as well
@@ -10,6 +11,15 @@ function scriptPubKeysForAddress(address) {
   if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return [];
   const hex = decoded.payload.toString('hex');
   return ['76a914' + hex + '88ac', 'a914' + hex + '87'];
+}
+
+// The same 20-byte payload re-encoded with the falcon address version is the P2SH-falcon form
+// (f-/9-...); eIquidus indexes addresses in that form, and coins may sit on its script.
+function falconFormOfAddress(address) {
+  const decoded = base58CheckDecode(address);
+  if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return null;
+  if (decoded.version === falconAddressVersion(config.falcon)) return null;
+  return base58CheckEncode(falconAddressVersion(config.falcon), decoded.payload);
 }
 
 export const AI_API_VERSION = '0.1.0';
@@ -364,6 +374,8 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       try {
         const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
           const scanObjects = ['addr(' + address + ')'];
+          const falconForm = falconFormOfAddress(address);
+          if (falconForm) scanObjects.push('addr(' + falconForm + ')');
           for (const rawScript of scriptPubKeysForAddress(address)) scanObjects.push('raw(' + rawScript + ')');
           const result = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
