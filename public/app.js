@@ -1700,10 +1700,7 @@ function networkMapClusters(items) {
     const group = groups.get(key);
     group.nodes.push(item);
 
-    // Any offline node dims the whole cluster.
-    if (item.status === 'offline') {
-      group.status = 'offline';
-    } else if (group.status !== 'offline' && networkMapSeverity(item.status) > networkMapSeverity(group.status)) {
+    if (networkMapSeverity(item.status) > networkMapSeverity(group.status)) {
       group.status = item.status;
     }
   }
