@@ -3617,13 +3617,22 @@ function enrichMarketRow(market, reference, rates) {
       result.data.history.transactions = [];
     }
     // P2PK addresses are invisible to addr()/hash160 raw() scans; recover the pubkey from the
-    // address history and re-scan with the full pay-to-pubkey script.
+    // address history and re-run the full scan including the pay-to-pubkey script.
     const history = result.data.history;
-    if (history.utxosAvailable && (history.utxosTotal || 0) === 0 && Array.isArray(history.txids) && history.txids.length) {
+    if (history.utxosAvailable && Array.isArray(history.txids) && history.txids.length) {
       try {
         const p2pkScript = await p2pkScriptForAddress(rpc, address, history.txids);
         if (p2pkScript) {
-          const scan = await rpc.call('scantxoutset', ['start', ['raw(' + p2pkScript + ')']], 180000);
+          const scanObjects = ['addr(' + address + ')'];
+          const falconForm = falconAddressFromP2sh(address, config.falcon);
+          if (falconForm !== address) scanObjects.push('addr(' + falconForm + ')');
+          const decoded = base58CheckDecode(address);
+          if (decoded && Buffer.isBuffer(decoded.payload) && decoded.payload.length === 20) {
+            const hex = decoded.payload.toString('hex');
+            scanObjects.push('raw(76a914' + hex + '88ac)', 'raw(a914' + hex + '87)');
+          }
+          scanObjects.push('raw(' + p2pkScript + ')');
+          const scan = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(scan?.unspents) ? scan.unspents : [];
           if (unspents.length) {
             const list = unspents.map(row => ({
