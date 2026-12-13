@@ -1202,7 +1202,6 @@ async function renderBlock(identifier) {
     telemetryRail([
       { label: 'CONFIRMATIONS', value: number(block.confirmations), note: 'active chain' },
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
-      { label: 'INPUTS', value: number(block.inputs), note: 'vin entries across all txs' },
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
@@ -1218,7 +1217,12 @@ async function renderBlock(identifier) {
         : '<span class="disabled"><span>CHAIN TIP</span></span>') +
     '</section>' +
     '<section class="ledger-section block-transactions-section">' +
-      railHeading('BLOCK CONTENTS', 'Transactions + outputs', number(transactions.length) + ' total') +
+      (() => {
+      const inTotal = transactions.reduce((sum, tx) => sum + (Array.isArray(tx?.vin) ? tx.vin.length : 0), 0);
+      const outTotal = transactions.reduce((sum, tx) => sum + (Array.isArray(tx?.vout) ? tx.vout.length : 0), 0);
+      return railHeading('BLOCK CONTENTS', 'Transactions + inputs + outputs',
+        number(transactions.length) + ' txs · ' + number(inTotal) + ' in · ' + number(outTotal) + ' out');
+    })() +
       '<div class="block-tx-list">' + txGroups + '</div>' +
     '</section>';
 }
