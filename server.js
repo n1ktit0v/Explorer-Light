@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
+import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
@@ -2905,6 +2906,28 @@ async function localAddressTxDetails(address, txids) {
   }));
 }
 
+// P2PK (pay-to-pubkey) addresses cannot be matched by addr() or a hash160-based raw() script:
+// their outputs carry the raw 33-byte pubkey. Recover it from any transaction paying to the
+// address and return the full output script hex (21<pubkey>ac), or null.
+async function p2pkScriptForAddress(rpc, address, txids) {
+  const decoded = base58CheckDecode(address);
+  if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return null;
+  for (const txid of txids.slice(0, 60)) {
+    try {
+      const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
+      for (const output of tx?.vout || []) {
+        const hex = output?.scriptPubKey?.hex || '';
+        if (output?.scriptPubKey?.type === 'pubkey' && /^21[0-9a-f]{66}ac$/i.test(hex)) {
+          const pubkey = Buffer.from(hex.slice(2, -2), 'hex');
+          const hash = crypto.createHash('ripemd160').update(crypto.createHash('sha256').update(pubkey).digest()).digest();
+          if (hash.equals(decoded.payload)) return hex;
+        }
+      }
+    } catch { /* try the next transaction */ }
+  }
+  return null;
+}
+
 async function externalAddressIndex(address, offset, limit) {
   if (!config.externalAddressIndex.enabled) return null;
   // eIquidus indexes falcon-reinterpreted addresses (same payload, version 95);
@@ -3592,6 +3615,47 @@ function enrichMarketRow(market, reference, rates) {
       }
     } catch {
       result.data.history.transactions = [];
+    }
+    // P2PK addresses are invisible to addr()/hash160 raw() scans; recover the pubkey from the
+    // address history and re-scan with the full pay-to-pubkey script.
+    const history = result.data.history;
+    if (history.utxosAvailable && (history.utxosTotal || 0) === 0 && Array.isArray(history.txids) && history.txids.length) {
+      try {
+        const p2pkScript = await p2pkScriptForAddress(rpc, address, history.txids);
+        if (p2pkScript) {
+          const scan = await rpc.call('scantxoutset', ['start', ['raw(' + p2pkScript + ')']], 180000);
+          const unspents = Array.isArray(scan?.unspents) ? scan.unspents : [];
+          if (unspents.length) {
+            const list = unspents.map(row => ({
+              txid: row.txid,
+              vout: row.vout,
+              outputIndex: row.vout,
+              height: row.height ?? null,
+              coinbase: Boolean(row.coinbase),
+              satoshis: Math.round(Number(row.amount) * 1e8),
+              scriptPubKey: row.scriptPubKey
+            }));
+            const utxoLimit = 30;
+            const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, list.length - 1));
+            const utxoEnd = list.length - utxoOffset;
+            history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();
+            history.utxosReturned = history.utxos.length;
+            history.utxosTotal = list.length;
+            history.utxoOffset = utxoOffset;
+            history.utxoLimit = utxoLimit;
+            if (!history.balance) {
+              const total = list.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
+              history.balance = {
+                balanceDuffs: total.toString(),
+                balanceYerb: fromDuffs(total),
+                receivedDuffs: null,
+                receivedYerb: null,
+                source: 'unspent outputs (scantxoutset)'
+              };
+            }
+          }
+        }
+      } catch (error) { console.warn('p2pk scantxoutset failed for ' + address + ':', error?.message || error); }
     }
     return sendJson(res, 200, result.data);
   }
