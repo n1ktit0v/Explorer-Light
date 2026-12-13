@@ -2374,9 +2374,61 @@ async function xbtsMarketHistory(pair, last) {
   return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
 }
 
+// XBTS is a BitShares DEX: recent trades come from the BitShares database API over
+// websocket (get_trade_history for the XBTSX.42 / XBTSX.BTC market). Best-effort.
+const XBTS_WS_NODES = ['wss://apis.xbts.io/ws', 'wss://btsws.roelandp.nl/ws'];
+
+function xbtsWsCall(nodeUrl, apiId, method, params, timeoutMs = 10000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (value) => { if (!settled) { settled = true; resolve(value); } };
+    let ws;
+    try { ws = new WebSocket(nodeUrl); } catch { return done(null); }
+    const timer = setTimeout(() => { try { ws.close(); } catch {} done(null); }, timeoutMs);
+    ws.onopen = () => { try { ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'call', params: [apiId, method, params] })); } catch { done(null); } };
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg.id === 1) { clearTimeout(timer); try { ws.close(); } catch {} done(msg.error ? null : msg.result); }
+      } catch { /* ignore */ }
+    };
+    ws.onerror = () => { clearTimeout(timer); done(null); };
+  });
+}
+
+async function xbtsTrades(pair) {
+  const baseSymbol = 'XBTSX.' + pair.base;
+  const quoteSymbol = 'XBTSX.' + pair.quote;
+  for (const node of XBTS_WS_NODES) {
+    const assets = await xbtsWsCall(node, 0, 'lookup_asset_symbols', [[baseSymbol, quoteSymbol]]);
+    const baseAsset = Array.isArray(assets) ? assets.find(a => a && a.symbol === baseSymbol) : null;
+    const quoteAsset = Array.isArray(assets) ? assets.find(a => a && a.symbol === quoteSymbol) : null;
+    if (!baseAsset || !quoteAsset) continue;
+    const history = await xbtsWsCall(node, 0, 'get_trade_history', [baseAsset.id, quoteAsset.id, 50, 0]);
+    if (!Array.isArray(history) || !history.length) continue;
+    const items = history.map((fill) => {
+      const price = Number(fill?.price);
+      const baseAmount = Number(fill?.pays);
+      const quoteAmount = Number(fill?.receives);
+      return {
+        id: String(fill?.id || '').slice(0, 10),
+        side: String(fill?.side || '').toUpperCase() === 'ASK' || Number(fill?.side) === 1 ? 'SELL' : 'BUY',
+        price: price > 0 ? price : null,
+        amount: baseAmount > 0 ? baseAmount : null,
+        total: quoteAmount > 0 ? quoteAmount : null,
+        timestamp: fill?.date ? Math.floor(new Date(String(fill.date).replace(' ', 'T') + 'Z').getTime() / 1000) : null,
+        trader: null
+      };
+    }).filter(t => t.price !== null && t.amount !== null);
+    if (items.length) return { page: 1, items };
+  }
+  return null;
+}
+
 async function xbtsMarketDetail(pair) {
   const summary = await xbtsMarketSummary(pair);
-  return { ...summary, orderbook: null, trades: null };
+  const trades = await xbtsTrades(pair).catch(() => null);
+  return { ...summary, orderbook: null, trades };
 }
 
 const MARKET_FEEDS = [

@@ -548,3 +548,11 @@ test('PancakeSwap detail loads recent trades from BSC Swap logs via public RPC',
   assert.ok(server.includes("topics: [PANCAKE_SWAP_TOPIC]"));
   assert.ok(server.includes('return { ...summary, ticker, orderbook: null, trades };'));
 });
+
+
+test('XBTS detail loads trade stream via BitShares websocket get_trade_history (best-effort)', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(server.includes('get_trade_history'));
+  assert.ok(server.includes('lookup_asset_symbols'));
+  assert.ok(server.includes('const trades = await xbtsTrades(pair).catch(() => null);'));
+});
