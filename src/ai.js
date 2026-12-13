@@ -2,14 +2,14 @@ import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
 import { base58CheckDecode } from './falcon.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
 
-// Derive the raw scriptPubKey for an address so scantxoutset can match it via raw() as well as addr().
-// Version 95 is the falcon/P2SH form (f-...), other 20-byte payloads are P2PKH (4-...).
-function scriptPubKeyForAddress(address) {
+// Derive raw scriptPubKey candidates for an address so scantxoutset can match via raw() as well
+// as addr(). The same 20-byte payload can sit on a P2PKH output (version 8, 4-...) or on the
+// falcon-reinterpreted P2SH output (version 95, f-/9-...) — scan both forms.
+function scriptPubKeysForAddress(address) {
   const decoded = base58CheckDecode(address);
-  if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return null;
+  if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return [];
   const hex = decoded.payload.toString('hex');
-  if (decoded.version === 95) return 'a914' + hex + '87'; // P2SH (falcon-reinterpreted)
-  return '76a914' + hex + '88ac'; // P2PKH
+  return ['76a914' + hex + '88ac', 'a914' + hex + '87'];
 }
 
 export const AI_API_VERSION = '0.1.0';
@@ -363,9 +363,8 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     if (!utxoList || utxoList.length === 0 || !balanceValue) {
       try {
         const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
-          const rawScript = scriptPubKeyForAddress(address);
           const scanObjects = ['addr(' + address + ')'];
-          if (rawScript) scanObjects.push('raw(' + rawScript + ')');
+          for (const rawScript of scriptPubKeysForAddress(address)) scanObjects.push('raw(' + rawScript + ')');
           const result = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
           return unspents.map(row => ({
