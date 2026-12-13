@@ -1774,6 +1774,7 @@ async function altquickMarketSummary(pair) {
       const high = Math.max(...prices);
       const low = Math.min(...prices);
       const volume = window.reduce((sum, row) => sum + row.amount, 0);
+      const quoteVolume = window.reduce((sum, row) => sum + row.price * row.amount, 0);
       const oldest = window[window.length - 1];
       const change24hPct = oldest && oldest.price > 0
         ? ((last - oldest.price) / oldest.price) * 100
@@ -1798,7 +1799,7 @@ async function altquickMarketSummary(pair) {
           high,
           low,
           baseVolume: volume > 0 ? volume : null,
-          quoteVolume: volume > 0 ? last * volume : null
+          quoteVolume: quoteVolume > 0 ? quoteVolume : null
         }
       };
     } catch (error) {
