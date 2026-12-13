@@ -135,7 +135,7 @@ test('wallet-less node falls back to scantxoutset for balance and UTXOs', async 
     if (method === 'getaddressbalance' || method === 'getaddressutxos') notFound();
     if (method === 'getaddresstxids') return [];
     if (method === 'scantxoutset') {
-      assert.deepEqual(params[1], ['addr(9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV)']);
+      assert.deepEqual(params[1], ['addr(9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV)', 'raw(76a914e0a09e80866feacac2567198f312b1bce774b2e488ac)']);
       return { unspents: [
         { txid: 'aa'.repeat(32), vout: 0, amount: 1.5, height: 100, coinbase: false, scriptPubKey: { type: 'pubkeyhash', addresses: ['9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV'] } },
         { txid: 'bb'.repeat(32), vout: 1, amount: 0.25, height: 200, coinbase: true, scriptPubKey: { type: 'pubkeyhash', addresses: ['9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV'] } }

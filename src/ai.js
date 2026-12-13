@@ -1,5 +1,16 @@
 import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
+import { base58CheckDecode } from './falcon.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
+
+// Derive the raw scriptPubKey for an address so scantxoutset can match it via raw() as well as addr().
+// Version 95 is the falcon/P2SH form (f-...), other 20-byte payloads are P2PKH (4-...).
+function scriptPubKeyForAddress(address) {
+  const decoded = base58CheckDecode(address);
+  if (!decoded || !Buffer.isBuffer(decoded.payload) || decoded.payload.length !== 20) return null;
+  const hex = decoded.payload.toString('hex');
+  if (decoded.version === 95) return 'a914' + hex + '87'; // P2SH (falcon-reinterpreted)
+  return '76a914' + hex + '88ac'; // P2PKH
+}
 
 export const AI_API_VERSION = '0.1.0';
 export const AI_PROTOCOL = '42-coin-ai-tools';
@@ -343,14 +354,19 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       rpc.call('getaddressutxos', [{ addresses: [address] }])
     ]);
 
-    // Wallet-less nodes lack getaddressbalance/getaddressutxos (-32601);
-    // fall back to a cached scantxoutset addr() scan for balance + UTXOs.
+    // Wallet-less nodes lack getaddressbalance/getaddressutxos (-32601), and without
+    // addressindex getaddressutxos can also return a misleading empty list — fall back to a
+    // cached scantxoutset scan (addr() + raw() script) for balance + UTXOs whenever the
+    // address-RPC answer is missing or empty.
     let utxoList = utxoResult.status === 'fulfilled' && Array.isArray(utxoResult.value) ? utxoResult.value : null;
     let balanceValue = balanceResult.status === 'fulfilled' && balanceResult.value ? balanceResult.value : null;
-    if (!utxoList || !balanceValue) {
+    if (!utxoList || utxoList.length === 0 || !balanceValue) {
       try {
         const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
-          const result = await rpc.call('scantxoutset', ['start', ['addr(' + address + ')']], 180000);
+          const rawScript = scriptPubKeyForAddress(address);
+          const scanObjects = ['addr(' + address + ')'];
+          if (rawScript) scanObjects.push('raw(' + rawScript + ')');
+          const result = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
           return unspents.map(row => ({
             txid: row.txid,
@@ -362,10 +378,10 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
           }));
         });
         if (Array.isArray(scan)) {
-          if (!utxoList) utxoList = scan;
-          if (!balanceValue) {
-            const total = scan.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
-            balanceValue = { balance: total.toString(), received: null };
+          if (!utxoList || (utxoList.length === 0 && scan.length > 0)) utxoList = scan;
+          const scanTotal = scan.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
+          if (!balanceValue || (scanTotal > 0n && BigInt(balanceValue.balance || 0) === 0n)) {
+            balanceValue = { balance: scanTotal.toString(), received: balanceValue?.received ?? null };
           }
         }
       } catch (error) { console.warn('scantxoutset fallback failed for ' + address + ':', error?.message || error); }
