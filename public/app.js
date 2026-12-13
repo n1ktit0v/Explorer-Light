@@ -1700,7 +1700,10 @@ function networkMapClusters(items) {
     const group = groups.get(key);
     group.nodes.push(item);
 
-    if (networkMapSeverity(item.status) > networkMapSeverity(group.status)) {
+    // A cluster is bright while at least one node is online; otherwise the worst status wins.
+    if (item.status === 'online') {
+      group.status = 'online';
+    } else if (group.status !== 'online' && networkMapSeverity(item.status) > networkMapSeverity(group.status)) {
       group.status = item.status;
     }
   }
