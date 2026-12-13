@@ -348,7 +348,7 @@ function renderLoading(label) {
     '</section>';
 }
 
-function referencePriceChart(history, fourExchangeHistory, range) {
+function referencePriceChart(history, fourExchangeHistory, range, sourceLabel) {
   const label = { "24h": "24-hour", "7d": "7-day", "30d": "30-day" }[range];
   const observed = data => (data?.sparkPoints || [])
     .filter(point => point.observed && Number.isFinite(point.price));
@@ -388,8 +388,10 @@ function referencePriceChart(history, fourExchangeHistory, range) {
         const { price, conversion } = averageSourcePrices(source);
         return conversion ? [source.exchangeName + ': ' + price, conversion] : [source.exchangeName + ': ' + price];
       })
-      : ['Per-exchange prices unavailable for this point.', 'NestEx, Gatevia, NeoxEX, FiloDex' +
-        (point.exchangeCount === 5 ? ', SpotEx' : '')];
+      : (sourceLabel
+        ? [sourceLabel + ' snapshot price']
+        : ['Per-exchange prices unavailable for this point.', 'NestEx, Gatevia, NeoxEX, FiloDex' +
+          (point.exchangeCount === 5 ? ', SpotEx' : '')]);
     const time = new Date(point.timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
     return '<option value="' + esc(pointKey(line, point)) + '" data-sources="' + esc(sources.join('\n')) +
       '" data-date="' + esc(time) + '" data-price="' + esc(formatPoint(point.price) + ' USDT') + '">' +
@@ -888,7 +890,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     (isDex
       ? '<section class="ledger-section">' +
           railHeading('PRICE HISTORY', exchangeName + ' ' + (market.base || '42') + ' / ' + quote, '7-day explorer snapshots') +
-          '<div class="market-detail-chart" id="market-price-chart">' + referencePriceChart(market.history7d, null, '7d') + '</div>' +
+          '<div class="market-detail-chart" id="market-price-chart">' + referencePriceChart(market.history7d, null, '7d', exchangeName + ' ' + (market.base || '42') + '/' + quote) + '</div>' +
         '</section>'
       : '<section class="market-split">' +
       '<div class="market-pane">' +
