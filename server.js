@@ -2108,6 +2108,12 @@ async function pancakeswapMarketDetail(pair) {
   }
   const ticker = { ...(summary.ticker || {}) };
   if (high !== null) { ticker.high = high; ticker.low = low; }
+  // Trade stream always covers the last 24 hours.
+  if (trades?.items?.length) {
+    const dayAgo = Math.floor(Date.now() / 1000) - 86400;
+    trades = { ...trades, items: trades.items.filter(t => Number(t.timestamp) >= dayAgo) };
+    if (!trades.items.length) trades = null;
+  }
   return { ...summary, ticker, orderbook: null, trades };
 }
 
