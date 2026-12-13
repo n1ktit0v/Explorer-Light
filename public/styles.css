@@ -10444,3 +10444,43 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
   align-items: center;
   font-size: 11px;
 }
+
+.block-tx-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 8px 4px;
+  border-top: 1px dashed rgba(130, 244, 255, .12);
+}
+
+.block-io-arrow {
+  align-self: center;
+  text-align: center;
+  color: var(--green-hot);
+  font-size: 16px;
+}
+
+.block-io-col.inputs {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+}
+
+.block-io-col.outputs {
+  display: grid;
+  gap: 4px;
+}
+
+.block-io-item {
+  font-size: 11px;
+  max-width: 100%;
+}
+
+.block-io-item a, .block-io-item span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1182,19 +1182,13 @@ async function renderBlock(identifier) {
           : '<div class="ledger-empty">No decoded outputs returned for this transaction.</div>';
 
         const inputDetails = Array.isArray(tx?.inputDetails) ? tx.inputDetails : [];
-        const inputRows = inputDetails.length
-          ? '<div class="block-input-list">' + inputDetails.map((input, i) => {
-              const addrs = Array.isArray(input?.addresses) ? input.addresses.filter(Boolean) : [];
-              return '<div class="block-input-row">' +
-                '<span class="block-output-index">IN ' + number(i) + '</span>' +
-                '<strong>' + (input?.amountYerb != null ? yerb(input.amountYerb) + ' <small>42</small>' : '—') + '</strong>' +
-                '<div class="block-output-address">' +
-                  '<span>SOURCE</span>' +
-                  (addrs.length ? addrs.map(a => '<a class="mono" href="/address/' + encodeURIComponent(a) + '">' + esc(a) + '</a>').join('') : (input?.coinbase ? 'COINBASE' : '—')) +
-                '</div>' +
-              '</div>';
-            }).join('') + '</div>'
-          : '';
+        const inputItems = inputDetails.map((input, i) => {
+          const addrs = Array.isArray(input?.addresses) ? input.addresses.filter(Boolean) : [];
+          return '<div class="block-io-item in">' +
+            '<strong>' + (input?.amountYerb != null ? yerb(input.amountYerb) + ' <small>42</small>' : '—') + '</strong>' +
+            (addrs.length ? addrs.map(a => '<a class="mono" href="/address/' + encodeURIComponent(a) + '" title="' + esc(a) + '">' + esc(a) + '</a>').join('') : (input?.coinbase ? '<span class="mono">COINBASE</span>' : '<span>—</span>')) +
+          '</div>';
+        }).join('');
 
         return '<article class="block-tx-group">' +
           '<div class="block-tx-head">' +
@@ -1207,8 +1201,11 @@ async function renderBlock(identifier) {
             (tx.feeYerb != null ? '<span class="block-tx-summary"><small>FEE' + (consensus === 'pos' ? ' · BURNED' : '') + '</small><b>' + yerbAuto(tx.feeYerb) + ' 42</b></span>' : '') +
             (txid ? '<a class="ledger-open" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">OPEN ↗</a>' : '') +
           '</div>' +
-          inputRows +
-          '<div class="block-output-list">' + outputRows + '</div>' +
+          '<div class="block-tx-flow">' +
+            '<div class="block-io-col inputs">' + (inputItems || '<div class="block-io-item in"><span>—</span></div>') + '</div>' +
+            '<div class="block-io-arrow" aria-hidden="true">&#x2192;</div>' +
+            '<div class="block-io-col outputs"><div class="block-output-list">' + outputRows + '</div></div>' +
+          '</div>' +
         '</article>';
       }).join('')
     : '<div class="ledger-empty">No decoded transactions returned.</div>';
