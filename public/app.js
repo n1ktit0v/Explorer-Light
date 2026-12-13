@@ -1599,7 +1599,7 @@ async function renderAddress(address) {
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'
     : data.history?.externalIndex
-    ? '<div class="ledger-warning">This node has no Core address index; balance and transactions come from the public eIquidus index at eiquidus.42-coin.org.</div>'
+    ? '<div class="ledger-warning">This node has no Core address index; balance and transaction history come from the public eIquidus index at eiquidus.42-coin.org. Unspent outputs are scanned live from this node (scantxoutset).</div>'
     : !data.history?.available
     ? '<div class="ledger-warning">Core address index is unavailable on this node, so activity is a scan of the latest 100 blocks and balance comes from the richlist when the address is listed there. Unavailable values are not zero balances.</div>'
     : balance && data.history?.txidsAvailable && data.history?.utxosAvailable
