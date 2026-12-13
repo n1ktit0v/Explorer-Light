@@ -73,7 +73,7 @@ test('address API falls back to a 100-block scan and richlist balance without th
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(server.includes('const coreEmpty = !history.available'));
-  assert.ok(server.includes('if (history.limited || coreEmpty) {'));
+  assert.ok(server.includes('if (history.limited || coreEmpty || !history.txidsAvailable) {'));
   assert.ok(server.includes('result.data.history.balance = await addressBalanceFromRichlist(rpc, address);'));
   assert.ok(server.includes("rpcClient.call('getrichlist', [100])"));
   assert.ok(server.includes("fromDuffs(BigInt(row.balanceSatoshis))"));
