@@ -1125,9 +1125,8 @@ async function renderHome() {
   app.innerHTML =
     telemetry +
     '<section class="observatory-strip">' +
-      '<div class="observatory-label"><span>TX / BLOCK</span><strong>Transactions per block</strong></div>' +
+      '<div class="observatory-label"><span>TX / BLOCK</span><strong>Transactions per block</strong><em class="observatory-source"><span class="live-dot"></span>MAX ' + number(maxTx) + ' TX</em></div>' +
       '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
-      '<div class="observatory-source"><span class="live-dot"></span>MAX ' + number(maxTx) + ' TX</div>' +
     '</section>' +
     '<section class="ledger-section">' +
       railHeading('LATEST ACTIVITY', 'Recent blocks', rangeLabel + ' · confirming 1–6 · confirmed 7+') +
