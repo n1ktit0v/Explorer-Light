@@ -2636,9 +2636,10 @@ async function renderNetworkHealth() {
       const arcs = sortedGroups.map(([version, list]) => {
         const share = list.length / total;
         const dash = share * circumference;
-        const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" stroke-width="24"' +
+        const pct = Math.round(share * 100);
+        const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" stroke-width="24" class="peer-chart-segment"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
-          ' transform="rotate(-90 80 80)"></circle>';
+          ' transform="rotate(-90 80 80)"><title>' + esc(version) + ' — ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' (' + number(pct) + '%)</title></circle>';
         arcOffset += share;
         return arc;
       }).join('');
