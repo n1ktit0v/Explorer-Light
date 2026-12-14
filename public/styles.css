@@ -9894,16 +9894,17 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 }
 
 .peer-version-toggle {
-  background: none;
-  border: 0;
-  padding: 4px 0;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 4px 10px;
   cursor: pointer;
   color: var(--holo-cyan);
-  font: 600 12px var(--mono);
+  font: 600 11px var(--mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.peer-version-toggle:hover { color: var(--green-hot); }
+.peer-version-toggle:hover { color: var(--green-hot); border-color: var(--green-hot); }
 .peer-version-rows { padding: 4px 0 8px; }
 
 html[data-color-theme="light"] .peer-version-head {
