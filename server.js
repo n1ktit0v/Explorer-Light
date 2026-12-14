@@ -1773,18 +1773,22 @@ async function altquickMarketSummary(pair) {
       const dayAgo = Math.floor(Date.now() / 1000) - MARKET_HISTORY_DAY_SECONDS;
       const lastDay = trades.filter(row => row.timestamp >= dayAgo);
       const window = lastDay.length ? lastDay : trades;
-      const prices = window.map(row => row.price);
-      const high = Math.max(...prices);
-      const low = Math.min(...prices);
-      // Prefer the exchange's own ticker volumes; the /trades quantities are unreliable.
+      // 24h stats must reflect the last 24h only: when no trades happened in the window,
+      // fall back to the exchange's own 24hr ticker values, never to the whole trade history.
+      const statWindow = lastDay.length ? lastDay : null;
+      const statPrices = statWindow ? statWindow.map(row => row.price) : [];
+      const tickerHigh = marketNumber(ticker?.highPrice);
+      const tickerLow = marketNumber(ticker?.lowPrice);
+      const high = statWindow && statPrices.length ? Math.max(...statPrices) : (tickerHigh > 0 ? tickerHigh : null);
+      const low = statWindow && statPrices.length ? Math.min(...statPrices) : (tickerLow > 0 ? tickerLow : null);
       const tickerBaseVolume = marketNumber(ticker?.volume);
       const tickerQuoteVolume = marketNumber(ticker?.quoteVolume);
-      const weeklyBaseVolume = marketNumber(ticker?.weeklyVolume);
-      const weeklyQuoteVolume = marketNumber(ticker?.weeklyQuoteVolume);
-      const volume = tickerBaseVolume > 0 ? tickerBaseVolume
-        : (weeklyBaseVolume > 0 ? weeklyBaseVolume : window.reduce((sum, row) => sum + row.amount, 0));
-      const quoteVolume = tickerQuoteVolume > 0 ? tickerQuoteVolume
-        : (weeklyQuoteVolume > 0 ? weeklyQuoteVolume : window.reduce((sum, row) => sum + row.price * row.amount, 0));
+      const volume = statWindow
+        ? statWindow.reduce((sum, row) => sum + row.amount, 0)
+        : (tickerBaseVolume > 0 ? tickerBaseVolume : null);
+      const quoteVolume = statWindow
+        ? statWindow.reduce((sum, row) => sum + row.price * row.amount, 0)
+        : (tickerQuoteVolume > 0 ? tickerQuoteVolume : null);
       const oldest = window[window.length - 1];
       const change24hPct = oldest && oldest.price > 0
         ? ((last - oldest.price) / oldest.price) * 100
