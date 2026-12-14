@@ -9866,10 +9866,10 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-col { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--panel); }
 .peer-version-chart { display: block; width: 200px; margin: 0 auto; }
 .peer-chart-segment { cursor: pointer; transition: stroke-width .15s ease; }
-.peer-chart-segment:hover { stroke-width: 30; }
+.peer-chart-segment:hover { stroke-width: 38; }
 .peer-chart-total { fill: var(--text); font: 700 22px var(--mono); }
 .peer-chart-sub { fill: var(--muted); font: 600 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-.peer-chart-pct { fill: var(--ink); font: 700 11px var(--mono); pointer-events: none; }
+.peer-chart-pct { fill: var(--ink); font: 700 9px var(--mono); pointer-events: none; }
 .peer-chart-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 .peer-chart-legend li { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .peer-chart-legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
