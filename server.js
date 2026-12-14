@@ -2908,6 +2908,15 @@ async function localAddressTxDetails(address, txids) {
       const absolute = net < 0n ? -net : net;
       const hasRealInputs = (tx.vin || []).some(input => !input.coinbase);
       const isCoinbase = (tx.vin || []).some(input => input.coinbase);
+      // Block flags tell PoS blocks apart: a coinbase input is PoW, a real-input tx in a
+      // proof-of-stake block is a coinstake (PoS).
+      let isPosBlock = false;
+      if (!isCoinbase && hasRealInputs && tx.blockhash) {
+        try {
+          const block = await cachedPreviousOutput('blockflags:' + tx.blockhash, 300000, () => rpc.call('getblock', tx.blockhash));
+          isPosBlock = String(block?.flags || '').includes('proof-of-stake');
+        } catch { /* leave false */ }
+      }
       return {
         txid,
         available: true,
@@ -2915,8 +2924,7 @@ async function localAddressTxDetails(address, txids) {
         blockHash: tx.blockhash ?? null,
         time: tx.time ?? tx.blocktime ?? null,
         confirmations: tx.confirmations ?? (tx.blockheight != null ? Math.max(0, Number(tip) - tx.blockheight + 1) : null),
-        // Net zero with real inputs is a PoS coinstake; net zero on a coinbase input is PoW.
-        direction: net < 0n ? 'sent' : net > 0n ? 'received' : (hasRealInputs ? 'pos' : isCoinbase ? 'pow' : 'unchanged'),
+        direction: isCoinbase ? 'pow' : (isPosBlock ? 'pos' : net < 0n ? 'sent' : net > 0n ? 'received' : 'unchanged'),
         amountYerb: fromDuffs(absolute)
       };
     } catch {
