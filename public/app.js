@@ -2607,7 +2607,7 @@ async function renderNetworkHealth() {
           const location = peer.geo ? [peer.geo.city, peer.geo.country || peer.geo.countryCode].filter(Boolean).join(', ') : '';
           return '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
             (location ? '<span>' + esc(location) + '</span>' : '') +
-            '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode "' + peer.address + '" onetry', 'addnode command') : '') + '</div>';
+            '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
         }).join('') +
         '</details></section>'
       ).join('');
