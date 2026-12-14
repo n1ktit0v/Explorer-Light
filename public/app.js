@@ -2619,10 +2619,14 @@ async function renderNetworkHealth() {
         return '<section class="peer-version-group"><h3 class="peer-version-head"><code' + versionClass + '>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
         list.map(peer => {
+          const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
           const location = peer.geo ? [peer.geo.city, peer.geo.countryCode || peer.geo.country].filter(Boolean).join(', ') : '';
+          const flag = countryCode && /^[a-z]{2}$/.test(countryCode)
+            ? '<img class="peer-flag" src="https://flagcdn.com/16x12/' + countryCode + '.png" alt="' + esc(countryCode.toUpperCase()) + '" width="16" height="12" loading="lazy">'
+            : '';
           const provider = peer.geo ? [peer.geo.isp, peer.geo.asn ? 'AS' + peer.geo.asn : null].filter(Boolean).join(' · ') : '';
           return '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
-            (location ? '<span>' + esc(location) + '</span>' : '') +
+            (location ? '<span>' + esc(location) + '</span>' : '') + (flag || '') +
             (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') +
             '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
         }).join('') +

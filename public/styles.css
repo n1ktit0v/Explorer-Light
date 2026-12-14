@@ -9855,6 +9855,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .input-detail-row > div { overflow-wrap: anywhere; min-width: 0; }
 .peer-tools-row code, .movement-row code { overflow-wrap: anywhere; }
 .peer-isp { color: var(--muted, #8fa3ad); font-size: 12px; overflow-wrap: anywhere; }
+.peer-flag { border-radius: 2px; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
 
 .peer-version-group { margin: 18px 0 6px; }
 .peer-version-head code.version-0130 { color: #4ecb8b; }
