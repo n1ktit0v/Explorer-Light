@@ -558,7 +558,7 @@ async function renderMarkets() {
     const hasLiveData = market.available !== false;
     const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
       ? ''
-      : (Number(ticker.change24hPct) >= 0 ? 'market-up' : 'market-down');
+      : (Number(ticker.change24hPct) === 0 ? 'market-flat' : Number(ticker.change24hPct) > 0 ? 'market-up' : 'market-down');
     const detailHref = '/markets/' + encodeURIComponent(market.exchange) + '/' + encodeURIComponent(market.base || '42') + '/' + encodeURIComponent(market.quote || 'USDT');
     const detailExternal = '';
     const quoteLabel = 'VOL ' + esc(market.quote || 'QUOTE');
@@ -804,7 +804,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const maxAskTotal = Math.max(0.00000001, ...asks.map((order) => Number(order.total || 0)));
   const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
     ? ''
-    : (Number(ticker.change24hPct) >= 0 ? 'market-up' : 'market-down');
+    : (Number(ticker.change24hPct) === 0 ? 'market-flat' : Number(ticker.change24hPct) > 0 ? 'market-up' : 'market-down');
 
   const bidRows = bids.slice(0, 24).map((order) =>
     '<div class="orderbook-row bid">' +

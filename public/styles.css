@@ -7334,6 +7334,10 @@ body::after {
   color: #ff8f9b !important;
 }
 
+.market-flat {
+  color: #2ea3d4 !important;
+}
+
 .market-value-rail,
 .market-liquidity-rail {
   display: grid;
