@@ -2656,7 +2656,8 @@ async function renderNetworkHealth() {
         return '<li><i style="background:' + color + ';color:' + color + '"></i><code>' + esc(version) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>';
       }).join('') + '</ul>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
-        '<aside class="peer-chart-col">' + donut + legend + '</aside></div>';
+        '<aside class="peer-chart-col">' + donut + legend + '</aside></div>' +
+        '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i>update required</span></span></div>';
     })();
 }
 
