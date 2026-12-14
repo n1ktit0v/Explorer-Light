@@ -10001,7 +10001,7 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .tx-flow-card > strong { text-align: left; font-size: 16px; }
 .tx-flow-card > small { text-align: right; }
 .tx-follow { justify-self: end; }
-.tx-follow a { display: inline-block; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 4px; }
+.tx-follow a { display: inline-block; }
 .tx-flow-card:target, .tx-flow-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 .reference-point-hit { cursor: pointer; }
