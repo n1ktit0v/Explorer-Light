@@ -3074,8 +3074,15 @@ async function handlePublicApi(req, res, url) {
 
   if (path === '/api/v1/network/peers') {
     const snapshot = await peerSnapshot();
+    const hosts = [...new Set(snapshot.items.map(peer => serviceHost(peer.address)).filter(Boolean))];
+    const geoByIp = await geolocateIps(hosts);
+    const items = snapshot.items.map(peer => ({
+      ...peer,
+      geo: geoByIp.get(serviceHost(peer.address)) || null
+    }));
     return sendJson(res, 200, {
       ...snapshot,
+      items,
       current: false,
       note: '42-coin Core connection snapshot, refreshed every 30 minutes. Multiple connections can share an IP address.'
     });

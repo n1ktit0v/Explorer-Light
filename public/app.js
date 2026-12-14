@@ -2603,8 +2603,12 @@ async function renderNetworkHealth() {
       return sortedGroups.map(([version, list]) =>
         '<section class="peer-version-group"><h3 class="peer-version-head"><code>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</span></h3>' +
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
-        list.map(peer => '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
-          '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode "' + peer.address + '" onetry', 'addnode command') : '') + '</div>').join('') +
+        list.map(peer => {
+          const location = peer.geo ? [peer.geo.city, peer.geo.country || peer.geo.countryCode].filter(Boolean).join(', ') : '';
+          return '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
+            (location ? '<span>' + esc(location) + '</span>' : '') +
+            '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode "' + peer.address + '" onetry', 'addnode command') : '') + '</div>';
+        }).join('') +
         '</details></section>'
       ).join('');
     })();
