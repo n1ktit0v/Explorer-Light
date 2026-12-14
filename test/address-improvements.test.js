@@ -175,7 +175,7 @@ test('address landing telemetry shows the real data source and lookup modes', as
   const { readFile } = await import('node:fs/promises');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes("{ label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' }"));
-  assert.ok(app.includes("{ label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: eiquidus.42-coin.org index' }"));
+  assert.ok(app.includes("noteHtml: 'fallback: <a href=\"https://eiquidus.42-coin.org/\" target=\"_blank\" rel=\"noopener noreferrer\">eiquidus.42-coin.org</a> index'"));
 });
 
 test('emission falls back when getblockstats fails on 42-coin Core builds', async () => {
