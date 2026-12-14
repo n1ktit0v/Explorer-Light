@@ -2634,7 +2634,7 @@ async function renderNetworkHealth() {
         const toggleLabel = 'Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's');
         return '<section class="peer-version-group"><div class="peer-version-head">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">' + esc(toggleLabel) + '</button>' +
-        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code></h3><span class="peer-version-count">' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
