@@ -2634,7 +2634,7 @@ async function renderNetworkHealth() {
         const toggleLabel = 'Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's');
         return '<section class="peer-version-group"><div class="peer-version-head">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">' + esc(toggleLabel) + '</button>' +
-        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(version) + '</code></h3><span class="peer-version-count">' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code></h3><span class="peer-version-count">' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
@@ -2675,7 +2675,7 @@ async function renderNetworkHealth() {
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
       const legend = '<ul class="peer-chart-legend">' + sortedGroups.map(([version, list]) => {
         const dotClass = versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated';
-        return '<li><i class="' + dotClass + '"></i><code>' + esc(version) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>';
+        return '<li><i class="' + dotClass + '"></i><code>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>';
       }).join('') + '</ul>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + legend + '</aside></div>' +
