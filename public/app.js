@@ -305,7 +305,7 @@ function telemetryRail(items) {
     '<div class="telemetry-cell">' +
       '<span>' + esc(item.label) + '</span>' +
       '<strong>' + (item.renderValue ? item.renderValue() : esc(item.value)) + '</strong>' +
-      (item.note ? '<small>' + esc(item.note) + '</small>' : '') +
+      (item.noteHtml ? '<small>' + item.noteHtml + '</small>' : item.note ? '<small>' + esc(item.note) + '</small>' : '') +
     '</div>'
   ).join('') + '</section>';
 }
@@ -1483,7 +1483,7 @@ async function renderAddresses() {
       telemetryRail([
         { label: 'CHAIN TIP', value: number(status.blocks), note: '42-coin Core' },
         { label: 'SOURCE', value: 'CORE RPC', note: 'live from node · no local database' },
-        { label: 'LOOKUP', value: 'TXIDS + UTXOS', note: 'fallback: eiquidus.42-coin.org index' }
+        { label: 'LOOKUP', value: 'TXIDS + UTXOS', noteHtml: 'fallback: <a href="https://eiquidus.42-coin.org/" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a> index' }
       ]) +
       '<section class="address-lookup-panel">' +
         '<span class="address-lookup-eyebrow">42-COIN ADDRESS</span>' +
