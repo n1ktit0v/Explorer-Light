@@ -2619,8 +2619,10 @@ async function renderNetworkHealth() {
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
         list.map(peer => {
           const location = peer.geo ? [peer.geo.city, peer.geo.countryCode || peer.geo.country].filter(Boolean).join(', ') : '';
+          const provider = peer.geo ? [peer.geo.isp, peer.geo.asn ? 'AS' + peer.geo.asn : null].filter(Boolean).join(' · ') : '';
           return '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
             (location ? '<span>' + esc(location) + '</span>' : '') +
+            (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') +
             '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
         }).join('') +
         '</details></section>';
