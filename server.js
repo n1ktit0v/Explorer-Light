@@ -59,13 +59,13 @@ const networkGeoCache = new Map();
 // Keys: exact IP or /24 CIDR. Shown as region-level location without a misleading city name.
 const GEO_OVERRIDES = new Map([
   ['24.52.248.0/24', {
-    latitude: 43.65,
-    longitude: -79.38,
-    city: null,
+    latitude: 42.4046,
+    longitude: -82.0819,
+    city: 'Chatham',
     region: 'Ontario',
     countryCode: 'CA',
     country: 'Canada',
-    isp: null,
+    isp: 'TekSavvy Solutions, Inc.',
     asn: null
   }]
 ]);
