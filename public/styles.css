@@ -9884,30 +9884,40 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 @media (max-width: 900px) { .peer-snapshot-grid { grid-template-columns: 1fr; } }
 
 .peer-version-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin: 0;
   padding: 8px 4px;
   border-bottom: 1.5px dashed rgba(130, 244, 255, .4);
 }
 
+.peer-version-toggle {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--holo-cyan);
+  font: 600 12px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.peer-version-toggle:hover { color: var(--green-hot); }
+.peer-version-rows { padding: 4px 0 8px; }
+
 html[data-color-theme="light"] .peer-version-head {
   border-bottom-color: rgba(0, 48, 73, .45);
 }
 
-.peer-version-title { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; justify-self: center; }
+.peer-version-title { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; }
 .peer-version-count {
   font: 600 11px var(--mono);
   color: var(--muted);
   letter-spacing: .06em;
   text-transform: uppercase;
   white-space: nowrap;
-  justify-self: end;
 }
-.peer-version-details[open] { display: contents; }
-.peer-version-details[open] .peer-tools-row { grid-column: 1 / -1; }
 .peer-version-title code {
   font: 700 13px var(--mono);
   color: var(--green);
@@ -9922,9 +9932,6 @@ html[data-color-theme="light"] .peer-version-head {
   white-space: nowrap;
 }
 
-.peer-version-details[open] { flex-basis: 100%; }
-.peer-version-details summary { list-style: none; }
-.peer-version-details summary::-webkit-details-marker { display: none; }
 .tool-form { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 24px 0; }
 .tool-form label { display: grid; gap: 8px; flex: 1 1 220px; }
 .tool-form input, .tool-form select { width: 100%; background: transparent; color: inherit; padding: 12px; border: 1px solid var(--line-strong); font: inherit; }

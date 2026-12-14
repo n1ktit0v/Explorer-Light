@@ -1532,6 +1532,17 @@ function copyButton(value, label) {
 }
 
 document.addEventListener('click', async (event) => {
+  const toggle = event.target.closest?.('.peer-version-toggle');
+  if (toggle) {
+    const rows = toggle.closest('.peer-version-head')?.nextElementSibling;
+    if (rows && rows.classList.contains('peer-version-rows')) {
+      const open = rows.hidden;
+      rows.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = (open ? 'Hide ' : 'Show ') + toggle.textContent.replace(/^(Show|Hide) /, '');
+    }
+    return;
+  }
   const button = event.target.closest?.('button[data-copy]');
   if (!button) return;
   try {
@@ -2620,8 +2631,11 @@ async function renderNetworkHealth() {
       const groupsHtml = sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
+        const toggleLabel = 'Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's');
         return '<section class="peer-version-group"><div class="peer-version-head">' +
-        '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
+        '<button type="button" class="peer-version-toggle" aria-expanded="false">' + esc(toggleLabel) + '</button>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(version) + '</code></h3><span class="peer-version-count">' + number(share) + '%</span></div>' +
+        '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
           const location = peer.geo ? [peer.geo.city, peer.geo.countryCode || peer.geo.country].filter(Boolean).join(', ') : '';
@@ -2634,7 +2648,7 @@ async function renderNetworkHealth() {
             (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') +
             '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
         }).join('') +
-        '</details><h3 class="peer-version-title"><code' + versionClass + '>' + esc(version) + '</code></h3><span class="peer-version-count">' + number(share) + '%</span></div></section>';
+        '</div></section>';
       }).join('');
       // Donut chart of peer share by client version (green >= 0.13.0, red below).
       const total = peers.length || 1;
