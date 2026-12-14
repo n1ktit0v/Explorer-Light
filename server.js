@@ -62,7 +62,7 @@ const GEO_OVERRIDES = new Map([
     latitude: 42.4046,
     longitude: -82.0819,
     city: 'Chatham',
-    region: 'Ontario',
+    region: null,
     countryCode: 'CA',
     country: 'Canada',
     isp: 'TekSavvy Solutions, Inc.',
