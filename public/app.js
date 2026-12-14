@@ -2612,7 +2612,8 @@ async function renderNetworkHealth() {
       }
       const sortedGroups = [...groups.entries()]
         .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-      return sortedGroups.map(([version, list]) => {
+      const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ecb8b' : '#ff5c5c';
+      const groupsHtml = sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
         return '<section class="peer-version-group"><h3 class="peer-version-head"><code' + versionClass + '>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
@@ -2627,6 +2628,28 @@ async function renderNetworkHealth() {
         }).join('') +
         '</details></section>';
       }).join('');
+      // Donut chart of peer share by client version (green >= 0.13.0, red below).
+      const total = peers.length || 1;
+      const radius = 60;
+      const circumference = 2 * Math.PI * radius;
+      let arcOffset = 0;
+      const arcs = sortedGroups.map(([version, list]) => {
+        const share = list.length / total;
+        const dash = share * circumference;
+        const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" stroke-width="24"' +
+          ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
+          ' transform="rotate(-90 80 80)"></circle>';
+        arcOffset += share;
+        return arc;
+      }).join('');
+      const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Peer share by client version">' + arcs +
+        '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + number(peers.length) + '</text>' +
+        '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
+      const legend = '<ul class="peer-chart-legend">' + sortedGroups.map(([version, list]) =>
+        '<li><i style="background:' + versionColor(version) + '"></i><code>' + esc(version) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>'
+      ).join('') + '</ul>';
+      return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
+        '<aside class="peer-chart-col">' + donut + legend + '</aside></div>';
     })();
 }
 
