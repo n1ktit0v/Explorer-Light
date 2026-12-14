@@ -9857,6 +9857,8 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-isp { color: var(--muted, #8fa3ad); font-size: 12px; overflow-wrap: anywhere; }
 
 .peer-version-group { margin: 18px 0 6px; }
+.peer-version-head { border-bottom: 1.5px dashed rgba(130, 244, 255, .4); padding-bottom: 6px; }
+html[data-color-theme="light"] .peer-version-head { border-bottom-color: rgba(0, 48, 73, .45); }
 .peer-version-head code.version-0130 { color: #4ecb8b; }
 .peer-version-head code:not(.version-0130) { color: #ff5c5c; }
 .peer-version-details summary { cursor: pointer; color: var(--holo-cyan); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 0; }
