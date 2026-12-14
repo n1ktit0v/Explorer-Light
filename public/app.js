@@ -2620,7 +2620,7 @@ async function renderNetworkHealth() {
       const groupsHtml = sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
-        return '<section class="peer-version-group"><div class="peer-version-head"><h3 class="peer-version-title"><code' + versionClass + '>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
+        return '<section class="peer-version-group"><div class="peer-version-head">' +
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
@@ -2634,7 +2634,7 @@ async function renderNetworkHealth() {
             (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') +
             '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
         }).join('') +
-        '</details></div></section>';
+        '</details><h3 class="peer-version-title"><code' + versionClass + '>' + esc(version) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></div></section>';
       }).join('');
       // Donut chart of peer share by client version (green >= 0.13.0, red below).
       const total = peers.length || 1;
