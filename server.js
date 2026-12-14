@@ -2906,6 +2906,7 @@ async function localAddressTxDetails(address, txids) {
       }, 0n);
       const net = incoming.reduce((sum, output) => sum + amount(output), 0n) - spent;
       const absolute = net < 0n ? -net : net;
+      const hasRealInputs = (tx.vin || []).some(input => !input.coinbase);
       return {
         txid,
         available: true,
@@ -2913,7 +2914,8 @@ async function localAddressTxDetails(address, txids) {
         blockHash: tx.blockhash ?? null,
         time: tx.time ?? tx.blocktime ?? null,
         confirmations: tx.confirmations ?? (tx.blockheight != null ? Math.max(0, Number(tip) - tx.blockheight + 1) : null),
-        direction: net < 0n ? 'sent' : net > 0n ? 'received' : 'unchanged',
+        // Net zero with real inputs is a PoS coinstake; coinbase (PoW) never reaches here with net zero.
+        direction: net < 0n ? 'sent' : net > 0n ? 'received' : (hasRealInputs ? 'pos' : 'unchanged'),
         amountYerb: fromDuffs(absolute)
       };
     } catch {
