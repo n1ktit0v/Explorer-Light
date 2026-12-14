@@ -2637,9 +2637,13 @@ async function renderNetworkHealth() {
         const share = list.length / total;
         const dash = share * circumference;
         const pct = Math.round(share * 100);
+        const midAngle = (arcOffset + share / 2) * 2 * Math.PI - Math.PI / 2;
+        const labelX = (80 + radius * Math.cos(midAngle)).toFixed(1);
+        const labelY = (80 + radius * Math.sin(midAngle)).toFixed(1);
         const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" stroke-width="24" class="peer-chart-segment"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
-          ' transform="rotate(-90 80 80)"><title>' + esc(version) + ' — ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' (' + number(pct) + '%)</title></circle>';
+          ' transform="rotate(-90 80 80)"><title>' + esc(version) + ' — ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' (' + number(pct) + '%)</title></circle>' +
+          (share >= 0.045 ? '<text x="' + labelX + '" y="' + labelY + '" text-anchor="middle" dominant-baseline="central" class="peer-chart-pct">' + number(pct) + '%</text>' : '');
         arcOffset += share;
         return arc;
       }).join('');
