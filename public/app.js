@@ -2253,6 +2253,10 @@ async function renderNetworkMap() {
     if (!cluster || !detail) return;
 
     const location = cluster.unlocated ? 'Location unavailable' : networkMapLocationLabel(cluster);
+    const cc = String(cluster.countryCode || '').toLowerCase();
+    const flag = !cluster.unlocated && /^[a-z]{2}$/.test(cc)
+      ? '<img class="peer-flag map-detail-flag" src="https://flagcdn.com/24x18/' + cc + '.png" alt="' + esc(cc.toUpperCase()) + '" width="24" height="18" loading="lazy">'
+      : '';
     const nodes = cluster.nodes.slice(0, 20);
 
     pauseTour();
@@ -2260,7 +2264,7 @@ async function renderNetworkMap() {
     detail.innerHTML =
       '<button class="map-detail-close" type="button" aria-label="Close">×</button>' +
       '<p class="eyebrow">APPROXIMATE LOCATION</p>' +
-      '<h3>' + esc(location) + '</h3>' +
+      '<h3>' + flag + esc(location) + '</h3>' +
       '<div class="map-detail-meta">' +
         number(cluster.nodes.length) + (cluster.nodes.length === 1 ? ' node' : ' nodes') +
         (cluster.isp ? ' · ' + esc(cluster.isp) : '') +
