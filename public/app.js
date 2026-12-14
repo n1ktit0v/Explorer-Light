@@ -824,7 +824,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</div>'
   ).join('');
 
-  const tradeRows = trades.slice(0, 40).map((trade) => {
+  const tradeRows = [...trades].sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 40).map((trade) => {
     const side = String(trade.side || '').toLowerCase();
     const timeOrId = trade.timestamp
       ? marketTime(trade.timestamp)
