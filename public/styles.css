@@ -7327,7 +7327,7 @@ body::after {
 }
 
 .market-up {
-  color: var(--green-hot) !important;
+  color: #00bc8c !important;
 }
 
 .market-down {
