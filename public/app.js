@@ -572,7 +572,7 @@ async function renderMarkets() {
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(ticker.change24hPct) + '</span>' +
       '<span><small>VOL 42</small>' + yerbAuto(ticker.baseVolume) + '</span>' +
-      '<span><small>' + quoteLabel + '</small>' + marketMoney(ticker.quoteVolume) + '</span>' +
+      '<span><small>' + quoteLabel + '</small>' + yerbAuto(ticker.quoteVolume) + '</span>' +
       '<span><small>LIQUIDITY</small>' + marketMoney(ticker.liquidityUsdt) + ' USDT</span>' +
       marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
