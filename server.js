@@ -2887,12 +2887,24 @@ async function localAddressTxDetails(address, txids) {
   return Promise.all(txids.map(async txid => {
     try {
       const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
+      // t42's verbose vin has no address/value: resolve previous outputs to detect spends.
+      const enriched = await enrichTransaction(rpc, tx, cachedPreviousOutput).catch(() => null);
+      const vinDetails = Array.isArray(enriched?.inputDetails) ? enriched.inputDetails : [];
       const destinations = output => scriptAddresses(output?.scriptPubKey, config.falcon);
       const incoming = (tx.vout || []).filter(output => destinations(output).includes(address));
-      const outgoing = (tx.vin || []).filter(input => input.address === address);
+      const outgoing = (tx.vin || []).filter((input, index) => {
+        const detail = vinDetails[index];
+        const addresses = detail?.addresses?.length ? detail.addresses : (input.address ? [input.address] : []);
+        return addresses.includes(address);
+      });
       if (!incoming.length && !outgoing.length) return { txid, available: false };
       const amount = output => Number.isSafeInteger(output.valueSat) ? BigInt(output.valueSat) : toDuffs(output.value);
-      const net = incoming.reduce((sum, output) => sum + amount(output), 0n) - outgoing.reduce((sum, input) => sum + BigInt(input.valueSat || 0), 0n);
+      const spent = (tx.vin || []).reduce((sum, input, index) => {
+        const detail = vinDetails[index];
+        const addresses = detail?.addresses?.length ? detail.addresses : (input.address ? [input.address] : []);
+        return addresses.includes(address) ? sum + toDuffs(detail?.amountYerb || input.value || 0) : sum;
+      }, 0n);
+      const net = incoming.reduce((sum, output) => sum + amount(output), 0n) - spent;
       const absolute = net < 0n ? -net : net;
       return {
         txid,
