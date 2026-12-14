@@ -1855,7 +1855,7 @@ async function renderNetworkMap() {
     '<section class="network-map-stats">' + statCards + '</section>' +
 
     '<form class="map-toolbar" id="map-filter-form">' +
-      '<label>Find a node<input id="map-search" type="search" maxlength="200" placeholder="IP, city, country, provider or payout…" value="' + esc(searchQuery) + '"></label>' +
+      '<label>Find a node<input id="map-search" type="search" maxlength="200" placeholder="IP, city, country code or provider…" value="' + esc(searchQuery) + '"></label>' +
       '<label>Country<select id="map-country"><option value="">All countries</option>' + countryOptions + '</select></label>' +
       '<button type="button" id="map-clear">Clear filters</button>' +
       '<a class="map-refresh" href="/node-map?view=' + view + '">Refresh snapshot</a>' +
