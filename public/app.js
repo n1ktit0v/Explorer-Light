@@ -1585,7 +1585,7 @@ async function renderAddress(address) {
       const detail = details.get(txid);
       const info = detail?.available
         ? '<span class="address-tx-facts"><time>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</time>' +
-          '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : 'No net change') +
+          '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : detail.direction === 'pow' ? 'PoW' : 'No net change') +
           ' ' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
         : '<span class="address-tx-facts">Transaction details unavailable</span>';
       return '<div class="address-activity-row"><a class="ledger-row tx-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
