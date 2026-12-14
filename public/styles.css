@@ -9897,19 +9897,25 @@ html[data-color-theme="light"] .peer-version-head {
   border-bottom-color: rgba(0, 48, 73, .45);
 }
 
-.peer-version-head code {
+.peer-version-head { flex-wrap: wrap; }
+.peer-version-title { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; }
+.peer-version-title code {
   font: 700 13px var(--mono);
   color: var(--green);
   overflow-wrap: anywhere;
 }
 
-.peer-version-head span {
+.peer-version-title span {
   font: 600 11px var(--mono);
   color: var(--muted);
   letter-spacing: .06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
+
+.peer-version-details[open] { flex-basis: 100%; }
+.peer-version-details summary { list-style: none; }
+.peer-version-details summary::-webkit-details-marker { display: none; }
 .tool-form { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 24px 0; }
 .tool-form label { display: grid; gap: 8px; flex: 1 1 220px; }
 .tool-form input, .tool-form select { width: 100%; background: transparent; color: inherit; padding: 12px; border: 1px solid var(--line-strong); font: inherit; }
