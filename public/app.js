@@ -2602,7 +2602,8 @@ async function renderNetworkHealth() {
         .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
       return sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
-        return '<section class="peer-version-group"><h3 class="peer-version-head"><code>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
+        const versionClass = version.includes('0.13.0') ? ' class="version-0130"' : '';
+        return '<section class="peer-version-group"><h3 class="peer-version-head"><code' + versionClass + '>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
         list.map(peer => {
           const location = peer.geo ? [peer.geo.city, peer.geo.country || peer.geo.countryCode].filter(Boolean).join(', ') : '';
