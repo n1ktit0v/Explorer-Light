@@ -9876,6 +9876,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-legend code { overflow-wrap: anywhere; color: var(--text); }
 .peer-chart-legend span { margin-left: auto; color: var(--muted); font-family: var(--mono); }
 .peer-legend-row { margin: 10px 0 0; }
+.peer-legend-row .pin-dot.pin-green { background: #4ecb8b; box-shadow: 0 0 10px #4ecb8b; }
 @media (max-width: 900px) { .peer-snapshot-grid { grid-template-columns: 1fr; } }
 
 .peer-version-head {
