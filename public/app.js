@@ -1257,6 +1257,18 @@ function yerbAuto(value) {
   return yerb(value, Math.abs(parsed) < 0.001 ? 8 : 3);
 }
 
+// Green for client versions >= 0.13.0 (map pins and peer groups), red below.
+function versionAtLeast(subversion, major, minor, patch) {
+  const match = String(subversion || '').match(/(\d+)\.(\d+)\.(\d+)/);
+  if (!match) return false;
+  const version = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const floor = [major, minor, patch];
+  for (let i = 0; i < 3; i++) {
+    if (version[i] !== floor[i]) return version[i] > floor[i];
+  }
+  return true;
+}
+
 function yerb(value, digits = 8) {
   if (value === null || value === undefined || value === '') return Number(0).toFixed(digits);
   const parsed = Number(value);
@@ -2280,7 +2292,7 @@ async function renderNetworkMap() {
       const count = cluster.nodes.length;
       const position = networkMapPinPosition(cluster.latitude, cluster.longitude);
 
-      const legacy013 = cluster.nodes.some(n => String(n.subversion || '').includes('0.13.0'));
+      const legacy013 = cluster.nodes.some(n => versionAtLeast(n.subversion, 0, 13, 0));
       return '<button class="network-pin status-' + esc(cluster.status) + (count > 1 ? ' cluster' : '') + (legacy013 ? ' version-0130' : '') + '"' +
         ' type="button" aria-label="' + esc(label + ', ' + count + (count > 1 ? ' nodes. Zoom to cluster or view details' : ' node')) + '" data-map-cluster="' + index + '"' +
         ' data-map-left="' + position.left.toFixed(4) + '"' +
@@ -2602,7 +2614,7 @@ async function renderNetworkHealth() {
         .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
       return sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
-        const versionClass = version.includes('0.13.0') ? ' class="version-0130"' : '';
+        const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
         return '<section class="peer-version-group"><h3 class="peer-version-head"><code' + versionClass + '>' + esc(version) + '</code><span>' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' · ' + number(share) + '%</span></h3>' +
         '<details class="peer-version-details"><summary>Show ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + '</summary>' +
         list.map(peer => {
