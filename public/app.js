@@ -2651,9 +2651,10 @@ async function renderNetworkHealth() {
       const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Peer share by client version">' + arcs +
         '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + number(peers.length) + '</text>' +
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
-      const legend = '<ul class="peer-chart-legend">' + sortedGroups.map(([version, list]) =>
-        '<li><i style="background:' + versionColor(version) + '"></i><code>' + esc(version) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>'
-      ).join('') + '</ul>';
+      const legend = '<ul class="peer-chart-legend">' + sortedGroups.map(([version, list]) => {
+        const color = versionColor(version);
+        return '<li><i style="background:' + color + ';color:' + color + '"></i><code>' + esc(version) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>';
+      }).join('') + '</ul>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + legend + '</aside></div>';
     })();
