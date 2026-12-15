@@ -606,21 +606,31 @@ async function withBlockConsensus(rpcClient, tx) {
   }
 }
 
+// t42 has no getblockchaininfo/getmempoolinfo; treat -32601 as "absent".
+async function rpcOptional(method, ...params) {
+  try {
+    return await rpc.call(method, ...params);
+  } catch (error) {
+    if (error && (error.code === -32601 || /method not found/i.test(error.message || ''))) return null;
+    throw error;
+  }
+}
+
 async function statusPayload() {
   const [chain, network, mempool] = await Promise.all([
-    rpc.call('getblockchaininfo'),
+    rpcOptional('getblockchaininfo'),
     rpc.call('getnetworkinfo'),
-    rpc.call('getmempoolinfo')
+    rpcOptional('getmempoolinfo')
   ]);
 
   return {
-    chain: chain.chain,
-    blocks: chain.blocks,
-    headers: chain.headers,
-    bestBlockHash: chain.bestblockhash,
-    difficulty: chain.difficulty,
-    verificationProgress: chain.verificationprogress,
-    initialBlockDownload: chain.initialblockdownload,
+    chain: chain?.chain ?? null,
+    blocks: chain?.blocks ?? null,
+    headers: chain?.headers ?? null,
+    bestBlockHash: chain?.bestblockhash ?? null,
+    difficulty: chain?.difficulty ?? null,
+    verificationProgress: chain?.verificationprogress ?? null,
+    initialBlockDownload: chain?.initialblockdownload ?? null,
     network: {
       version: network.version,
       subversion: network.subversion,
@@ -628,11 +638,11 @@ async function statusPayload() {
       connections: network.connections,
       relayFee: network.relayfee
     },
-    mempool: {
+    mempool: mempool ? {
       transactions: mempool.size,
       bytes: mempool.bytes,
       usage: mempool.usage
-    }
+    } : null
   };
 }
 
@@ -3904,8 +3914,8 @@ server.listen(config.port, config.host, () => {
     if (historyRunning) return;
     historyRunning = true;
     try {
-      const [chain, hashrate, mining] = await Promise.all([rpc.call('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null), rpc.call('getmininginfo').catch(() => null)]);
-      if (!chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate), posDifficulty: Number(mining?.difficulty?.['proof-of-stake']) });
+      const [chain, hashrate, mining] = await Promise.all([rpcOptional('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null), rpc.call('getmininginfo').catch(() => null)]);
+      if (chain && !chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate), posDifficulty: Number(mining?.difficulty?.['proof-of-stake']) });
     } catch (error) { console.warn('Network history sample unavailable:', error.message); }
     finally { historyRunning = false; }
   };
