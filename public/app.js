@@ -2412,8 +2412,33 @@ async function renderNetworkMap() {
     });
   });
 
+  // Keep the geographic center stable across fullscreen resizes: remember the
+  // stage point under the canvas center before the toggle, restore it after.
+  let savedMapCenter = null;
+  const captureMapCenter = () => {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    savedMapCenter = {
+      x: (rect.width / 2 - mapView.x) / mapView.scale,
+      y: (rect.height / 2 - mapView.y) / mapView.scale
+    };
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (!canvas || !savedMapCenter) return;
+    const center = savedMapCenter;
+    savedMapCenter = null;
+    requestAnimationFrame(() => {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      mapView.x = rect.width / 2 - center.x * mapView.scale;
+      mapView.y = rect.height / 2 - center.y * mapView.scale;
+      applyMapView();
+    });
+  });
+
   document.getElementById('map-fullscreen')?.addEventListener('click', () => {
     const ws = document.querySelector('.network-map-workspace');
+    captureMapCenter();
     if (document.fullscreenElement) document.exitFullscreen();
     else if (ws?.requestFullscreen) ws.requestFullscreen();
   });
