@@ -191,20 +191,24 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
   async function getNetworkSummary() {
     return cache('ai:network-summary', 5000, async () => {
+      const optional = (method, ...params) => rpc.call(method, ...params).catch((error) => {
+        if (error && (error.code === -32601 || /method not found/i.test(error.message || ''))) return null;
+        throw error;
+      });
       const [chain, network, mempool] = await Promise.all([
-        rpc.call('getblockchaininfo'),
-        rpc.call('getnetworkinfo'),
-        rpc.call('getmempoolinfo')
+        optional('getblockchaininfo'),
+        optional('getnetworkinfo'),
+        optional('getmempoolinfo')
       ]);
 
       let emission = null;
       try {
         let stats = null;
         try {
-          stats = await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy', 'txs']]);
+          stats = chain ? await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy', 'txs']]) : null;
         } catch (error) {
           if (!(error instanceof RpcError && error.code === -8)) throw error;
-          stats = await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy']]);
+          stats = chain ? await rpc.call('getblockstats', [chain.blocks, ['height', 'blockhash', 'time', 'subsidy']]) : null;
         }
         let txCount = Number.isFinite(stats.txs) ? stats.txs : null;
         if (txCount === null) {
@@ -226,24 +230,24 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       }
 
       return {
-        chain: chain.chain,
-        blocks: chain.blocks,
-        headers: chain.headers,
-        bestBlockHash: chain.bestblockhash,
-        difficulty: chain.difficulty,
-        verificationProgress: chain.verificationprogress,
-        initialBlockDownload: chain.initialblockdownload,
+        chain: chain?.chain ?? null,
+        blocks: chain?.blocks ?? null,
+        headers: chain?.headers ?? null,
+        bestBlockHash: chain?.bestblockhash ?? null,
+        difficulty: chain?.difficulty ?? null,
+        verificationProgress: chain?.verificationprogress ?? null,
+        initialBlockDownload: chain?.initialblockdownload ?? null,
         network: {
-          version: network.version,
-          subversion: network.subversion,
-          protocolVersion: network.protocolversion,
-          connections: network.connections,
-          relayFee: network.relayfee
+          version: network?.version ?? null,
+          subversion: network?.subversion ?? null,
+          protocolVersion: network?.protocolversion ?? null,
+          connections: network?.connections ?? null,
+          relayFee: network?.relayfee ?? null
         },
         mempool: {
-          transactions: mempool.size,
-          bytes: mempool.bytes,
-          usage: mempool.usage
+          transactions: mempool?.size ?? null,
+          bytes: mempool?.bytes ?? null,
+          usage: mempool?.usage ?? null
         },
         emission
       };

@@ -619,7 +619,7 @@ async function rpcOptional(method, ...params) {
 async function statusPayload() {
   const [chain, network, mempool] = await Promise.all([
     rpcOptional('getblockchaininfo'),
-    rpc.call('getnetworkinfo'),
+    rpcOptional('getnetworkinfo'),
     rpcOptional('getmempoolinfo')
   ]);
 
@@ -631,13 +631,13 @@ async function statusPayload() {
     difficulty: chain?.difficulty ?? null,
     verificationProgress: chain?.verificationprogress ?? null,
     initialBlockDownload: chain?.initialblockdownload ?? null,
-    network: {
+    network: network ? {
       version: network.version,
       subversion: network.subversion,
       protocolVersion: network.protocolversion,
       connections: network.connections,
       relayFee: network.relayfee
-    },
+    } : null,
     mempool: mempool ? {
       transactions: mempool.size,
       bytes: mempool.bytes,
@@ -3288,20 +3288,20 @@ async function handlePublicApi(req, res, url) {
 
   if (path === '/ext/getsummary') {
     const [chain, network, supply, hashRate, market] = await Promise.all([
-      rpc.call('getblockchaininfo'),
-      rpc.call('getnetworkinfo'),
+      rpcOptional('getblockchaininfo'),
+      rpcOptional('getnetworkinfo'),
       supplyData(),
       rpc.call('getnetworkhashps').catch(() => null),
       nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
     ]);
     return sendJson(res, 200, {
-      difficulty: chain.difficulty,
+      difficulty: chain?.difficulty ?? null,
       difficultyHybrid: '',
       supply: supply.totalAmountYerb ?? null,
       hashrate: hashRate,
       lastPrice: market?.ticker?.last ?? null,
-      connections: network.connections,
-      blockcount: chain.blocks
+      connections: network?.connections ?? null,
+      blockcount: chain?.blocks ?? null
     });
   }
 
