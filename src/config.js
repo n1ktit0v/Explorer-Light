@@ -68,7 +68,7 @@ export const config = Object.freeze({
   rpc: Object.freeze({
     protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',
     host: process.env.RPC_HOST || '127.0.0.1',
-    port: intEnv('RPC_PORT', 9998, 1, 65535),
+    port: intEnv('RPC_PORT', 2121, 1, 65535),
     user: process.env.RPC_USER || '',
     password: process.env.RPC_PASSWORD || '',
     cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.42coin', '.cookie'),

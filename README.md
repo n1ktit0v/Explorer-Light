@@ -20,7 +20,7 @@ Explorer Light treats 42-coin Core and the blockchain as the source of truth. It
 
 - Node.js 18.18+; Node 24 is used by CI.
 - A synced 42-coin Core node with JSON-RPC enabled.
-- 42-coin mainnet RPC defaults to port \`9998\`.
+- 42-coin mainnet RPC defaults to port \`2121\`.
 
 ### Recommended Core configuration
 
@@ -83,7 +83,7 @@ The default installation performs the **entire explorer-node bootstrap and host 
 - Copies the invoking user's authorized SSH keys, or root's authorized keys when run directly as root.
 - Uses that non-root administrator for source builds and Explorer validation.
 - Enables UFW with inbound deny-by-default.
-- Opens only SSH, HTTP, HTTPS, and 42-coin mainnet P2P `15420/tcp`; Core RPC `9998` is never opened publicly.
+- Opens only SSH, HTTP, HTTPS, and 42-coin mainnet P2P `15420/tcp`; Core RPC `2121` is never opened publicly.
 - Enables Fail2ban SSH protection.
 - Adds an nginx bot guard: GPTBot is denied, obvious scrapers are throttled to 1 req/s per IP with burst 5, normal clients to 10 req/s with burst 40, and each IP is capped at 20 concurrent requests.
 - Gives the legacy read-only `/api/get*` compatibility surface a separate 25 req/s, burst-150 lane for MiningPoolStats-style polling and block scans.
@@ -259,7 +259,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`PORT\` | \`3001\` | Explorer HTTP port |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
 | \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
-| \`RPC_PORT\` | \`9998\` | 42-coin mainnet RPC port |
+| \`RPC_PORT\` | \`2121\` | 42-coin mainnet RPC port |
 | \`RPC_USER\` | empty | Optional RPC username |
 | \`RPC_PASSWORD\` | empty | Optional RPC password |
 | \`RPC_COOKIE_FILE\` | \`~/.42coin/.cookie\` | Cookie-auth path |
@@ -299,7 +299,7 @@ Browser                        AI / agent / MCP adapter
           UI + fixed read-only APIs
                      |
                      v
-          42-coin Core JSON-RPC :9998
+          42-coin Core JSON-RPC :2121
                      |
            +---------+---------+
            |         |         |
@@ -314,7 +314,7 @@ The included \`deploy/\` examples provide a local systemd service and nginx reve
 
 - Keep Explorer Light bound to \`127.0.0.1\` when nginx is on the same server.
 - Keep 42-coin RPC bound to localhost.
-- Do not expose RPC port \`9998\` publicly.
+- Do not expose RPC port \`2121\` publicly.
 - Put HTTPS and any public rate limiting in front of Explorer Light at nginx.
 - Do not add RPC credentials to frontend JavaScript.
 
