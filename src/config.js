@@ -129,7 +129,7 @@ export const config = Object.freeze({
     maxAgeMs: intEnv('RICHLIST_MAX_AGE_MS', 172800000, 60000, 604800000),
     scanTimeoutMs: intEnv('RICHLIST_SCAN_TIMEOUT_MS', 1800000, 60000, 7200000)
   }),
-  recentBlocks: intEnv('RECENT_BLOCKS', 12, 5, 25),
+  recentBlocks: intEnv('RECENT_BLOCKS', 20, 5, 25),
   cacheMs: intEnv('CACHE_MS', 5000, 0, 60000)
 });
 
