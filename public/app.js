@@ -1459,7 +1459,7 @@ async function renderRichlist() {
     + '<p>Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
     + esc(new Date(data.generatedAt).toLocaleString()) + '</p>'
     + '<p>Addresses with a positive balance: ' + number(data.addresses)
-    + ' · Native 42 without a single identifiable address: ' + richlistAmount(data.unattributedSatoshis) + '</p>'
+    + ' · In all other addresses (outside the top 100): ' + richlistAmount(data.unattributedSatoshis) + ' 42</p>'
     + '</section></div>';
   bindRichlistChart(data.items, data.totalSatoshis);
   void updateWatchedAddressNote();
