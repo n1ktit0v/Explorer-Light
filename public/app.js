@@ -2439,6 +2439,20 @@ async function renderNetworkMap() {
     setTimeout(recenterMapView, 400);
   });
 
+  // Most reliable signal that the canvas itself changed size (fullscreen etc.):
+  // re-anchor immediately when the observer reports the new box.
+  if (window.ResizeObserver && canvas) {
+    let lastCanvasW = 0;
+    let lastCanvasH = 0;
+    new ResizeObserver(() => {
+      const rect = canvas.getBoundingClientRect();
+      if (Math.abs(rect.width - lastCanvasW) < 1 && Math.abs(rect.height - lastCanvasH) < 1) return;
+      lastCanvasW = rect.width;
+      lastCanvasH = rect.height;
+      recenterMapView();
+    }).observe(canvas);
+  }
+
   document.getElementById('map-fullscreen')?.addEventListener('click', () => {
     const ws = document.querySelector('.network-map-workspace');
     if (document.fullscreenElement) document.exitFullscreen();
