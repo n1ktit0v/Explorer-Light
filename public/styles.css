@@ -9971,6 +9971,7 @@ html[data-color-theme="light"] .peer-version-head {
 .tx-flow-address { grid-column:1/-1; overflow-wrap:anywhere; font:12px/1.65 var(--mono); }
 .tx-flow-address a { color:var(--text-soft); }
 .tx-flow-address a:hover { color:var(--green-hot); text-decoration:underline; }
+.tx-p2sh-tag { font: 600 9px var(--mono); font-style: normal; color: var(--amber, #e8b45a); border: 1px solid currentColor; border-radius: 3px; padding: 1px 4px; margin-left: 6px; letter-spacing: .06em; vertical-align: 1px; }
 .tx-flow-card > p { grid-column:1/-1; margin:0; font-size:12px; }
 .tx-follow { grid-column:1/-1; font-size:11px; }
 .tx-follow a { color:var(--green); }
