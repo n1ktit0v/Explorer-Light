@@ -104,7 +104,18 @@ export class CoreRpc {
 
   async call(method, params = [], timeoutMs) {
     const id = this.nextId++;
-    const reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
+    let reply;
+    try {
+      reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
+    } catch (error) {
+      // The daemon can be briefly unresponsive right after it starts (index load);
+      // retry transient timeouts once before giving up.
+      if (error instanceof RpcError && /timed out/.test(error.message || '')) {
+        reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
+      } else {
+        throw error;
+      }
+    }
     if (reply.id !== id) throw new RpcError('Mismatched 42-coin RPC response ID.', { method });
     if (reply.error) {
       throw new RpcError(reply.error.message || '42-coin RPC error.', {
