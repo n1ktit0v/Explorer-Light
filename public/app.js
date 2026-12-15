@@ -1977,6 +1977,7 @@ async function renderNetworkMap() {
 
   let currentClusters = [];
   let mapView = { scale: 1, x: 0, y: 0 };
+  let mapCenterWorld = null;
   let mapAnimTimer = null;
   let activeCountryIso = new Set();
   function applyCountryLabelFilter() {
@@ -2120,7 +2121,19 @@ async function renderNetworkMap() {
     clampMapView();
     stage.style.zoom = '';
     stage.style.transform = viewTransformCss(mapView);
+    const rect = canvas.getBoundingClientRect();
+    mapCenterWorld = { x: (rect.width / 2 - mapView.x) / mapView.scale, y: (rect.height / 2 - mapView.y) / mapView.scale };
     applyMapViewExtras();
+  }
+
+  // Re-anchor the map so the same world point stays under the canvas center
+  // after the canvas resizes (fullscreen toggle, window resize).
+  function recenterMapView() {
+    if (!canvas || !mapCenterWorld || mapView.scale <= 1) return;
+    const rect = canvas.getBoundingClientRect();
+    mapView.x = rect.width / 2 - mapCenterWorld.x * mapView.scale;
+    mapView.y = rect.height / 2 - mapCenterWorld.y * mapView.scale;
+    applyMapView();
   }
 
   // Badge, pin labels and pin counter-scale — cheap DOM writes that still need
@@ -2412,36 +2425,14 @@ async function renderNetworkMap() {
     });
   });
 
-  // Keep the geographic center stable across fullscreen resizes: remember the
-  // stage point under the canvas center before the toggle, restore it after.
-  let savedMapCenter = null;
-  const captureMapCenter = () => {
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    savedMapCenter = {
-      x: (rect.width / 2 - mapView.x) / mapView.scale,
-      y: (rect.height / 2 - mapView.y) / mapView.scale
-    };
-  };
-  const restoreMapCenter = (center) => {
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    mapView.x = rect.width / 2 - center.x * mapView.scale;
-    mapView.y = rect.height / 2 - center.y * mapView.scale;
-    applyMapView();
-  };
   document.addEventListener('fullscreenchange', () => {
-    if (!canvas || !savedMapCenter) return;
-    const center = savedMapCenter;
-    restoreMapCenter(center);
-    requestAnimationFrame(() => { if (savedMapCenter === null) restoreMapCenter(center); });
-    setTimeout(() => restoreMapCenter(center), 120);
-    setTimeout(() => { savedMapCenter = null; }, 300);
+    recenterMapView();
+    setTimeout(recenterMapView, 150);
+    setTimeout(recenterMapView, 400);
   });
 
   document.getElementById('map-fullscreen')?.addEventListener('click', () => {
     const ws = document.querySelector('.network-map-workspace');
-    captureMapCenter();
     if (document.fullscreenElement) document.exitFullscreen();
     else if (ws?.requestFullscreen) ws.requestFullscreen();
   });
@@ -2507,7 +2498,7 @@ async function renderNetworkMap() {
   canvas?.addEventListener('touchend', () => { pinchState = null; });
   canvas?.addEventListener('pointerup', finishMapDrag);
   canvas?.addEventListener('pointercancel', finishMapDrag);
-  window.addEventListener('resize', applyMapView, { passive: true });
+  window.addEventListener('resize', () => { recenterMapView(); applyMapView(); }, { passive: true });
   disposeMap = () => {
     observer.disconnect();
     if (tourFrame !== null) cancelAnimationFrame(tourFrame);
