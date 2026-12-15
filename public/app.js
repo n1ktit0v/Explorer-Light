@@ -2129,7 +2129,9 @@ async function renderNetworkMap() {
   function trackMapCenter() {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    mapCenterWorld = { x: (rect.width / 2 - mapView.x) / mapView.scale, y: (rect.height / 2 - mapView.y) / mapView.scale };
+    // The stage matches the canvas box and the SVG viewBox scales with it,
+    // so track the center as a fraction of the canvas, not absolute px.
+    mapCenterWorld = { x: (rect.width / 2 - mapView.x) / (rect.width * mapView.scale), y: (rect.height / 2 - mapView.y) / (rect.height * mapView.scale) };
   }
 
   // Re-anchor the map so the same world point stays under the canvas center
@@ -2137,8 +2139,8 @@ async function renderNetworkMap() {
   function recenterMapView() {
     if (!canvas || !mapCenterWorld || mapView.scale <= 1) return;
     const rect = canvas.getBoundingClientRect();
-    mapView.x = rect.width / 2 - mapCenterWorld.x * mapView.scale;
-    mapView.y = rect.height / 2 - mapCenterWorld.y * mapView.scale;
+    mapView.x = rect.width / 2 - mapCenterWorld.x * rect.width * mapView.scale;
+    mapView.y = rect.height / 2 - mapCenterWorld.y * rect.height * mapView.scale;
     applyMapView();
   }
 
