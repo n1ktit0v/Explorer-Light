@@ -2423,17 +2423,20 @@ async function renderNetworkMap() {
       y: (rect.height / 2 - mapView.y) / mapView.scale
     };
   };
+  const restoreMapCenter = (center) => {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    mapView.x = rect.width / 2 - center.x * mapView.scale;
+    mapView.y = rect.height / 2 - center.y * mapView.scale;
+    applyMapView();
+  };
   document.addEventListener('fullscreenchange', () => {
     if (!canvas || !savedMapCenter) return;
     const center = savedMapCenter;
-    savedMapCenter = null;
-    requestAnimationFrame(() => {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      mapView.x = rect.width / 2 - center.x * mapView.scale;
-      mapView.y = rect.height / 2 - center.y * mapView.scale;
-      applyMapView();
-    });
+    restoreMapCenter(center);
+    requestAnimationFrame(() => { if (savedMapCenter === null) restoreMapCenter(center); });
+    setTimeout(() => restoreMapCenter(center), 120);
+    setTimeout(() => { savedMapCenter = null; }, 300);
   });
 
   document.getElementById('map-fullscreen')?.addEventListener('click', () => {
