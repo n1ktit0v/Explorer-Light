@@ -28,7 +28,6 @@ For the full explorer/AI feature set:
 
 \`\`\`ini
 server=1
-txindex=1
 addressindex=1
 spentindex=1
 timestampindex=1
@@ -38,7 +37,6 @@ rpcallowip=127.0.0.1
 
 These are **42-coin Core indexes**, not Explorer Light databases.
 
-- \`txindex=1\` supports arbitrary historical transaction lookup.
 - \`addressindex=1\` supports address balance, transaction IDs, UTXOs, and deltas.
 
 Changing index settings on an existing node can require a Core reindex.
@@ -98,7 +96,7 @@ The default installation performs the **entire explorer-node bootstrap and host 
 - Creates the dedicated `core42` Core service user and `explorer-light` web service user.
 - Generates localhost-only Core RPC credentials.
 - Writes Core configuration to `/home/core42/.42coin/42.conf`.
-- Enables `txindex=1`, `addressindex=1`, `spentindex=1`, and `timestampindex=1`.
+- Enables `addressindex=1`, `spentindex=1`, and `timestampindex=1`.
 - Discovers the latest release from `The-42-coin-Endeavor/YERB-Bootstrap`.
 - Downloads `bootstrap-index.zip` and `powcache.dat`.
 - Verifies both files against the SHA-256 digests published by GitHub Releases.
