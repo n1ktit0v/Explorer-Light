@@ -1908,7 +1908,7 @@ async function dexscreenerGet(path) {
   });
   if (!response.ok) {
     console.warn('DexScreener API returned HTTP ' + response.status + ' for ' + path);
-    return null;
+    throw new Error('DexScreener HTTP ' + response.status + ' for ' + path);
   }
   return response.json();
 }
@@ -1930,7 +1930,7 @@ async function pancakeswapMarketSummary(pair) {
       const match = (await pancakeswapBscPairs())
         .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
       const last = marketNumber(match?.priceNative);
-      if (!(last > 0)) return listing;
+      if (!(last > 0)) throw new Error('PancakeSwap: no live price for ' + pair.tickerId);
       const change24hPct = marketNumber(match?.priceChange?.h24);
       const volumeUsd = marketNumber(match?.volume?.h24);
       const priceUsd = marketNumber(match?.priceUsd);
@@ -1960,7 +1960,7 @@ async function pancakeswapMarketSummary(pair) {
       };
     } catch (error) {
       console.warn('PancakeSwap ticker fetch failed for ' + pair.tickerId + ':', error.message);
-      return listing;
+      throw error; // do not cache failures
     }
   });
 }
@@ -2191,7 +2191,7 @@ async function raydiumGet(path) {
   });
   if (!response.ok) {
     console.warn('Raydium API returned HTTP ' + response.status + ' for ' + path);
-    return null;
+    throw new Error('Raydium HTTP ' + response.status + ' for ' + path);
   }
   return response.json();
 }
@@ -2213,7 +2213,7 @@ async function raydiumMarketSummary(pair) {
       const mintAIsQuote = String(pool?.mintA?.symbol || '').toUpperCase() === String(pair.quote || '').toUpperCase();
       const orient = value => value > 0 ? (mintAIsQuote ? 1 / value : value) : null;
       const last = orient(poolPrice);
-      if (!(last > 0)) return listing;
+      if (!(last > 0)) throw new Error('Raydium: no live price for ' + pair.tickerId);
       const volume = marketNumber(pool?.day?.volume);
       const tvl = marketNumber(pool?.tvl);
       const month = pool?.month || {};
@@ -2243,7 +2243,7 @@ async function raydiumMarketSummary(pair) {
       };
     } catch (error) {
       console.warn('Raydium pool fetch failed for ' + pair.tickerId + ':', error.message);
-      return listing;
+      throw error; // do not cache failures
     }
   });
 }
@@ -2498,7 +2498,12 @@ async function marketSummaryForCached(feed) {
   const now = Date.now();
   const hit = offlineFeedCache.get(key);
   if (hit && hit.expires > now) return hit.summary;
-  const summary = await marketSummaryFor(feed);
+  let summary;
+  try {
+    summary = await marketSummaryFor(feed);
+  } catch {
+    return marketListingFor(feed);
+  }
   if (summary.available === false) offlineFeedCache.set(key, { summary, expires: now + OFFLINE_FEED_CACHE_MS });
   else offlineFeedCache.delete(key);
   return summary;
@@ -3485,7 +3490,13 @@ function enrichMarketRow(market, reference, rates) {
     if (exchangeId !== 'nofinex' && exchangeId !== 'altquick' && exchangeId !== 'pancakeswap' && exchangeId !== 'raydium' && exchangeId !== 'xbts') {
       return sendJson(res, 404, { error: 'Unknown market exchange.' });
     }
-    const detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
+    let detail = null;
+    try {
+      detail = await marketDetailFor(exchangeId, parts[1], parts[2]);
+    } catch (error) {
+      console.warn('Market detail failed for ' + exchangeId + ':', error.message);
+      return sendJson(res, 502, { error: 'Market feed temporarily unavailable.' });
+    }
     if (!detail) return sendJson(res, 404, { error: 'Unknown ' + exchangeId + ' market pair.' });
     // Enrich like /api/markets so MARKET CAP EST and USDT conversion work on detail pages too.
     const summaries = await currentMarketSummaries(false);
