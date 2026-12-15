@@ -2435,8 +2435,12 @@ async function renderNetworkMap() {
 
   document.addEventListener('fullscreenchange', () => {
     recenterMapView();
-    setTimeout(recenterMapView, 150);
-    setTimeout(recenterMapView, 400);
+    const until = performance.now() + 1000;
+    const tick = () => {
+      recenterMapView();
+      if (performance.now() < until) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
 
   // Most reliable signal that the canvas itself changed size (fullscreen etc.):
