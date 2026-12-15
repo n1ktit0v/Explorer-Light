@@ -2121,9 +2121,15 @@ async function renderNetworkMap() {
     clampMapView();
     stage.style.zoom = '';
     stage.style.transform = viewTransformCss(mapView);
+    applyMapViewExtras();
+  }
+
+  // World point currently under the canvas center; refreshed on user zoom/pan
+  // only, so a later resize can re-anchor the map to the same spot.
+  function trackMapCenter() {
+    if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     mapCenterWorld = { x: (rect.width / 2 - mapView.x) / mapView.scale, y: (rect.height / 2 - mapView.y) / mapView.scale };
-    applyMapViewExtras();
   }
 
   // Re-anchor the map so the same world point stays under the canvas center
@@ -2237,6 +2243,7 @@ async function renderNetworkMap() {
     mapView.x = cursorX - worldX * scale;
     mapView.y = cursorY - worldY * scale;
     applyMapView();
+    trackMapCenter();
   }
 
   function zoomMapCentered(factor) {
@@ -2251,6 +2258,7 @@ async function renderNetworkMap() {
 
   function resetMapView() {
     mapView = { scale: 1, x: 0, y: 0 };
+    mapCenterWorld = null;
     detail.classList.add('hidden');
     document.getElementById('map-tour-location').textContent = 'World overview';
     applyMapView();
@@ -2471,6 +2479,7 @@ async function renderNetworkMap() {
     if (!dragState || event.pointerId !== dragState.pointerId) return;
     mapView.x = dragState.mapX + event.clientX - dragState.startX;
     mapView.y = dragState.mapY + event.clientY - dragState.startY;
+    trackMapCenter();
     applyMapView();
   });
 
@@ -2499,6 +2508,7 @@ async function renderNetworkMap() {
   canvas?.addEventListener('pointerup', finishMapDrag);
   canvas?.addEventListener('pointercancel', finishMapDrag);
   window.addEventListener('resize', () => { recenterMapView(); applyMapView(); }, { passive: true });
+  trackMapCenter();
   disposeMap = () => {
     observer.disconnect();
     if (tourFrame !== null) cancelAnimationFrame(tourFrame);
