@@ -118,7 +118,7 @@ test('polar azimuthal equidistant basemap (vector SVG, north pole) is served no-
   assert.ok((svg.match(/<path /g) || []).length > 300);
   assert.ok(!/<script|<foreignObject|\son\w+=/i.test(svg));
   assert.ok(!/href="(?!#)/i.test(svg));
-  assert.ok((svg.match(/<textPath href="#arc-/g) || []).length === 4);
+  assert.ok((svg.match(/<textPath href="#arc-/g) || []).length === 5);
   assert.ok(svg.includes('ANTARCTIC CIRCLE · 60°S'));
   assert.ok(app.includes('map-text-active') && app.includes('activeCountryIso'));
   assert.ok(/data-iso="[A-Z]{2}"/.test(svg));
