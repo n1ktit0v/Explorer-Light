@@ -1782,7 +1782,7 @@ async function altquickMarketSummary(pair) {
       if (!(last > 0)) return listing;
       const dayAgo = Math.floor(Date.now() / 1000) - MARKET_HISTORY_DAY_SECONDS;
       const lastDay = trades.filter(row => row.timestamp >= dayAgo);
-      const window = lastDay.length ? lastDay : trades;
+      const window = lastDay;
       // 24h stats must reflect the last 24h only: when no trades happened in the window,
       // fall back to the exchange's own 24hr ticker values, never to the whole trade history.
       const statWindow = lastDay.length ? lastDay : null;
@@ -1799,7 +1799,7 @@ async function altquickMarketSummary(pair) {
       const quoteVolume = statWindow
         ? statWindow.reduce((sum, row) => sum + row.price * row.amount, 0)
         : (tickerQuoteVolume > 0 ? tickerQuoteVolume : null);
-      const oldest = window[window.length - 1];
+      const oldest = window.length ? window[window.length - 1] : null;
       const change24hPct = oldest && oldest.price > 0
         ? ((last - oldest.price) / oldest.price) * 100
         : marketNumber(ticker?.priceChangePercent);
