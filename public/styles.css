@@ -223,6 +223,7 @@ button {
 .rpc-dot {
   width: 7px;
   height: 7px;
+  flex: none;
   border-radius: 50%;
   background: var(--muted);
   box-shadow: 0 0 0 4px rgba(139, 160, 174, .08);
