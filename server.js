@@ -3553,7 +3553,12 @@ function enrichMarketRow(market, reference, rates) {
 
   if (url.pathname.startsWith('/api/block/')) {
     const identifier = decodeURIComponent(url.pathname.slice('/api/block/'.length));
-    const hash = await blockHashFromIdentifier(identifier);
+    let hash;
+    try {
+      hash = await blockHashFromIdentifier(identifier);
+    } catch (error) {
+      return sendJson(res, 400, { error: 'Invalid block identifier.' });
+    }
     const includeTransactions = url.searchParams.get('transactions') === '1'
       || url.searchParams.get('verbose') === '2';
     const block = await callVerbose(rpc, 'getblock', hash, includeTransactions ? 2 : 1);
