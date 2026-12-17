@@ -2827,16 +2827,26 @@ async function addressBalanceFromRichlist(rpcClient, address) {
 
 // External eIquidus address index (eiquidus.42-coin.org) used when the local 42d
 // build has no getaddress* RPCs. Amounts arrive as satoshi strings.
-async function eiquidusFetchJson(path) {
-  const base = config.externalAddressIndex.apiBase.endsWith('/')
+// Primary external index plus a known-compatible fallback (same eIquidus API format).
+function externalIndexBases() {
+  const primary = config.externalAddressIndex.apiBase.endsWith('/')
     ? config.externalAddressIndex.apiBase.slice(0, -1)
     : config.externalAddressIndex.apiBase;
-  const response = await fetch(base + path, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
-  });
-  if (!response.ok) return null;
-  return response.json();
+  return [...new Set([primary, 'https://oldeiquidus.42-coin.org'])];
+}
+
+async function eiquidusFetchJson(path) {
+  for (const base of externalIndexBases()) {
+    try {
+      const response = await fetch(base + path, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
+      });
+      if (!response.ok) continue;
+      return await response.json();
+    } catch { /* try the next base */ }
+  }
+  return null;
 }
 
 // eIquidus "Coin Movements" data via its JSON API (/ext/getlasttxs/<minimum>),
@@ -2865,15 +2875,19 @@ async function externalMovement(minimum) {
 async function externalRichlistSnapshot() {
   if (!config.externalAddressIndex.enabled) return null;
   return cached('external-richlist', 300000, async () => {
-    const base = config.externalAddressIndex.apiBase.endsWith('/')
-      ? config.externalAddressIndex.apiBase.slice(0, -1)
-      : config.externalAddressIndex.apiBase;
-    const response = await fetch(base + '/richlist', {
-      headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' },
-      signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
-    });
-    if (!response.ok) return null;
-    const html = await response.text();
+    let html = null;
+    for (const base of externalIndexBases()) {
+      try {
+        const response = await fetch(base + '/richlist', {
+          headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
+        });
+        if (!response.ok) continue;
+        html = await response.text();
+        break;
+      } catch { /* try the next base */ }
+    }
+    if (html == null) return null;
     // The page also renders a "Received" table with the same row markup;
     // only the first table (Balance) is the rich list.
     const secondTable = html.indexOf('<table', html.indexOf('<table') + 1);
