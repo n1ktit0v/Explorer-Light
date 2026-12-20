@@ -67,7 +67,7 @@ export const config = Object.freeze({
   port: intEnv('PORT', 3001, 1, 65535),
   rpc: Object.freeze({
     protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',
-    host: process.env.RPC_HOST || '127.0.0.1',
+    host: (process.env.RPC_HOST || '127.0.0.1') === '0.0.0.0' ? '127.0.0.1' : (process.env.RPC_HOST || '127.0.0.1'),
     port: intEnv('RPC_PORT', 2121, 1, 65535),
     user: process.env.RPC_USER || '',
     password: process.env.RPC_PASSWORD || '',
