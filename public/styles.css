@@ -4637,7 +4637,7 @@ tbody tr:hover {
 .chain-tape::before {
   content: "";
   position: absolute;
-  left: 20px;
+  left: 21px;
   top: 0;
   bottom: 0;
   width: 1px;
@@ -5831,7 +5831,7 @@ body {
 }
 
 .chain-tape::before {
-  left: 27px;
+  left: 25px;
   background: linear-gradient(
     180deg,
     transparent 0,
@@ -5973,7 +5973,7 @@ body {
   }
 
   .chain-tape::before {
-    left: 25px;
+    left: 23px;
   }
 }
 
@@ -5983,7 +5983,7 @@ body {
   }
 
   .chain-tape::before {
-    left: 23px;
+    left: 21px;
   }
 
   .tape-block-icon {
@@ -5999,7 +5999,7 @@ body {
   }
 
   .chain-tape::before {
-    left: 21px;
+    left: 19px;
   }
 
   .tape-block-icon {
@@ -6022,7 +6022,7 @@ body {
    ========================================================================== */
 
 .chain-tape::before {
-  left: 27px;
+  left: 25px;
   width: 2px;
   background:
     linear-gradient(
@@ -6126,13 +6126,13 @@ body {
 
 @media (max-width: 1120px) {
   .chain-tape::before {
-    left: 25px;
+    left: 23px;
   }
 }
 
 @media (max-width: 900px) {
   .chain-tape::before {
-    left: 23px;
+    left: 21px;
   }
 
   .tape-block-icon {
@@ -6143,7 +6143,7 @@ body {
 
 @media (max-width: 700px) {
   .chain-tape::before {
-    left: 21px;
+    left: 19px;
   }
 
   .tape-block-icon {
