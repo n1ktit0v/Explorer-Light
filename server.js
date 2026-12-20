@@ -656,7 +656,7 @@ async function recentBlocks(limit, offset = 0) {
   // Verbosity 2 so the coinbase tx is included without needing txindex.
   // Some builds return block.tx as strings even at verbosity 2; decode those.
   const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
-  const blocks = await Promise.all(rawBlocks.map((block) => decodeBlockTransactions(rpc, block)));
+  const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
   return blocks.map((block, index) => {
