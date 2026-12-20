@@ -4646,10 +4646,10 @@ tbody tr:hover {
 
 .chain-tape-row {
   min-height: 46px;
-  display: grid;
-  grid-template-columns: 36px 86px 64px 44px 70px minmax(80px, 1fr) 76px 44px 16px;
+  display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
   overflow: hidden;
   padding: 0 3px 0 0;
   color: var(--text-soft);
@@ -4688,6 +4688,18 @@ tbody tr:hover {
   box-shadow: 0 0 12px rgba(21, 140, 186, .75);
 }
 
+.chain-tape-row > .tape-node,
+.chain-tape-row > .tape-height,
+.chain-tape-row > .tape-age,
+.chain-tape-row > .tape-stat,
+.chain-tape-row > .tape-miner,
+.chain-tape-row > .tape-consensus,
+.chain-tape-row > .tape-open {
+  flex: none;
+}
+.chain-tape-row > .tape-hash {
+  flex: 1 1 40px;
+}
 .tape-height {
   font-size: 15px;
   font-weight: 650;
