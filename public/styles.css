@@ -4638,7 +4638,7 @@ tbody tr:hover {
 .chain-tape-row {
   min-height: 46px;
   display: grid;
-  grid-template-columns: 42px 105px 80px 58px 90px auto minmax(90px, 190px) 52px 20px 1fr;
+  grid-template-columns: 42px 105px 80px 58px 90px auto minmax(90px, 215px) 52px 20px 1fr;
   align-items: center;
   gap: 10px;
   padding: 0 3px 0 0;

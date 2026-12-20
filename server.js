@@ -660,9 +660,12 @@ async function recentBlocks(limit, offset = 0) {
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
   return blocks.map((block, index) => {
-    // Miner = first output of the coinbase transaction (tx[0]).
+    // Miner = first coinbase output that carries an address (PoS puts reward later).
     const coinbase = Array.isArray(block.tx) ? block.tx[0] : null;
-    const minerAddresses = outputDestinations(coinbase?.vout?.[0]);
+    const minerOutput = Array.isArray(coinbase?.vout)
+      ? coinbase.vout.find((vout) => (outputDestinations(vout) || []).length > 0)
+      : null;
+    const minerAddresses = outputDestinations(minerOutput);
     return {
       height: block.height ?? heights[index],
       hash: block.hash ?? hashes[index],
