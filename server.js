@@ -653,16 +653,13 @@ async function recentBlocks(limit, offset = 0) {
   const start = tip - safeOffset;
   const heights = Array.from({ length: Math.min(limit, start + 1) }, (_, i) => start - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-  const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
+  // Verbosity 2 so the coinbase tx is included without needing txindex.
+  const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
-  // Miner = first output of the coinbase transaction (tx[0]).
-  const coinbases = await rpc.batch(
-    blocks.map((block) => ({ method: 'getrawtransaction', params: [Array.isArray(block.tx) ? block.tx[0] : null, true] }))
-  ).catch(() => []);
-
   return blocks.map((block, index) => {
-    const coinbase = coinbases[index];
+    // Miner = first output of the coinbase transaction (tx[0]).
+    const coinbase = Array.isArray(block.tx) ? block.tx[0] : null;
     const minerAddresses = outputDestinations(coinbase?.vout?.[0]);
     return {
       height: block.height ?? heights[index],
