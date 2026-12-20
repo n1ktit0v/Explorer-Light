@@ -4649,7 +4649,7 @@ tbody tr:hover {
   display: grid;
   grid-template-columns: 42px 105px 80px 58px 90px minmax(160px, 1fr) 92px 52px 20px;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   padding: 0 3px 0 0;
   color: var(--text-soft);
   border-bottom: 1px solid rgba(21, 140, 186, .07);
@@ -10384,7 +10384,7 @@ html[data-layout-theme="new"] .ledger-section { padding: 24px; border: 1px solid
 html[data-layout-theme="new"] .rail-heading { gap: 16px; padding-bottom: 18px; align-items: center; flex-wrap: wrap; }
 html[data-layout-theme="new"] .rail-heading h3 { font-size: 22px; letter-spacing: -.4px; }
 html[data-layout-theme="new"] .rail-heading small { font: 12px/1.5 system-ui, sans-serif; letter-spacing: 0; }
-html[data-layout-theme="new"] .chain-tape-row { min-height: 64px; gap: 16px; }
+html[data-layout-theme="new"] .chain-tape-row { min-height: 64px; gap: 10px; }
 html[data-layout-theme="new"] .tape-height { font: 650 16px system-ui, sans-serif; }
 html[data-layout-theme="new"] .tape-age { font: 13px/1.5 system-ui, sans-serif; }
 html[data-layout-theme="new"] .tape-confirmation { font: 11px/1.4 system-ui, sans-serif; margin-top: 3px; }
@@ -10421,7 +10421,7 @@ html[data-layout-theme="new"] .reference-tooltip { padding: 12px 14px; border-ra
   html[data-layout-theme="new"] .telemetry-cell { padding: 14px; }
   html[data-layout-theme="new"] .telemetry-cell > strong { font-size: 21px; }
   html[data-layout-theme="new"] .ledger-section { padding: 16px 12px; }
-  html[data-layout-theme="new"] .chain-tape-row { gap: 8px; }
+  html[data-layout-theme="new"] .chain-tape-row { gap: 6px; }
   html[data-layout-theme="new"] .rail-heading small { max-width: 100%; }
 }
 html[data-layout-theme="new"] .header-link.original-nav-link { display: none; }
