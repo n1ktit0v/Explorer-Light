@@ -4634,15 +4634,6 @@ tbody tr:hover {
   position: relative;
 }
 
-.chain-tape::before {
-  content: "";
-  position: absolute;
-  left: 21px;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: rgba(21, 140, 186, .13);
-}
 
 .chain-tape-row {
   min-height: 46px;
@@ -5611,10 +5602,7 @@ tbody tr:hover {
     gap: 3px;
   }
 
-  .chain-tape::before {
-    left: 13px;
-  }
-
+  
   .tape-stat:nth-of-type(2),
   .tape-hash {
     display: none;
@@ -5830,16 +5818,6 @@ body {
   grid-template-columns: 50px 110px 84px 62px 94px minmax(100px, 1fr) 185px 50px 20px;
 }
 
-.chain-tape::before {
-  left: 25px;
-  background: linear-gradient(
-    180deg,
-    transparent 0,
-    rgba(21, 140, 186, .18) 3%,
-    rgba(21, 140, 186, .18) 97%,
-    transparent 100%
-  );
-}
 
 .tape-node {
   position: relative;
@@ -5972,20 +5950,14 @@ body {
     grid-template-columns: 46px 98px 74px 54px 82px minmax(110px, 1fr) 78px 44px 18px;
   }
 
-  .chain-tape::before {
-    left: 23px;
   }
-}
 
 @media (max-width: 900px) {
   .chain-tape-row {
     grid-template-columns: 42px 92px 70px 50px 76px minmax(80px, 1fr) 74px 40px 16px;
   }
 
-  .chain-tape::before {
-    left: 21px;
-  }
-
+  
   .tape-block-icon {
     width: 23px;
     height: 23px;
@@ -5998,10 +5970,7 @@ body {
     grid-template-columns: 38px 88px 62px 44px 1fr 72px 38px 14px;
   }
 
-  .chain-tape::before {
-    left: 19px;
-  }
-
+  
   .tape-block-icon {
     width: 22px;
     height: 22px;
@@ -6021,22 +5990,6 @@ body {
    Explorer 3.2 — woven blockchain spine
    ========================================================================== */
 
-.chain-tape::before {
-  left: 25px;
-  width: 2px;
-  background:
-    linear-gradient(
-      180deg,
-      transparent 0,
-      rgba(21, 140, 186, .08) 2%,
-      rgba(21, 140, 186, .24) 12%,
-      rgba(21, 140, 186, .12) 50%,
-      rgba(21, 140, 186, .24) 88%,
-      rgba(21, 140, 186, .08) 98%,
-      transparent 100%
-    );
-  box-shadow: 0 0 8px rgba(21, 140, 186, .06);
-}
 
 .tape-node {
   overflow: visible;
@@ -6125,16 +6078,10 @@ body {
 }
 
 @media (max-width: 1120px) {
-  .chain-tape::before {
-    left: 23px;
   }
-}
 
 @media (max-width: 900px) {
-  .chain-tape::before {
-    left: 21px;
-  }
-
+  
   .tape-block-icon {
     width: 30px;
     height: 30px;
@@ -6142,10 +6089,7 @@ body {
 }
 
 @media (max-width: 700px) {
-  .chain-tape::before {
-    left: 19px;
-  }
-
+  
   .tape-block-icon {
     width: 29px;
     height: 29px;
@@ -6635,22 +6579,6 @@ body::after {
   color: var(--holo-cyan);
 }
 
-.chain-tape::before {
-  background:
-    linear-gradient(
-      180deg,
-      transparent 0,
-      rgba(130, 244, 255, .11) 3%,
-      rgba(21, 140, 186, .28) 22%,
-      rgba(130, 244, 255, .16) 50%,
-      rgba(21, 140, 186, .28) 78%,
-      rgba(130, 244, 255, .11) 97%,
-      transparent 100%
-    );
-  box-shadow:
-    0 0 8px rgba(21, 140, 186, .06),
-    0 0 15px rgba(130, 244, 255, .035);
-}
 
 .chain-tape-row {
   position: relative;
