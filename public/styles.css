@@ -4740,7 +4740,8 @@ tbody tr:hover {
 }
 .tape-miner:hover { color: var(--text); }
 
-.extraction-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
+.extraction-top { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 10px; }
+.extraction-top .extraction-miners { margin: 0; }
 .extraction-top .telemetry-rail { flex: 1; min-width: 240px; }
 .extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
 

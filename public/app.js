@@ -1464,8 +1464,7 @@ async function renderExtraction() {
     '<text x="40" y="44" text-anchor="middle" class="extraction-donut-label">' + powPct + '%</text></svg>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' · window ' + '<span class="extraction-window"><a href="/extraction?window=100"' + (windowSize === 100 ? ' class="is-active"' : '') + '>100</a><a href="/extraction?window=500"' + (windowSize === 500 ? ' class="is-active"' : '') + '>500</a><a href="/extraction?window=1000"' + (windowSize === 1000 ? ' class="is-active"' : '') + '>1000</a></span>' },
-    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' },
-    { label: 'REWARDS', value: yerb(reward, 8) + ' 42', note: 'sum of block rewards' }
+    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
   const minerMap = new Map();
   for (const b of pow) {
@@ -1516,8 +1515,7 @@ async function renderExtraction() {
   app.innerHTML =
     '<section class="ledger-section">' +
     '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
-    '<div class="extraction-top">' + donut + telemetry + '</div>' +
-    minerChart +
+    '<div class="extraction-top">' + donut + minerChart + telemetry + '</div>' +
     '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
     rows + '</tbody></table></div></section>';
 }
