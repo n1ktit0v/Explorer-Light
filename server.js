@@ -695,14 +695,14 @@ async function extractionData(limit = 100) {
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
   const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
-  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
     hash: block.hash ?? hashes[index],
     time: block.time,
     consensus: String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
     transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
-    rewardYerb: statsList[index]?.subsidy != null ? fromDuffs(statsList[index].subsidy) : null,
+    // t42 getblockstats is unavailable; the block header carries the minted amount.
+    rewardYerb: block.mint != null ? String(block.mint) : null,
     miner: blockMiner(block)
   }));
 }
