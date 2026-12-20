@@ -646,6 +646,17 @@ async function statusPayload() {
   };
 }
 
+// Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
+// PoS coinbase is nonstandard, the stake reward is paid by coinstake (tx[1]).
+function blockMiner(block) {
+  const isPos = String(block?.flags || '').includes('proof-of-stake');
+  const sourceTx = Array.isArray(block?.tx) ? (isPos ? (block.tx[1] ?? block.tx[0]) : block.tx[0]) : null;
+  const minerOutput = Array.isArray(sourceTx?.vout)
+    ? sourceTx.vout.find((vout) => (outputDestinations(vout) || []).length > 0)
+    : null;
+  return (outputDestinations(minerOutput) || [])[0] ?? null;
+}
+
 async function recentBlocks(limit, offset = 0) {
   const tip = await rpc.call('getblockcount');
   const safeOffset = Math.max(0, offset);
@@ -660,14 +671,6 @@ async function recentBlocks(limit, offset = 0) {
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
   return blocks.map((block, index) => {
-    // Miner: PoW -> first coinbase (tx[0]) output with an address;
-    // PoS coinbase is nonstandard, the stake reward is paid by coinstake (tx[1]).
-    const isPos = String(block.flags || '').includes('proof-of-stake');
-    const sourceTx = Array.isArray(block.tx) ? (isPos ? (block.tx[1] ?? block.tx[0]) : block.tx[0]) : null;
-    const minerOutput = Array.isArray(sourceTx?.vout)
-      ? sourceTx.vout.find((vout) => (outputDestinations(vout) || []).length > 0)
-      : null;
-    const minerAddresses = outputDestinations(minerOutput);
     return {
       height: block.height ?? heights[index],
       hash: block.hash ?? hashes[index],
@@ -679,9 +682,29 @@ async function recentBlocks(limit, offset = 0) {
       difficulty: block.difficulty,
       flags: block.flags ?? null,
       previousBlockHash: block.previousblockhash ?? null,
-      miner: minerAddresses?.[0] ?? null
+      miner: blockMiner(block)
     };
   });
+}
+
+// Chainz-style extraction stats: recent blocks with reward, type and miner.
+async function extractionData(limit = 100) {
+  const tip = await rpc.call('getblockcount');
+  const count = Math.min(limit, tip + 1);
+  const heights = Array.from({ length: count }, (_, i) => tip - i);
+  const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
+  const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+  const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
+  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash, ['subsidy']] }))).catch(() => []);
+  return blocks.map((block, index) => ({
+    height: block.height ?? heights[index],
+    hash: block.hash ?? hashes[index],
+    time: block.time,
+    consensus: String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
+    transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
+    rewardYerb: statsList[index]?.subsidy != null ? fromDuffs(statsList[index].subsidy) : null,
+    miner: blockMiner(block)
+  }));
 }
 
 async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
@@ -3548,6 +3571,13 @@ function enrichMarketRow(market, reference, rates) {
     return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
   }
 
+  if (url.pathname === '/api/extraction') {
+    const requested = Number.parseInt(url.searchParams.get('limit') || '100', 10);
+    const limit = Number.isFinite(requested) ? Math.min(500, Math.max(1, requested)) : 100;
+    const data = await cached('extraction:' + limit, config.cacheMs, () => extractionData(limit));
+    return sendJson(res, 200, data);
+  }
+
   if (url.pathname === '/api/blocks') {
     const requested = Number.parseInt(url.searchParams.get('limit') || String(config.recentBlocks), 10);
     const requestedOffset = Number.parseInt(url.searchParams.get('offset') || '0', 10);
@@ -3900,6 +3930,7 @@ async function requestHandler(req, res) {
       || url.pathname === '/transactions'
       || url.pathname === '/addresses'
       || url.pathname === '/richlist'
+      || url.pathname === '/extraction'
       || url.pathname.startsWith('/block/')
       || url.pathname.startsWith('/tx/')
       || url.pathname.startsWith('/address/')

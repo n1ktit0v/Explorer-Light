@@ -1091,7 +1091,7 @@ async function renderHome() {
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
       (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
-      '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
+      '<a class="tape-consensus tape-' + consensus + '" href="/extraction" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</a>' +
       '<span class="tape-open">↗</span>' +
     '</div>';
   }).join('');
@@ -1440,6 +1440,37 @@ function bindRichlistChart(items, totalSatoshis) {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
     });
   });
+}
+
+async function renderExtraction() {
+  renderLoading('Reading extraction stats');
+  const blocks = await api('/api/extraction?limit=100');
+  setRpcState('online', 'Core online');
+  const pow = blocks.filter((b) => b.consensus === 'pow');
+  const pos = blocks.filter((b) => b.consensus === 'pos');
+  const reward = blocks.reduce((sum, b) => sum + Number(b.rewardYerb || 0), 0);
+  const telemetry = telemetryRail([
+    { label: 'BLOCKS', value: number(blocks.length), note: 'latest first' },
+    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: 'in this window' },
+    { label: 'REWARDS', value: yerb(reward, 8) + ' 42', note: 'sum of block rewards' }
+  ]);
+  const rows = blocks.map((b) =>
+    '<tr>' +
+    '<td><a href="/block/' + b.height + '">#' + number(b.height) + '</a></td>' +
+    '<td>' + esc(timeAgo(b.time)) + '</td>' +
+    '<td><a class="tape-consensus tape-' + b.consensus + '" href="/extraction">' + b.consensus.toUpperCase() + '</a></td>' +
+    '<td>' + number(b.transactions) + '</td>' +
+    '<td>' + (b.rewardYerb != null ? yerb(b.rewardYerb, 8) + ' 42' : '—') + '</td>' +
+    '<td>' + (b.miner ? '<a href="/address/' + encodeURIComponent(b.miner) + '">' + esc(b.miner) + '</a>' : '—') + '</td>' +
+    '<td><code>' + esc(compactHash(b.hash)) + '</code></td>' +
+    '</tr>'
+  ).join('');
+  app.innerHTML =
+    '<section class="ledger-section">' +
+    '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
+    telemetry +
+    '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
+    rows + '</tbody></table></div></section>';
 }
 
 async function renderRichlist() {
@@ -2769,6 +2800,8 @@ async function route(background = false) {
     }
 
     if (parts[0] === 'richlist') return await renderRichlist();
+
+    if (parts[0] === 'extraction') return await renderExtraction();
 
     if (parts[0] === 'addresses') {
       return await renderAddresses();

@@ -4795,7 +4795,10 @@ tbody tr:hover {
 }
 
 .tape-consensus {
+  position: relative;
+  z-index: 1;
   justify-self: center;
+  text-decoration: none;
   padding: 4px 9px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
