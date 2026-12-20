@@ -4726,8 +4726,9 @@ tbody tr:hover {
 .tape-miner {
   flex: none;
   cursor: pointer;
-  color: #809486;
-  font-size: 9px;
+  color: #93aa9d;
+  font-size: 10px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
