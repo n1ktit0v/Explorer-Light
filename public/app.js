@@ -1089,7 +1089,7 @@ async function renderHome() {
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
-      (block.miner ? '<span class="tape-miner" data-address="' + esc(block.miner) + '" title="Miner">' + esc(block.miner) + '</span>' : '') +
+      (block.miner ? '<span class="tape-miner" data-address="' + esc(block.miner) + '" title="Miner address: ' + esc(block.miner) + '">' + esc(block.miner) + '</span>' : '') +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
       '<span class="tape-open">↗</span>' +
     '</a>';
