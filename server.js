@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { decodeBlockTransactions, enrichTransaction, fromDuffs, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, fromDuffs, outputDestinations, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
 import { base58CheckDecode, falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
