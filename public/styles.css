@@ -4672,6 +4672,19 @@ tbody tr:hover {
   place-items: center;
 }
 
+/* Spine line drawn per-row from the node cell so it stays centered on the icon. */
+.chain-tape::before { display: none; }
+.tape-node::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: rgba(21, 140, 186, .13);
+}
+
 .tape-node i {
   position: relative;
   z-index: 1;
