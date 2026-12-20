@@ -4647,9 +4647,9 @@ tbody tr:hover {
 .chain-tape-row {
   min-height: 46px;
   display: grid;
-  grid-template-columns: 42px 100px 76px 54px 84px minmax(140px, 1fr) 92px 52px 20px;
+  grid-template-columns: 40px 92px 70px 48px 76px minmax(120px, 1fr) 84px 48px 18px;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 0 3px 0 0;
   color: var(--text-soft);
   border-bottom: 1px solid rgba(21, 140, 186, .07);
@@ -4723,7 +4723,7 @@ tbody tr:hover {
 .tape-miner {
   flex: none;
   color: var(--green-hot, #35d07f);
-  font: 600 9px var(--mono);
+  font: 600 8px var(--mono);
   text-decoration: none;
   border: 1px solid currentColor;
   border-radius: 3px;
@@ -5486,8 +5486,8 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 42px 92px 66px 44px 70px minmax(90px, 1fr) 80px 46px 18px;
-    gap: 5px;
+    grid-template-columns: 40px 88px 62px 42px 66px minmax(80px, 1fr) 76px 42px 16px;
+    gap: 4px;
   }
 
   .asset-matrix-row {
@@ -5527,8 +5527,8 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 35px 88px 62px 40px 64px minmax(70px, 1fr) 72px 42px 16px;
-    gap: 4px;
+    grid-template-columns: 32px 84px 58px 38px 60px minmax(60px, 1fr) 68px 40px 14px;
+    gap: 3px;
   }
 
   .tape-activity {
