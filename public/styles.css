@@ -4745,7 +4745,7 @@ tbody tr:hover {
 .extraction-top .telemetry-rail { flex: 1; min-width: 240px; }
 .extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
 .extraction-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
-.extraction-donut circle:hover { stroke-width: 28; }
+.extraction-donut circle:hover { stroke-width: 32; }
 
 .extraction-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .extraction-window a.is-active { color: var(--text); border-color: var(--green); }
@@ -4755,7 +4755,7 @@ tbody tr:hover {
 .extraction-miner-flex { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .extraction-miner-legend { list-style: none; margin: 0; padding: 0; font: 10px var(--mono); min-width: 220px; }
 .extraction-miner-legend li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-.extraction-miner-legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.extraction-miner-legend i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .extraction-miner-legend a { color: #809486; text-decoration: none; }
 .extraction-miner-legend b { margin-left: auto; color: var(--text-soft); font-weight: 600; padding-left: 12px; }
 
