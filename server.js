@@ -656,18 +656,28 @@ async function recentBlocks(limit, offset = 0) {
   const blocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 1] })));
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
-  return blocks.map((block, index) => ({
-    height: block.height ?? heights[index],
-    hash: block.hash ?? hashes[index],
-    time: block.time,
-    confirmations: block.confirmations,
-    transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
-    inputs: statsList[index]?.ins ?? null,
-    size: block.size,
-    difficulty: block.difficulty,
-    flags: block.flags ?? null,
-    previousBlockHash: block.previousblockhash ?? null
-  }));
+  // Miner = first output of the coinbase transaction (tx[0]).
+  const coinbases = await rpc.batch(
+    blocks.map((block) => ({ method: 'getrawtransaction', params: [Array.isArray(block.tx) ? block.tx[0] : null, true] }))
+  ).catch(() => []);
+
+  return blocks.map((block, index) => {
+    const coinbase = coinbases[index];
+    const minerAddresses = outputDestinations(coinbase?.vout?.[0]);
+    return {
+      height: block.height ?? heights[index],
+      hash: block.hash ?? hashes[index],
+      time: block.time,
+      confirmations: block.confirmations,
+      transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
+      inputs: statsList[index]?.ins ?? null,
+      size: block.size,
+      difficulty: block.difficulty,
+      flags: block.flags ?? null,
+      previousBlockHash: block.previousblockhash ?? null,
+      miner: minerAddresses?.[0] ?? null
+    };
+  });
 }
 
 async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
