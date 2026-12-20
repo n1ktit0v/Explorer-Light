@@ -488,9 +488,9 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
   }
 
   async function getEmission(args) {
-    const height = args.height === undefined
+    const height = (args.height === undefined || args.height === null)
       ? await rpc.call('getblockcount')
-      : intArg(args.height, null, 0, Number.MAX_SAFE_INTEGER, 'height');
+      : intArg(args.height, 0, 0, Number.MAX_SAFE_INTEGER, 'height');
 
     return cache('ai:emission:' + height, 30000, async () => {
       const hash = await rpc.call('getblockhash', [height]);
