@@ -1502,6 +1502,10 @@ async function renderExtraction() {
     '<td><code>' + esc(compactHash(b.hash)) + '</code></td>' +
     '</tr>'
   ).join('');
+  const telemetry = telemetryRail([
+    { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"extraction-window\"><a href=\"/extraction?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"/extraction?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"/extraction?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
+    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
+  ]);
   app.innerHTML =
     '<section class="ledger-section">' +
     '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
