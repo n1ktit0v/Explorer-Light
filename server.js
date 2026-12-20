@@ -648,10 +648,13 @@ async function statusPayload() {
 
 // t42 rejects integer verbosity inside batch calls; fall back to single getblock(hash, 2).
 async function getBlocksVerbose2(hashes) {
+  // Large windows: skip batch entirely, single verbose calls with low concurrency.
   let blocks = null;
-  try {
-    blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
-  } catch { blocks = null; }
+  if (hashes.length <= 100) {
+    try {
+      blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+    } catch { blocks = null; }
+  }
   // Some t42 builds return block.tx as txid/hex strings inside batch replies; those
   // cannot be decoded without txindex, so refetch just those blocks as single verbose calls.
   const needRefetch = [];
@@ -661,7 +664,7 @@ async function getBlocksVerbose2(hashes) {
   const indices = blocks ? needRefetch : hashes.map((_, i) => i);
   if (indices.length) {
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(8, indices.length) }, async () => {
+    const workers = Array.from({ length: Math.min(hashes.length > 100 ? 4 : 8, indices.length) }, async () => {
       while (cursor < indices.length) {
         const i = indices[cursor++];
         try {
