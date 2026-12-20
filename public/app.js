@@ -1448,10 +1448,21 @@ async function renderExtraction() {
   setRpcState('online', 'Core online');
   const pow = blocks.filter((b) => b.consensus === 'pow');
   const pos = blocks.filter((b) => b.consensus === 'pos');
+  const total = Math.max(1, blocks.length);
+  const powPct = Math.round((pow.length / total) * 1000) / 10;
+  const posPct = Math.round((100 - powPct) * 10) / 10;
   const reward = blocks.reduce((sum, b) => sum + Number(b.rewardYerb || 0), 0);
+  const donutR = 34, donutC = 2 * Math.PI * donutR;
+  const donut = '<svg class="extraction-donut" viewBox="0 0 80 80" width="80" height="80" aria-label="PoW/PoS share">' +
+    '<circle cx="40" cy="40" r="' + donutR + '" fill="none" stroke="rgba(128,148,134,.15)" stroke-width="10"/>' +
+    '<circle cx="40" cy="40" r="' + donutR + '" fill="none" stroke="#e0a08f" stroke-width="10"' +
+    ' stroke-dasharray="' + (donutC * powPct / 100).toFixed(2) + ' ' + donutC.toFixed(2) + '" transform="rotate(-90 40 40)"/>' +
+    '<circle cx="40" cy="40" r="' + donutR + '" fill="none" stroke="#8fd6a0" stroke-width="10"' +
+    ' stroke-dasharray="' + (donutC * posPct / 100).toFixed(2) + ' ' + donutC.toFixed(2) + '" transform="rotate(' + (-90 + powPct * 3.6).toFixed(2) + ' 40 40)"/>' +
+    '<text x="40" y="44" text-anchor="middle" class="extraction-donut-label">' + powPct + '%</text></svg>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), note: 'latest first' },
-    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: 'in this window' },
+    { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' },
     { label: 'REWARDS', value: yerb(reward, 8) + ' 42', note: 'sum of block rewards' }
   ]);
   const rows = blocks.map((b) =>
@@ -1468,7 +1479,7 @@ async function renderExtraction() {
   app.innerHTML =
     '<section class="ledger-section">' +
     '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
-    telemetry +
+    '<div class="extraction-top">' + donut + telemetry + '</div>' +
     '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
     rows + '</tbody></table></div></section>';
 }

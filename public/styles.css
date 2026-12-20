@@ -4740,6 +4740,10 @@ tbody tr:hover {
 }
 .tape-miner:hover { color: var(--text); }
 
+.extraction-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
+.extraction-top .telemetry-rail { flex: 1; min-width: 240px; }
+.extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
+
 .tape-activity,
 .output-microbar {
   height: 2px;
