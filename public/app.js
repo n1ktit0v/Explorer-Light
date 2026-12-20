@@ -1467,8 +1467,8 @@ async function renderExtraction() {
   let acc = 0;
   const sliceEls = [];
   const legend = [];
-  const pushSlice = (pct, color, title, isLast) => {
-    const len = isLast ? (mc * (1 - acc)) + 1 : mc * pct + 0.8;
+  const pushSlice = (pct, color, title) => {
+    const len = mc * pct + 0.8;
     sliceEls.push('<circle cx="70" cy="70" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
       ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 70 70)">' +
       '<title>' + title + '</title></circle>');
@@ -1491,7 +1491,10 @@ async function renderExtraction() {
   });
   if (otherPow > 0) slices.push({ pct: otherPow / total, color: '#5a6b62', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
     legend: '<li><i style="background:#5a6b62"></i><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b>' + ((otherPow / total) * 100).toFixed(1) + '%</b></li>' });
-  slices.forEach((sl, i) => { pushSlice(sl.pct, sl.color, sl.title, i === slices.length - 1); legend.push(sl.legend); });
+  const unknownPow = pow.length - minerSlices.reduce((sum, e) => sum + e[1], 0);
+  if (unknownPow > 0) slices.push({ pct: unknownPow / total, color: '#3a4a42', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
+    legend: '<li><i style="background:#3a4a42"></i><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
+  slices.forEach((sl) => { pushSlice(sl.pct, sl.color, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
     '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 140 140" width="180" height="180" aria-label="Block share">' + sliceEls.join('') +
     '<text x="70" y="75" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
