@@ -695,7 +695,7 @@ async function extractionData(limit = 100) {
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
   const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
-  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash, ['subsidy']] }))).catch(() => []);
+  const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
     hash: block.hash ?? hashes[index],
