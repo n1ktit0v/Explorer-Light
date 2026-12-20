@@ -4805,8 +4805,8 @@ tbody tr:hover {
 }
 
 .tape-consensus.tape-pos {
-  color: #7ce0d0;
-  border-color: rgba(124, 224, 208, .45);
+  color: #8fd6a0;
+  border-color: rgba(120, 200, 140, .45);
 }
 
 .tape-consensus.tape-pow {
