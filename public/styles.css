@@ -4747,6 +4747,14 @@ tbody tr:hover {
 .extraction-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .extraction-window a.is-active { color: var(--text); border-color: var(--green); }
 
+.extraction-miners { margin: 6px 0 14px; }
+.extraction-miners h4 { margin: 0 0 8px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.extraction-miner-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 10px; align-items: center; padding: 3px 0; font: 10px var(--mono); }
+.extraction-miner-row a { color: #809486; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.extraction-miner-bar { height: 6px; background: rgba(128,148,134,.12); border-radius: 3px; overflow: hidden; }
+.extraction-miner-bar i { display: block; height: 100%; background: #e0a08f; }
+.extraction-miner-row b { color: var(--text-soft); font-weight: 600; text-align: right; }
+
 .tape-activity,
 .output-microbar {
   height: 2px;

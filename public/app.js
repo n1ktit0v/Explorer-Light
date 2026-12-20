@@ -1467,6 +1467,22 @@ async function renderExtraction() {
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' },
     { label: 'REWARDS', value: yerb(reward, 8) + ' 42', note: 'sum of block rewards' }
   ]);
+  const minerMap = new Map();
+  for (const b of pow) {
+    if (!b.miner) continue;
+    minerMap.set(b.miner, (minerMap.get(b.miner) || 0) + 1);
+  }
+  const minerRows = [...minerMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const powTotal = Math.max(1, pow.length);
+  const minerBars = minerRows.length
+    ? '<div class="extraction-miners"><h4>PoW by miner</h4>' + minerRows.map(([addr, cnt]) => {
+        const pct = Math.round((cnt / powTotal) * 1000) / 10;
+        return '<div class="extraction-miner-row">' +
+          '<a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a>' +
+          '<span class="extraction-miner-bar"><i style="width:' + pct + '%"></i></span>' +
+          '<b>' + cnt + ' · ' + pct + '%</b></div>';
+      }).join('') + '</div>'
+    : '';
   const rows = blocks.map((b) =>
     '<tr>' +
     '<td><a href="/block/' + b.height + '">#' + number(b.height) + '</a></td>' +
@@ -1482,6 +1498,7 @@ async function renderExtraction() {
     '<section class="ledger-section">' +
     '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
     '<div class="extraction-top">' + donut + telemetry + '</div>' +
+    minerBars +
     '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
     rows + '</tbody></table></div></section>';
 }
