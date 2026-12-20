@@ -4738,6 +4738,9 @@ tbody tr:hover {
   color: #809486;
   font-size: 9px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .tape-miner:hover { text-decoration: underline; }
 
@@ -5824,7 +5827,7 @@ body {
 
 .chain-tape-row {
   min-height: 54px;
-  grid-template-columns: 50px 110px 84px 62px 94px minmax(140px, 1fr) 90px 50px 20px;
+  grid-template-columns: 50px 110px 84px 62px 94px minmax(100px, 1fr) 185px 50px 20px;
 }
 
 .chain-tape::before {
@@ -6858,7 +6861,7 @@ body::after {
    ========================================================================== */
 
 .chain-tape-row {
-  grid-template-columns: 50px 110px 84px 62px 94px minmax(200px, 1fr) 90px 50px 20px;
+  grid-template-columns: 50px 110px 84px 62px 94px minmax(140px, 1fr) 185px 50px 20px;
 }
 
 .tape-hash {
@@ -8763,7 +8766,7 @@ html[data-layout-theme="original"] .tape-node {
 
 html[data-layout-theme="original"] .chain-tape-row {
   min-height: 44px;
-  grid-template-columns: 40px 104px 76px 60px 88px minmax(140px, 1fr) 80px 48px 24px;
+  grid-template-columns: 40px 104px 76px 60px 88px minmax(100px, 1fr) 180px 48px 24px;
   padding: 0 10px;
   border-bottom: 1px solid #454545;
   background: #303030;
