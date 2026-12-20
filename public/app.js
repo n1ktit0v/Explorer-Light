@@ -1469,7 +1469,7 @@ async function renderExtraction() {
   const legend = [];
   const pushSlice = (pct, color, title) => {
     sliceEls.push('<circle cx="70" cy="70" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
-      ' stroke-dasharray="' + (mc * pct).toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 70 70)">' +
+      ' stroke-dasharray="' + (mc * pct + 0.8).toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 70 70)">' +
       '<title>' + title + '</title></circle>');
     acc += pct;
   };
