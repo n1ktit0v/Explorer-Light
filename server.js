@@ -3573,7 +3573,7 @@ function enrichMarketRow(market, reference, rates) {
 
   if (url.pathname === '/api/extraction') {
     const requested = Number.parseInt(url.searchParams.get('limit') || '100', 10);
-    const limit = Number.isFinite(requested) ? Math.min(500, Math.max(1, requested)) : 100;
+    const limit = Number.isFinite(requested) ? Math.min(1000, Math.max(1, requested)) : 100;
     const data = await cached('extraction:' + limit, config.cacheMs, () => extractionData(limit));
     return sendJson(res, 200, data);
   }

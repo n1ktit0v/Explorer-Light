@@ -1444,7 +1444,9 @@ function bindRichlistChart(items, totalSatoshis) {
 
 async function renderExtraction() {
   renderLoading('Reading extraction stats');
-  const blocks = await api('/api/extraction?limit=100');
+  const windowSize = [100, 500, 1000].includes(Number(new URLSearchParams(location.search).get('window')))
+    ? Number(new URLSearchParams(location.search).get('window')) : 100;
+  const blocks = await api('/api/extraction?limit=' + windowSize);
   setRpcState('online', 'Core online');
   const pow = blocks.filter((b) => b.consensus === 'pow');
   const pos = blocks.filter((b) => b.consensus === 'pos');
@@ -1461,7 +1463,7 @@ async function renderExtraction() {
     ' stroke-dasharray="' + (donutC * posPct / 100).toFixed(2) + ' ' + donutC.toFixed(2) + '" transform="rotate(' + (-90 + powPct * 3.6).toFixed(2) + ' 40 40)"/>' +
     '<text x="40" y="44" text-anchor="middle" class="extraction-donut-label">' + powPct + '%</text></svg>';
   const telemetry = telemetryRail([
-    { label: 'BLOCKS', value: number(blocks.length), note: 'latest first' },
+    { label: 'BLOCKS', value: number(blocks.length), note: 'latest ' + windowSize + ' · window ' + '<span class="extraction-window"><a href="/extraction?window=100"' + (windowSize === 100 ? ' class="is-active"' : '') + '>100</a><a href="/extraction?window=500"' + (windowSize === 500 ? ' class="is-active"' : '') + '>500</a><a href="/extraction?window=1000"' + (windowSize === 1000 ? ' class="is-active"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' },
     { label: 'REWARDS', value: yerb(reward, 8) + ' 42', note: 'sum of block rewards' }
   ]);

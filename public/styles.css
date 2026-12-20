@@ -4744,6 +4744,9 @@ tbody tr:hover {
 .extraction-top .telemetry-rail { flex: 1; min-width: 240px; }
 .extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
 
+.extraction-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
+.extraction-window a.is-active { color: var(--text); border-color: var(--green); }
+
 .tape-activity,
 .output-microbar {
   height: 2px;
