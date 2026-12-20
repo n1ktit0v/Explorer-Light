@@ -4743,9 +4743,6 @@ tbody tr:hover {
   color: var(--green-hot, #35d07f);
   font: 600 9px var(--mono);
   text-decoration: none;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  padding: 1px 4px;
 }
 .tape-miner:hover { text-decoration: underline; }
 
