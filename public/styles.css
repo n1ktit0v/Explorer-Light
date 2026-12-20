@@ -5491,7 +5491,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 36px 82px 58px 40px 62px minmax(60px, 1fr) 70px 40px 14px;
+    grid-template-columns: 36px 82px 58px 40px 62px auto 150px 40px 14px;
     gap: 3px;
   }
 
@@ -5532,7 +5532,7 @@ tbody tr:hover {
   }
 
   .chain-tape-row {
-    grid-template-columns: 30px 78px 54px 36px 56px minmax(50px, 1fr) 64px 36px 12px;
+    grid-template-columns: 30px 78px 54px 36px 56px auto 140px 36px 12px;
     gap: 2px;
   }
 
@@ -5599,7 +5599,7 @@ tbody tr:hover {
 
   .chain-tape-row {
     min-height: 52px;
-    grid-template-columns: 26px 84px 54px 42px 1fr 62px 32px 12px;
+    grid-template-columns: 26px 84px 54px 42px auto 120px 32px 12px;
     gap: 3px;
   }
 
@@ -5816,7 +5816,7 @@ body {
 
 .chain-tape-row {
   min-height: 54px;
-  grid-template-columns: 50px 110px 84px 62px 94px minmax(100px, 1fr) 185px 50px 20px;
+  grid-template-columns: 50px 110px 84px 62px 94px auto 215px 50px 20px;
 }
 
 
@@ -5948,14 +5948,14 @@ body {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 46px 98px 74px 54px 82px minmax(110px, 1fr) 78px 44px 18px;
+    grid-template-columns: 46px 98px 74px 54px 82px auto 160px 44px 18px;
   }
 
   }
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 42px 92px 70px 50px 76px minmax(80px, 1fr) 74px 40px 16px;
+    grid-template-columns: 42px 92px 70px 50px 76px auto 150px 40px 16px;
   }
 
   
@@ -5968,7 +5968,7 @@ body {
 @media (max-width: 700px) {
   .chain-tape-row {
     min-height: 58px;
-    grid-template-columns: 38px 88px 62px 44px 1fr 72px 38px 14px;
+    grid-template-columns: 38px 88px 62px 44px auto 130px 38px 14px;
   }
 
   
@@ -6777,7 +6777,7 @@ body::after {
    ========================================================================== */
 
 .chain-tape-row {
-  grid-template-columns: 50px 110px 84px 62px 94px minmax(140px, 1fr) 185px 50px 20px;
+  grid-template-columns: 50px 110px 84px 62px 94px auto 215px 50px 20px;
 }
 
 .tape-hash {
@@ -6801,19 +6801,19 @@ body::after {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 46px 100px 76px 56px 84px minmax(120px, 1fr) 82px 44px 18px;
+    grid-template-columns: 46px 100px 76px 56px 84px auto 170px 44px 18px;
   }
 }
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 42px 92px 70px 50px 76px minmax(90px, 1fr) 76px 42px 16px;
+    grid-template-columns: 42px 92px 70px 50px 76px auto 150px 42px 16px;
   }
 }
 
 @media (max-width: 700px) {
   .chain-tape-row {
-    grid-template-columns: 38px 88px 62px 44px 1fr 72px 38px 14px;
+    grid-template-columns: 38px 88px 62px 44px auto 130px 38px 14px;
   }
 
   .tape-hash {
