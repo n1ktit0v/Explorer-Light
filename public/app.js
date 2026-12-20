@@ -1472,6 +1472,13 @@ async function renderExtraction() {
     sliceEls.push('<circle cx="70" cy="70" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
       ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 70 70)">' +
       '<title>' + title + '</title></circle>');
+    if (pct >= 0.04) {
+      const mid = (acc + pct / 2) * 360 - 90;
+      const rad = (mid * Math.PI) / 180;
+      const lx = 70 + mr * Math.cos(rad);
+      const ly = 70 + mr * Math.sin(rad);
+      sliceEls.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" class="extraction-slice-label">' + (pct * 100).toFixed(1) + '%</text>');
+    }
     acc += pct;
   };
   const slices = [];
