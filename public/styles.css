@@ -4735,6 +4735,7 @@ tbody tr:hover {
 }
 .tape-miner {
   flex: none;
+  cursor: pointer;
   color: var(--green-hot, #35d07f);
   font: 600 8px var(--mono);
   text-decoration: none;
