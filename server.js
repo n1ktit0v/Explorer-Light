@@ -646,6 +646,15 @@ async function statusPayload() {
   };
 }
 
+// t42 rejects integer verbosity inside batch calls; fall back to single getblock(hash, 2).
+async function getBlocksVerbose2(hashes) {
+  try {
+    return await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+  } catch {
+    return Promise.all(hashes.map((hash) => callVerbose(rpc, 'getblock', hash, 2)));
+  }
+}
+
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
 // PoS coinbase is nonstandard, the stake reward is paid by coinstake (tx[1]).
 function blockMiner(block) {
@@ -666,7 +675,7 @@ async function recentBlocks(limit, offset = 0) {
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   // Verbosity 2 so the coinbase tx is included without needing txindex.
   // Some builds return block.tx as strings even at verbosity 2; decode those.
-  const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+  const rawBlocks = await getBlocksVerbose2(hashes);
   const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
@@ -693,7 +702,7 @@ async function extractionData(limit = 100) {
   const count = Math.min(limit, tip + 1);
   const heights = Array.from({ length: count }, (_, i) => tip - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
-  const rawBlocks = await batchVerbose(rpc, hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+  const rawBlocks = await getBlocksVerbose2(hashes);
   const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
   return blocks.map((block, index) => ({
     height: block.height ?? heights[index],
