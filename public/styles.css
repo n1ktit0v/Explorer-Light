@@ -4735,14 +4735,9 @@ tbody tr:hover {
 .tape-miner {
   flex: none;
   cursor: pointer;
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #809486;
+  font-size: 9px;
   white-space: nowrap;
-  color: var(--green-hot, #35d07f);
-  font: 600 9px var(--mono);
-  text-decoration: none;
 }
 .tape-miner:hover { text-decoration: underline; }
 
