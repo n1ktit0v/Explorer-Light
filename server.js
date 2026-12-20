@@ -651,7 +651,18 @@ async function getBlocksVerbose2(hashes) {
   try {
     return await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
   } catch {
-    return Promise.all(hashes.map((hash) => callVerbose(rpc, 'getblock', hash, 2)));
+    // Single calls with a small concurrency limit: 42d's RPC listen backlog is tiny,
+    // firing all at once overflows it and connections get refused.
+    const out = new Array(hashes.length);
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(8, hashes.length) }, async () => {
+      while (cursor < hashes.length) {
+        const i = cursor++;
+        out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2);
+      }
+    });
+    await Promise.all(workers);
+    return out;
   }
 }
 
