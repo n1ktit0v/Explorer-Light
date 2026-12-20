@@ -4809,6 +4809,11 @@ tbody tr:hover {
   border-color: rgba(124, 224, 208, .45);
 }
 
+.tape-consensus.tape-pow {
+  color: #e0a08f;
+  border-color: rgba(224, 130, 105, .45);
+}
+
 .ledger-actions .tape-consensus {
   margin-right: 10px;
   padding: 5px 12px;
