@@ -4636,6 +4636,7 @@ tbody tr:hover {
 
 
 .chain-tape-row {
+  position: relative;
   min-height: 46px;
   display: grid;
   grid-template-columns: 42px 105px 80px 58px 90px auto 215px 52px 20px;
@@ -4723,7 +4724,10 @@ tbody tr:hover {
   color: #809486;
   font-size: 9px;
 }
+.tape-stretch { position: absolute; inset: 0; z-index: 0; }
 .tape-miner {
+  position: relative;
+  z-index: 1;
   flex: none;
   cursor: pointer;
   color: #809486;

@@ -1071,7 +1071,8 @@ async function renderHome() {
       ? number(confirmations) + ' confirmations · confirmed'
       : number(confirmations) + ' of 7 confirmations';
 
-    return '<a class="chain-tape-row' + tipClass + maturityClass + '" href="/block/' + block.height + '" title="' + esc(maturityTitle) + '">' +
+    return '<div class="chain-tape-row' + tipClass + maturityClass + '" title="' + esc(maturityTitle) + '">' +
+      '<a class="tape-stretch" href="/block/' + block.height + '" aria-label="Open block ' + esc(number(block.height)) + '"></a>' +
       '<span class="tape-node" aria-hidden="true">' +
         '<svg class="tape-block-icon" viewBox="0 0 32 32" focusable="false">' +
           '<path class="chain-weave weave-back" d="M16 0C7 4 7 10 12 13"></path>' +
@@ -1089,10 +1090,10 @@ async function renderHome() {
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
-      (block.miner ? '<span class="tape-miner" data-address="' + esc(block.miner) + '" title="Miner address: ' + esc(block.miner) + '">' + esc(block.miner) + '</span>' : '') +
+      (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
       '<span class="tape-open">↗</span>' +
-    '</a>';
+    '</div>';
   }).join('');
 
   const rhythm = blocks.slice().reverse().map((block) => {
@@ -1533,13 +1534,6 @@ function copyButton(value, label) {
 }
 
 document.addEventListener('click', async (event) => {
-  const minerChip = event.target.closest?.('.tape-miner[data-address]');
-  if (minerChip) {
-    event.preventDefault();
-    event.stopPropagation();
-    location.href = '/address/' + encodeURIComponent(minerChip.dataset.address);
-    return;
-  }
   const toggle = event.target.closest?.('.peer-version-toggle');
   if (toggle) {
     const rows = toggle.closest('.peer-version-head')?.nextElementSibling;
