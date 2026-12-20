@@ -648,22 +648,31 @@ async function statusPayload() {
 
 // t42 rejects integer verbosity inside batch calls; fall back to single getblock(hash, 2).
 async function getBlocksVerbose2(hashes) {
+  let blocks = null;
   try {
-    return await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
-  } catch {
-    // Single calls with a small concurrency limit: 42d's RPC listen backlog is tiny,
-    // firing all at once overflows it and connections get refused.
-    const out = new Array(hashes.length);
+    blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
+  } catch { blocks = null; }
+  // Some t42 builds return block.tx as txid/hex strings inside batch replies; those
+  // cannot be decoded without txindex, so refetch just those blocks as single verbose calls.
+  const needRefetch = [];
+  if (blocks) blocks.forEach((block, i) => {
+    if (block && Array.isArray(block.tx) && block.tx.some((entry) => typeof entry === 'string')) needRefetch.push(i);
+  });
+  const indices = blocks ? needRefetch : hashes.map((_, i) => i);
+  if (indices.length) {
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(8, hashes.length) }, async () => {
-      while (cursor < hashes.length) {
-        const i = cursor++;
-        out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2);
+    const workers = Array.from({ length: Math.min(8, indices.length) }, async () => {
+      while (cursor < indices.length) {
+        const i = indices[cursor++];
+        try {
+          const fresh = await callVerbose(rpc, 'getblock', hashes[i], 2);
+          if (blocks) blocks[i] = fresh; else (blocks ??= new Array(hashes.length))[i] = fresh;
+        } catch { /* keep original entry */ }
       }
     });
     await Promise.all(workers);
-    return out;
   }
+  return blocks ?? [];
 }
 
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
