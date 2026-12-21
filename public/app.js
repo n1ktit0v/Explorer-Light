@@ -1520,7 +1520,7 @@ async function renderRichlist() {
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
-    + ledgerHeader('42 DISTRIBUTION', 'Rich List', 'Top 100 · confirmed unspent 42', '<a href="/addresses">ADDRESS LOOKUP</a>')
+    + ledgerHeader('RICH LIST', 'Rich List', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
     + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + richlistChart(data.items, data.totalSatoshis) + '</div>'
