@@ -1448,7 +1448,6 @@ async function renderExtraction() {
     ? Number(new URLSearchParams(location.search).get('window')) : 100;
   const blocks = await api('/api/extraction?limit=' + windowSize);
   setRpcState('online', 'Core online');
-  const reward = blocks.reduce((sum, b) => sum + Number(b.rewardYerb || 0), 0);
   const total = Math.max(1, blocks.length);
   const pow = blocks.filter((b) => b.consensus === 'pow');
   const pos = blocks.filter((b) => b.consensus === 'pos');
@@ -1500,16 +1499,6 @@ async function renderExtraction() {
     '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
     '<text x="80" y="85" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
     '<ul class="extraction-miner-legend">' + legend.join('') + '</ul></div></div>';
-  const rows = blocks.map((b) =>
-    '<tr>' +
-    '<td><a href="/block/' + b.height + '">#' + number(b.height) + '</a></td>' +
-    '<td>' + esc(timeAgo(b.time)) + '</td>' +
-    '<td><span class="tape-consensus tape-' + b.consensus + '" title="' + esc(b.flags || b.consensus) + '">' + b.consensus.toUpperCase() + '</span></td>' +
-    '<td>' + number(b.transactions) + '</td>' +
-    '<td>' + (b.miner ? '<a href="/address/' + encodeURIComponent(b.miner) + '">' + esc(b.miner) + '</a>' : '—') + '</td>' +
-    '<td><code>' + esc(b.hash.slice(0, 28) + '…' + b.hash.slice(-28)) + '</code></td>' +
-    '</tr>'
-  ).join('');
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"extraction-window\"><a href=\"/extraction?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"/extraction?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"/extraction?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
@@ -1518,8 +1507,7 @@ async function renderExtraction() {
     '<section class="ledger-section">' +
     '<div class="rail-heading extraction-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
     '<div class="extraction-top">' + telemetry + combined + '</div>' +
-    '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
-    rows + '</tbody></table></div></section>';
+    '</section>';
 }
 
 async function renderRichlist() {
