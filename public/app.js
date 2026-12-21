@@ -2828,7 +2828,7 @@ async function renderMovements() {
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
     '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
-    '<p class="network-note">' + (data.source ? (extBase ? '<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">' + esc(data.source) + '</a>' : esc(data.source)) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
+    '<p class="network-note">' + (extBase ? 'Movement index by eIquidus (<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>)' : (data.source ? esc(data.source) : '')) + (data.source || extBase ? '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '</div>';
 }
 async function route(background = false) {
