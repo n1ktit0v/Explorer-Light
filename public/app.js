@@ -1274,8 +1274,8 @@ function versionAtLeast(subversion, major, minor, patch) {
 function movementAmountClass(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return '';
-  // log scale buckets: 0.01 .. 100+  (0 = green, 5 = red)
-  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / 4));
+  // 42-coin total supply is 42: log scale 0.01 .. 42 mapped to 6 buckets (0 = green, 5 = red)
+  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / Math.log10(42 / 0.01)));
   return 'amt-' + Math.min(5, Math.floor(t * 6));
 }
 
