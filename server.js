@@ -3595,7 +3595,7 @@ function enrichMarketRow(market, reference, rates) {
   }
 
   if (url.pathname === '/api/debug-blocks') {
-    const tip = await rpc.call('getblockcount');
+    const tip = Number(url.searchParams.get('h') || await rpc.call('getblockcount'));
     const hash = await rpc.call('getblockhash', [tip]);
     const viaCall = await callVerbose(rpc, 'getblock', hash, 2, 60000);
     const t0 = Array.isArray(viaCall?.tx) ? viaCall.tx[0] : null;
