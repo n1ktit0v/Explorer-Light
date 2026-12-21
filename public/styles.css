@@ -6989,6 +6989,9 @@ body::after {
   color: var(--text);
   background: rgba(21, 140, 186, .022);
 }
+.recent-tx-row a { color: inherit; text-decoration: none; }
+.recent-tx-row a:hover { color: var(--text); }
+.recent-tx-row a[href^="/block/"], .recent-tx-row a[href^="/block/"] span { white-space: nowrap; }
 
 .recent-tx-kind {
   font-family: var(--mono);
