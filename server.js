@@ -3738,9 +3738,16 @@ function enrichMarketRow(market, reference, rates) {
     const knownBlock = (url.searchParams.get('block') || '').toLowerCase();
     if (knownBlock) {
       if (!isHash(knownBlock)) return sendJson(res, 400, { error: 'Invalid block hash.' });
-      const block = await callVerbose(rpc, 'getblock', knownBlock, 2);
-      if (Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
-      const tx = Array.isArray(block.tx)
+      let block = null;
+      try {
+        block = await callVerbose(rpc, 'getblock', knownBlock, 2);
+      } catch (error) {
+        // Unknown/stale block hash in ?block= — fall through to direct lookup below.
+        console.warn('getblock failed for ?block=' + knownBlock + ': ' + (error?.message || error));
+        block = null;
+      }
+      if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
+      const tx = block && Array.isArray(block.tx)
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
         : null;
       if (tx) {
@@ -3754,7 +3761,7 @@ function enrichMarketRow(market, reference, rates) {
         return sendJson(res, 200, normalizeTransactionAddresses(await withSize(enriched), config.falcon));
       }
       // Older Core builds may list block transactions as bare txid strings.
-      const listed = Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
+      const listed = block && Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
       if (!listed) return sendJson(res, 404, { error: 'Transaction was not found in the supplied block.' });
     }
 
