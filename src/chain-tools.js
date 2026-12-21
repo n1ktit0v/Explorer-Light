@@ -39,6 +39,8 @@ export async function decodeBlockTransactions(rpc, block) {
     if (tx && typeof tx === 'object') {
       decoded.push({
         ...tx,
+        // t42 decoderawtransaction output may lack size: count serialized hex bytes instead.
+        size: tx.size ?? (typeof entry === 'string' && entry.length > 64 ? Math.floor(entry.length / 2) : undefined),
         blockhash: tx.blockhash || block.hash,
         confirmations: tx.confirmations ?? block.confirmations,
         blocktime: tx.blocktime ?? block.time

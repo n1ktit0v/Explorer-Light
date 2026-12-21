@@ -3714,19 +3714,30 @@ function enrichMarketRow(market, reference, rates) {
   }
 
   if (url.pathname.startsWith('/api/tx/')) {
-    // t42 block-decoded txs may lack size; verbose getrawtransaction has it.
+    // t42 block-decoded txs lack size; decodeBlockTransactions derives it from raw hex length.
     const withSize = async (tx) => {
       if (!tx || tx.size != null) return tx;
-      // t42 has no txindex: direct getrawtransaction only works with the block hash.
-      const bh = tx.blockhash || (typeof knownBlock !== "undefined" && isHash(knownBlock) ? knownBlock : null);
+      // t42 (v0.13-era core) has no size/vsize in TxToJSON and no txindex, so
+      // getrawtransaction/gettransaction only work for mempool/wallet txs. The reliable
+      // size source is the raw hex from the containing block (see decodeBlockTransactions,
+      // which already sets size from hex length). Here: best-effort gettransaction /
+      // verbose getrawtransaction, using their hex payload when size is absent.
+      const sizeFromHex = (hex) => (typeof hex === 'string' && /^[0-9a-fA-F]+$/.test(hex) && hex.length >= 20)
+        ? Math.floor(hex.length / 2) : null;
       try {
-        let full = null;
-        if (bh) {
-          try { full = await rpc.call('getrawtransaction', [tx.txid, true, bh], 15000); }
-          catch { full = await rpc.call('getrawtransaction', [tx.txid, 1, bh], 15000); }
+        const gt = await rpc.call('gettransaction', [tx.txid], 15000).catch(() => null);
+        if (gt && typeof gt === 'object') {
+          if (gt.size != null) return { ...tx, size: gt.size, vsize: gt.vsize ?? null };
+          const size = sizeFromHex(gt.hex);
+          // Non-segwit chain: vsize == size.
+          if (size != null) return { ...tx, size, vsize: tx.vsize ?? size };
         }
-        if (!full || full.size == null) full = await callVerbose(rpc, 'getrawtransaction', tx.txid, true);
+      } catch { /* fall through */ }
+      try {
+        const full = await callVerbose(rpc, 'getrawtransaction', tx.txid, true).catch(() => null);
         if (full && full.size != null) return { ...tx, size: full.size, vsize: full.vsize ?? null };
+        const size = full ? sizeFromHex(full.hex) : null;
+        if (size != null) return { ...tx, size, vsize: tx.vsize ?? size };
       } catch { /* size stays unavailable */ }
       return tx;
     };
