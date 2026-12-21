@@ -1091,7 +1091,7 @@ async function renderHome() {
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
       (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
-      '<a class="tape-consensus tape-' + consensus + '" href="/extraction" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</a>' +
+      '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
       '<span class="tape-open">↗</span>' +
     '</div>';
   }).join('');
