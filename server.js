@@ -657,7 +657,11 @@ async function getBlocksVerbose2(hashes) {
       const i = cursor++;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2, 60000);
+          const block = await callVerbose(rpc, 'getblock', hashes[i], 2, 60000);
+          // If verbosity fell back to 1, tx entries are txids (undecodable without
+          // txindex); refetch once more so they arrive as raw hex.
+          const txidEntries = Array.isArray(block?.tx) && block.tx.some((e) => typeof e === 'string' && /^[0-9a-f]{64}$/i.test(e));
+          out[i] = txidEntries ? await callVerbose(rpc, 'getblock', hashes[i], 2, 60000) : block;
           break;
         } catch { /* retry once */ }
       }
