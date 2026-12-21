@@ -1308,10 +1308,9 @@ async function renderTransactions() {
   app.innerHTML =
     '<div class="transactions-page">' +
       ledgerHeader(
-        'TRANSACTION INDEX',
+        'TRANSACTIONS',
         'Recent transactions',
-        number(items.length) + ' confirmed entries from ' + number(data.blocksScanned) + ' recent blocks',
-        '<a href="/blocks">BLOCKS</a><a href="/movement">LARGE MOVEMENTS</a>'
+        number(items.length) + ' confirmed entries from ' + number(data.blocksScanned) + ' recent blocks'
       ) +
       telemetryRail([
         { label: 'LOADED', value: number(items.length), note: 'recent transactions' },
