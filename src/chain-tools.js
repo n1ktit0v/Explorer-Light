@@ -29,7 +29,9 @@ export async function decodeBlockTransactions(rpc, block) {
     let tx = null;
     try {
       if (/^[0-9a-fA-F]{64}$/.test(entry)) {
-        tx = await callVerbose(rpc, 'getrawtransaction', entry.toLowerCase(), true);
+        // Without txindex, getrawtransaction needs the containing block hash.
+        tx = await callVerbose(rpc, 'getrawtransaction', entry.toLowerCase(), true)
+          .catch(() => rpc.call('getrawtransaction', [entry.toLowerCase(), true, block.hash]));
       } else {
         tx = await rpc.call('decoderawtransaction', [entry]);
       }
