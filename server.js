@@ -3602,10 +3602,9 @@ function enrichMarketRow(market, reference, rates) {
     let decoded = null;
     try { decoded = await decodeBlockTransactions(rpc, viaCall); } catch (e) { decoded = 'err ' + e.message; }
     let grt = null;
-    if (typeof t0 === 'string' && /^[0-9a-f]{64}$/i.test(t0)) {
-      try { grt = 'ok'; await rpc.call('getrawtransaction', [t0, true, hash]); }
-      catch (e) { grt = 'fail: ' + e.message; }
-    }
+    const txid = viaCall?.merkleroot;
+    try { grt = 'plain:' + (await rpc.call('getrawtransaction', [txid, true]).then(()=>'ok').catch(e=>'fail')); } catch {}
+    try { grt += ' bh:' + (await rpc.call('getrawtransaction', [txid, true, hash]).then(()=>'ok').catch(e=>'fail:'+e.message.slice(0,40))); } catch {}
     return sendJson(res, 200, {
       tip,
       tx0Type: typeof t0,
