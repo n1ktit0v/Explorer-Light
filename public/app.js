@@ -2739,7 +2739,7 @@ async function renderNetworkHealth() {
   app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty, miners and current peer connections') +
     '<nav class="rail-pagination network-range-nav"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
-    '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
+    '<p class="network-note">' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
     '<div class="peer-snapshot-head">' + railHeading('', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
@@ -2803,7 +2803,7 @@ async function renderNetworkHealth() {
       }).join('') + '</ul>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + legend + '</aside></div>' +
-        '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
+        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })();
 }

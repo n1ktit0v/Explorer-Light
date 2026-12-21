@@ -4606,6 +4606,7 @@ tbody tr:hover {
 
 .miners-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); }
 .peer-snapshot-head { margin-top: 32px; }
+.network-note { font-size: 12px; color: var(--muted); }
 .peer-snapshot-head .rail-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); flex-wrap: nowrap; }
 html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
