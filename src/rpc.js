@@ -12,12 +12,12 @@ export class RpcError extends Error {
 
 // Some forks type the verbose argument of getblock/getrawtransaction as bool,
 // others as int. Retry with the alternate type on a verbosity type mismatch.
-export async function callVerbose(rpc, method, id, verbosity) {
+export async function callVerbose(rpc, method, id, verbosity, timeoutMs) {
   try {
-    return await rpc.call(method, [id, verbosity]);
+    return await rpc.call(method, [id, verbosity], timeoutMs);
   } catch (error) {
     if (error instanceof RpcError && /value is type \w+, expected (bool|int)/.test(error.message)) {
-      return rpc.call(method, [id, typeof verbosity === 'boolean' ? (verbosity ? 1 : 0) : Boolean(verbosity)]);
+      return rpc.call(method, [id, typeof verbosity === 'boolean' ? (verbosity ? 1 : 0) : Boolean(verbosity)], timeoutMs);
     }
     throw error;
   }
