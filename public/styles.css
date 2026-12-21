@@ -9895,7 +9895,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 .peer-chart-legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .04em; }
 .peer-chart-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
-.peer-chart-legend i.dot-current { background: #4ecb8b; color: #4ecb8b; }
+.peer-chart-legend i.dot-current { background: #7ff4ad; color: #7ff4ad; }
 .peer-chart-legend i.dot-outdated { background: #ff5c5c; color: #ff5c5c; }
 .peer-chart-legend code { overflow-wrap: anywhere; color: var(--text); }
 .peer-chart-legend span { margin-left: auto; color: var(--muted); font-family: var(--mono); }
