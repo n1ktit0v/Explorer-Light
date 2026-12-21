@@ -2820,9 +2820,11 @@ async function renderMovements() {
     '<p>' + (data.source ? esc(data.source) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
       '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
+      '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
+      '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
       '<span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
-      '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
+      '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
     '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>';

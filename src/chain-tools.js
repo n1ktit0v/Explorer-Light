@@ -90,7 +90,9 @@ export async function recentMovementBlocks(rpc, count = 100) {
   for (const block of blocks) for (const tx of block.tx || []) {
     if (!tx || typeof tx !== 'object' || tx.vin?.some(input => input.coinbase)) continue;
     items.push({ txid: tx.txid, blockHash: block.hash, height: block.height, time: block.time,
-      outputYerb: fromDuffs((tx.vout || []).reduce((sum, output) => sum + toDuffs(output.value), 0n)), outputs: tx.vout?.length || 0 });
+      outputYerb: fromDuffs((tx.vout || []).reduce((sum, output) => sum + toDuffs(output.value), 0n)),
+      inputs: Array.isArray(tx.vin) ? tx.vin.length : 0, outputs: tx.vout?.length || 0,
+      pos: String(block.flags || '').includes('proof-of-stake') });
   }
   return { tip, fromHeight: blocks.at(-1)?.height ?? tip, blocksScanned: blocks.length, items };
 }
