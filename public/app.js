@@ -60,7 +60,7 @@ function clearNotice() {
 
 function compactHash(value) {
   if (!value) return '—';
-  return value.slice(0, 12) + '…' + value.slice(-10);
+  return value.slice(0, 16) + '…' + value.slice(-12);
 }
 
 function number(value, digits = 0) {
