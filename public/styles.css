@@ -7003,11 +7003,11 @@ body::after {
 }
 
 .recent-tx-kind.is-pos {
-  color: #7ce0d0;
+  color: #8fd6a0;
 }
 
 .recent-tx-kind.is-pow {
-  color: var(--muted);
+  color: #e0a08f;
 }
 
 .recent-tx-id {
