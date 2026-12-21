@@ -2818,7 +2818,7 @@ async function renderMovements() {
   app.innerHTML = ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
     '<p>' + (data.source ? esc(data.source) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
-    '<section class="ledger-section">' + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
+    '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
       '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
       '<span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
