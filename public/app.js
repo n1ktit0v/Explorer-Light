@@ -60,7 +60,7 @@ function clearNotice() {
 
 function compactHash(value) {
   if (!value) return '—';
-  return value.slice(0, 16) + '…' + value.slice(-12);
+  return value.slice(0, 12) + '…' + value.slice(-10);
 }
 
 function number(value, digits = 0) {
@@ -1507,7 +1507,7 @@ async function renderExtraction() {
     '<td><span class="tape-consensus tape-' + b.consensus + '" title="' + esc(b.flags || b.consensus) + '">' + b.consensus.toUpperCase() + '</span></td>' +
     '<td>' + number(b.transactions) + '</td>' +
     '<td>' + (b.miner ? '<a href="/address/' + encodeURIComponent(b.miner) + '">' + esc(b.miner) + '</a>' : '—') + '</td>' +
-    '<td><code>' + esc(compactHash(b.hash)) + '</code></td>' +
+    '<td><code>' + esc(b.hash.slice(0, 24) + '…' + b.hash.slice(-16)) + '</code></td>' +
     '</tr>'
   ).join('');
   const telemetry = telemetryRail([
