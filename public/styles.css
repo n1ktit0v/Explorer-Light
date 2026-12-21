@@ -4608,6 +4608,8 @@ tbody tr:hover {
 .peer-snapshot-head { margin-top: 32px; }
 .peer-snapshot-head .rail-heading { border-bottom-color: rgba(21, 140, 186, .075); flex-wrap: nowrap; }
 .peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; letter-spacing: -.025em; color: var(--text); font-family: inherit; }
+.peer-snapshot-head .rail-heading > div { display: flex; align-items: baseline; gap: 14px; }
+.peer-snapshot-head .rail-heading > div > span { display: none; }
 body[data-page="network"] .ledger-kind { display: none; }
 body[data-page="network"] .ledger-header { display: flex; align-items: baseline; gap: 14px; }
 body[data-page="network"] .ledger-title-row { display: contents; }
