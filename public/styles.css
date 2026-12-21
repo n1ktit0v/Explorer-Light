@@ -9729,10 +9729,17 @@ html[data-layout-theme="original"] .original-page-status {
 
 /* Compact rich list with a supply chart alongside the addresses. */
 .richlist-content { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 1.25rem; align-items: start; margin-top: 1.5rem; }
-.richlist-content .richlist-table { margin-top: 0; font-size: .8rem; }
+.richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; }
+.richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { width: 2.6rem; }
+.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 8.5rem; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .45rem; }
 .richlist-content .richlist-table td:nth-child(2) { overflow-wrap: anywhere; }
 .richlist-content .richlist-table td:nth-child(2) a { font-family: monospace; }
+@media (max-width: 640px) {
+  .richlist-content .richlist-table { font-size: .72rem; }
+  .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 7rem; }
+  .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .5rem .3rem; }
+}
 .richlist-content .richlist-distribution { margin: 0; padding: .9rem; position: sticky; top: 90px; max-height: calc(100vh - 105px); overflow-y: auto; font-size: .8rem; }
 .richlist-content .richlist-distribution h3 { font-size: 1rem; }
 .richlist-content .richlist-chart-layout { grid-template-columns: 1fr; gap: .5rem; margin: .75rem 0; }
