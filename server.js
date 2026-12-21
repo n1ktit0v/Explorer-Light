@@ -1212,7 +1212,8 @@ async function loadCurrentPeers() {
         connectionTime: null,
         timeOffset: 0,
         pingTime: 0,
-        version: info?.version ?? null,
+        // getinfo "version" is a build string; peers report the numeric protocol version.
+        version: Number.isInteger(info?.protocolversion) ? info.protocolversion : null,
         subversion: '/Satoshi:' + ((String(info?.version || '').match(/\d+\.\d+\.\d+/) || ['0.13.0'])[0]) + '/',
         inbound: false,
         startingHeight: null,
