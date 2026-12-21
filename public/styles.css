@@ -9879,7 +9879,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .map-detail-flag { width: 24px; height: 18px; vertical-align: -4px; margin-right: 8px; }
 
 .peer-version-group { margin: 18px 0 6px; }
-.peer-version-title code.version-0130 { color: #4ecb8b; }
+.peer-version-title code.version-0130 { color: #4ade80; }
 .peer-version-title code:not(.version-0130) { color: #ff5c5c; }
 .peer-version-details summary { cursor: pointer; color: var(--holo-cyan); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 0; }
 .peer-version-details summary:hover { color: var(--green-hot); }
@@ -9900,7 +9900,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-legend code { overflow-wrap: anywhere; color: var(--text); }
 .peer-chart-legend span { margin-left: auto; color: var(--muted); font-family: var(--mono); }
 .peer-legend-row { margin: 10px 0 0; }
-.peer-legend-row .pin-dot.pin-green { background: #4ecb8b; box-shadow: 0 0 10px #4ecb8b; }
+.peer-legend-row .pin-dot.pin-green { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
 @media (max-width: 900px) { .peer-snapshot-grid { grid-template-columns: 1fr; } }
 
 .peer-version-head {
