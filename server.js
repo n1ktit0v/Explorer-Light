@@ -646,28 +646,23 @@ async function statusPayload() {
   };
 }
 
-// Verbose block fetch: single getblock(hash, 2) calls with a small concurrency
-// limit (42d's RPC listen backlog is tiny). Blocks whose tx entries come back as
-// strings (verbosity fell back to 1) are refetched until they carry decoded txs.
+// Verbose block fetch: single getblock(hash, 2) calls, low concurrency (42d's RPC
+// listen backlog is tiny) and a generous per-call timeout.
 async function getBlocksVerbose2(hashes) {
   const out = new Array(hashes.length);
-  const todo = hashes.map((_, i) => i);
-  for (let attempt = 0; attempt < 3 && todo.length; attempt++) {
-    let cursor = 0;
-    const queue = todo.splice(0);
-    const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
-      while (cursor < queue.length) {
-        const i = queue[cursor++];
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(4, hashes.length) }, async () => {
+    while (cursor < hashes.length) {
+      const i = cursor++;
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const block = await callVerbose(rpc, 'getblock', hashes[i], 2);
-          const hasStringTx = Array.isArray(block?.tx) && block.tx.some((entry) => typeof entry === 'string');
-          if (block && !hasStringTx) out[i] = block;
-          else todo.push(i);
-        } catch { todo.push(i); }
+          out[i] = await rpc.call('getblock', [hashes[i], 2], 60000);
+          break;
+        } catch { /* retry once */ }
       }
-    });
-    await Promise.all(workers);
-  }
+    }
+  });
+  await Promise.all(workers);
   return out;
 }
 
