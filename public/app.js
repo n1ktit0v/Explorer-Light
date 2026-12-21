@@ -2818,16 +2818,16 @@ async function renderMovements() {
   const extBase = /eiquidus/i.test(data.source || '') ? 'https://eiquidus.42-coin.org' : null;
   app.innerHTML = '<div class="transactions-page">' + ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
-        '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
+        '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<div class="recent-tx-row">' +
       '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
       '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
-      '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
-      '<span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span>' +
+      '<a class="recent-tx-id" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '" title="' + esc(tx.txid) + '"><code>' + esc(tx.txid) + '</code></a>' +
+      '<a href="/block/' + tx.height + '"><span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span></a>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
-      '<span class="ledger-open">\u2197</span>' +
-    '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
+      '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
+    '</div>').join('') + '</div></section>' +
     '<p class="network-note">' + (extBase ? 'Movement index by eIquidus (<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>)' : (data.source ? esc(data.source) : '')) + (data.source || extBase ? '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '</div>';
 }
