@@ -2953,8 +2953,14 @@ async function externalMovement(minimum) {
         try {
           const blockHash = row.blockhash || '';
           if (isHash(blockHash)) {
-            const tx = await cached('movement-tx:' + row.txid, 300000, () =>
-              rpc.call('getrawtransaction', [row.txid, blockHash], 15000));
+            // Same path as /api/tx: t42 has no txindex, so read the tx from its block.
+            const tx = await cached('movement-tx:' + row.txid, 300000, async () => {
+              const block = await callVerbose(rpc, 'getblock', blockHash, 2, 30000);
+              if (Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
+              return Array.isArray(block.tx)
+                ? block.tx.find((item) => item && typeof item === 'object' && item.txid === row.txid)
+                : null;
+            });
             if (Array.isArray(tx?.vin)) inputs = tx.vin.length;
           }
         } catch { /* try external below */ }
