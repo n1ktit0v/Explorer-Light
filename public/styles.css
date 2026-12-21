@@ -10233,7 +10233,8 @@ html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-r
 html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-row):hover { background: var(--ink-soft); }
 html[data-layout-theme="new"] .ledger-section { border-radius: 10px; padding: 18px; margin-top: 18px; }
 html[data-layout-theme="new"] .rail-heading { border-color: var(--line-strong); }
-html[data-layout-theme="new"] .rail-heading.miners-heading { border-bottom-color: rgba(130, 244, 255, .12); }
+html[data-layout-theme="new"] .rail-heading.miners-heading,
+html[data-layout-theme="new"] .peer-snapshot-head .rail-heading { border-bottom-color: rgba(130, 244, 255, .12); }
 html[data-layout-theme="new"] .search {
   background: var(--ink);
   border: 1px solid var(--line-strong);
