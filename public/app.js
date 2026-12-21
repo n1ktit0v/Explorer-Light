@@ -1052,7 +1052,7 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) + ' 42' : '—', note: 'UTXO set total · ' + (status.chain || 'mainnet') + ' #' + number(status.blocks) },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) + ' 42' : '—', note: 'getinfo moneysupply · ' + (status.chain || 'mainnet') + ' #' + number(status.blocks) },
     { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', note: 'proof-of-stake target' },
     { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },

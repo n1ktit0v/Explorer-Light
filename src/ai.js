@@ -474,15 +474,18 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
   }
 
   async function getSupply() {
+    // t42: gettxoutsetinfo is a full UTXO-set scan (very slow). getinfo.moneysupply is instant.
     return cache('ai:supply', 60000, async () => {
-      const stats = await rpc.call('gettxoutsetinfo');
+      const info = await rpc.call('getinfo');
+      const supply = Number(info?.moneysupply);
       return {
-        height: stats.height,
-        bestBlock: stats.bestblock,
-        transactions: stats.transactions,
-        txouts: stats.txouts,
-        totalAmountYerb: stats.total_amount,
-        hashSerialized: stats.hash_serialized_2 ?? stats.hash_serialized ?? null
+        height: info?.blocks ?? null,
+        bestBlock: null,
+        transactions: null,
+        txouts: null,
+        totalAmountYerb: Number.isFinite(supply) ? supply : null,
+        hashSerialized: null,
+        source: 'getinfo.moneysupply'
       };
     });
   }
