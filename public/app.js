@@ -1307,7 +1307,7 @@ async function renderTransactions() {
           '<a href="/block/' + tx.blockHeight + '"><span><small>BLOCK</small><b>#' + number(tx.blockHeight) + '</b></span></a>' +
           '<span><small>AGE</small><b>' + esc(timeAgo(tx.blockTime)) + '</b></span>' +
           '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
-          '<span><small>TOTAL OUT</small><b><span class="' + movementAmountClass(tx.totalOutput) + '">' + yerb(tx.totalOutput) + '</span></b></span>' +
+          '<span><small>TOTAL OUT</small><b>' + yerb(tx.totalOutput) + '</b></span>' +
           '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
         '</div>'
       ).join('')
