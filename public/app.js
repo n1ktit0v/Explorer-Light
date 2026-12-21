@@ -1517,7 +1517,7 @@ async function renderExtraction() {
   ]);
   app.innerHTML =
     '<section class="ledger-section">' +
-    '<div class="rail-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
+    '<div class="rail-heading extraction-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
     '<div class="extraction-top">' + telemetry + combined + '</div>' +
     '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
     rows + '</tbody></table></div></section>';
