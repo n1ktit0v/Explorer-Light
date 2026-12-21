@@ -4612,14 +4612,14 @@ html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
 .peer-snapshot-head .rail-heading::after,
 .rail-heading.miners-heading::after { content: none; }
-html body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body[data-page="network"] .peer-snapshot-head .rail-heading small, html body[data-page="richlist"] .peer-snapshot-head .rail-heading small, html body[data-page="addresses"] .peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peer-snapshot-head .rail-heading > div { display: flex; align-items: baseline; gap: 14px; }
 .peer-snapshot-head .rail-heading > div > span { display: none; }
-body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .ledger-kind { display: none; }
-body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .ledger-header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
-body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .ledger-title-row { display: contents; }
-html body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .ledger-header .ledger-title-row h2 { font-size: 22px; letter-spacing: -.025em; white-space: nowrap; }
-html body[data-page="network"], body[data-page="richlist"], body[data-page="addresses"] .ledger-header .ledger-identity { margin-top: 0; min-width: 0; font-size: 12px; line-height: 1.5; letter-spacing: 0; color: var(--muted); font-family: system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-page="network"] .ledger-kind, body[data-page="richlist"] .ledger-kind, body[data-page="addresses"] .ledger-kind { display: none; }
+body[data-page="network"] .ledger-header, body[data-page="richlist"] .ledger-header, body[data-page="addresses"] .ledger-header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+body[data-page="network"] .ledger-title-row, body[data-page="richlist"] .ledger-title-row, body[data-page="addresses"] .ledger-title-row { display: contents; }
+html body[data-page="network"] .ledger-header .ledger-title-row h2, html body[data-page="richlist"] .ledger-header .ledger-title-row h2, html body[data-page="addresses"] .ledger-header .ledger-title-row h2 { font-size: 22px; letter-spacing: -.025em; white-space: nowrap; }
+html body[data-page="network"] .ledger-header .ledger-identity, html body[data-page="richlist"] .ledger-header .ledger-identity, html body[data-page="addresses"] .ledger-header .ledger-identity { margin-top: 0; min-width: 0; font-size: 12px; line-height: 1.5; letter-spacing: 0; color: var(--muted); font-family: system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-heading > div {
   display: grid;
   gap: 2px;
