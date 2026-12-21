@@ -2815,6 +2815,7 @@ async function renderMovements() {
   const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '0.01';
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
+  const extBase = /eiquidus/i.test(data.source || '') ? 'https://eiquidus.42-coin.org' : null;
   app.innerHTML = '<div class="transactions-page">' + ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
         '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
