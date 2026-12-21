@@ -646,41 +646,23 @@ async function statusPayload() {
   };
 }
 
-// t42 rejects integer verbosity inside batch calls; fall back to single getblock(hash, 2).
+// Verbose block fetch: single getblock(hash, 2) calls with a small concurrency
+// limit (42d's RPC listen backlog is tiny; batch replies may also carry string tx).
 async function getBlocksVerbose2(hashes) {
-  // Large windows: skip batch entirely, single verbose calls with low concurrency.
-  let blocks = null;
-  if (hashes.length <= 100) {
-    try {
-      blocks = await rpc.batch(hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] })));
-    } catch { blocks = null; }
-  }
-  // Some t42 builds return block.tx as txid/hex strings inside batch replies; those
-  // cannot be decoded without txindex, so refetch just those blocks as single verbose calls.
-  const needRefetch = [];
-  if (blocks) blocks.forEach((block, i) => {
-    if (block && Array.isArray(block.tx) && block.tx.some((entry) => typeof entry === 'string')) needRefetch.push(i);
-  });
-  const indices = blocks ? needRefetch : hashes.map((_, i) => i);
-  if (indices.length) {
-    let cursor = 0;
-    const workers = Array.from({ length: Math.min(hashes.length > 100 ? 2 : 8, indices.length) }, async () => {
-      while (cursor < indices.length) {
-        const i = indices[cursor++];
-        try {
-          const fresh = await rpc.call('getblock', [hashes[i], 2], 120000);
-          if (blocks) blocks[i] = fresh; else (blocks ??= new Array(hashes.length))[i] = fresh;
-        } catch {
-          try {
-            const fresh = await rpc.call('getblock', [hashes[i], 2], 120000);
-            if (blocks) blocks[i] = fresh; else (blocks ??= new Array(hashes.length))[i] = fresh;
-          } catch { /* keep original entry */ }
-        }
+  const out = new Array(hashes.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(4, hashes.length) }, async () => {
+    while (cursor < hashes.length) {
+      const i = cursor++;
+      try {
+        out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2);
+      } catch {
+        try { out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2); } catch { /* skip */ }
       }
-    });
-    await Promise.all(workers);
-  }
-  return blocks ?? [];
+    }
+  });
+  await Promise.all(workers);
+  return out.filter(Boolean);
 }
 
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
