@@ -3599,6 +3599,18 @@ function enrichMarketRow(market, reference, rates) {
     return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
   }
 
+  if (url.pathname === '/api/debug-blocks') {
+    const tip = await rpc.call('getblockcount');
+    const hash = await rpc.call('getblockhash', [tip]);
+    const viaCall = await callVerbose(rpc, 'getblock', hash, 2, 60000);
+    return sendJson(res, 200, {
+      tip,
+      txType: Array.isArray(viaCall?.tx) ? typeof viaCall.tx[0] : 'none',
+      txLen: Array.isArray(viaCall?.tx) ? viaCall.tx.length : null,
+      hasFlags: 'flags' in (viaCall || {})
+    });
+  }
+
   if (url.pathname === '/api/extraction') {
     const requested = Number.parseInt(url.searchParams.get('limit') || '100', 10);
     const limit = Number.isFinite(requested) ? Math.min(1000, Math.max(1, requested)) : 100;
