@@ -1504,9 +1504,8 @@ async function renderExtraction() {
     '<tr>' +
     '<td><a href="/block/' + b.height + '">#' + number(b.height) + '</a></td>' +
     '<td>' + esc(timeAgo(b.time)) + '</td>' +
-    '<td><a class="tape-consensus tape-' + b.consensus + '" href="/extraction">' + b.consensus.toUpperCase() + '</a></td>' +
+    '<td><span class="tape-consensus tape-' + b.consensus + '" title="' + esc(b.flags || b.consensus) + '">' + b.consensus.toUpperCase() + '</span></td>' +
     '<td>' + number(b.transactions) + '</td>' +
-    '<td>' + (b.rewardYerb != null ? yerb(b.rewardYerb, 8) + ' 42' : '—') + '</td>' +
     '<td>' + (b.miner ? '<a href="/address/' + encodeURIComponent(b.miner) + '">' + esc(b.miner) + '</a>' : '—') + '</td>' +
     '<td><code>' + esc(compactHash(b.hash)) + '</code></td>' +
     '</tr>'
@@ -1519,7 +1518,7 @@ async function renderExtraction() {
     '<section class="ledger-section">' +
     '<div class="rail-heading extraction-heading"><h3>Extraction</h3><small>Block rewards · PoW/PoS · miners</small></div>' +
     '<div class="extraction-top">' + telemetry + combined + '</div>' +
-    '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Reward</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
+    '<div class="table-scroll"><table class="ledger-table"><thead><tr><th>Block</th><th>Age</th><th>Type</th><th>TX</th><th>Miner</th><th>Hash</th></tr></thead><tbody>' +
     rows + '</tbody></table></div></section>';
 }
 
