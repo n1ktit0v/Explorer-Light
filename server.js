@@ -3594,6 +3594,21 @@ function enrichMarketRow(market, reference, rates) {
     return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
   }
 
+  if (url.pathname === '/api/debug-blocks') {
+    const tip = await rpc.call('getblockcount');
+    const hash = await rpc.call('getblockhash', [tip]);
+    const viaCall = await callVerbose(rpc, 'getblock', hash, 2, 60000);
+    const t0 = Array.isArray(viaCall?.tx) ? viaCall.tx[0] : null;
+    let decoded = null;
+    try { decoded = await decodeBlockTransactions(rpc, viaCall); } catch (e) { decoded = 'err ' + e.message; }
+    return sendJson(res, 200, {
+      tip,
+      tx0Type: typeof t0,
+      tx0Len: typeof t0 === 'string' ? t0.length : null,
+      decoded0: Array.isArray(decoded) && decoded[0] ? (typeof decoded[0] === 'object' ? 'object vouts=' + (decoded[0].vout || []).length : 'string') : String(decoded).slice(0, 60)
+    });
+  }
+
   if (url.pathname === '/api/extraction') {
     const requested = Number.parseInt(url.searchParams.get('limit') || '100', 10);
     const limit = Number.isFinite(requested) ? Math.min(1000, Math.max(1, requested)) : 100;
