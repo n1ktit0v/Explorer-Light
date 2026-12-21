@@ -1507,7 +1507,7 @@ async function renderExtraction() {
     '<td><span class="tape-consensus tape-' + b.consensus + '" title="' + esc(b.flags || b.consensus) + '">' + b.consensus.toUpperCase() + '</span></td>' +
     '<td>' + number(b.transactions) + '</td>' +
     '<td>' + (b.miner ? '<a href="/address/' + encodeURIComponent(b.miner) + '">' + esc(b.miner) + '</a>' : '—') + '</td>' +
-    '<td><code>' + esc(b.hash.slice(0, 24) + '…' + b.hash.slice(-16)) + '</code></td>' +
+    '<td><code>' + esc(b.hash) + '</code></td>' +
     '</tr>'
   ).join('');
   const telemetry = telemetryRail([
