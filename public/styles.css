@@ -1002,11 +1002,17 @@ tbody tr:hover {
   opacity: 1;
 }
 .footer-meta {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   gap: 16px;
   font: 8px/1 var(--mono);
   letter-spacing: .11em;
 }
+
+.footer-meta .footer-copy { justify-self: center; }
+.footer-meta .footer-meta-side { display: flex; gap: 16px; }
+.footer-meta .footer-meta-right { justify-self: end; }
 
 
 .asset-name {
