@@ -1318,6 +1318,14 @@ tbody tr:hover {
 
   .footer-meta {
     flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+
+  /* Absolute centering overlaps the wrapped side links on narrow screens. */
+  .footer-meta .footer-copy {
+    position: static;
+    transform: none;
   }
 }
 
