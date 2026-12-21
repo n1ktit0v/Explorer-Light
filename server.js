@@ -647,22 +647,28 @@ async function statusPayload() {
 }
 
 // Verbose block fetch: single getblock(hash, 2) calls with a small concurrency
-// limit (42d's RPC listen backlog is tiny; batch replies may also carry string tx).
+// limit (42d's RPC listen backlog is tiny). Blocks whose tx entries come back as
+// strings (verbosity fell back to 1) are refetched until they carry decoded txs.
 async function getBlocksVerbose2(hashes) {
   const out = new Array(hashes.length);
-  let cursor = 0;
-  const workers = Array.from({ length: Math.min(4, hashes.length) }, async () => {
-    while (cursor < hashes.length) {
-      const i = cursor++;
-      try {
-        out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2);
-      } catch {
-        try { out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2); } catch { /* skip */ }
+  const todo = hashes.map((_, i) => i);
+  for (let attempt = 0; attempt < 3 && todo.length; attempt++) {
+    let cursor = 0;
+    const queue = todo.splice(0);
+    const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+      while (cursor < queue.length) {
+        const i = queue[cursor++];
+        try {
+          const block = await callVerbose(rpc, 'getblock', hashes[i], 2);
+          const hasStringTx = Array.isArray(block?.tx) && block.tx.some((entry) => typeof entry === 'string');
+          if (block && !hasStringTx) out[i] = block;
+          else todo.push(i);
+        } catch { todo.push(i); }
       }
-    }
-  });
-  await Promise.all(workers);
-  return out.filter(Boolean);
+    });
+    await Promise.all(workers);
+  }
+  return out;
 }
 
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
@@ -686,10 +692,11 @@ async function recentBlocks(limit, offset = 0) {
   // Verbosity 2 so the coinbase tx is included without needing txindex.
   // Some builds return block.tx as strings even at verbosity 2; decode those.
   const rawBlocks = await getBlocksVerbose2(hashes);
-  const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
+  const blocks = await Promise.all(rawBlocks.map(async (block) => block ? (block.tx = await decodeBlockTransactions(rpc, block), block) : null));
   const statsList = await rpc.batch(hashes.map((hash) => ({ method: 'getblockstats', params: [hash] }))).catch(() => []);
 
   return blocks.map((block, index) => {
+    if (!block) return { height: heights[index], hash: hashes[index], time: null, confirmations: null, transactions: null, inputs: null, size: null, difficulty: null, flags: null, previousBlockHash: null, miner: null };
     return {
       height: block.height ?? heights[index],
       hash: block.hash ?? hashes[index],
@@ -713,15 +720,16 @@ async function extractionData(limit = 100) {
   const heights = Array.from({ length: count }, (_, i) => tip - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const rawBlocks = await getBlocksVerbose2(hashes);
-  const blocks = await Promise.all(rawBlocks.map(async (block) => { block.tx = await decodeBlockTransactions(rpc, block); return block; }));
+  const blocks = await Promise.all(rawBlocks.map(async (block) => block ? (block.tx = await decodeBlockTransactions(rpc, block), block) : null));
   return blocks.map((block, index) => ({
-    height: block.height ?? heights[index],
-    hash: block.hash ?? hashes[index],
-    time: block.time,
-    consensus: String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
-    transactions: Array.isArray(block.tx) ? block.tx.length : (block.nTx ?? null),
+    ...(block || {}),
+    height: block?.height ?? heights[index],
+    hash: block?.hash ?? hashes[index],
+    time: block?.time ?? null,
+    consensus: String(block?.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
+    transactions: Array.isArray(block?.tx) ? block.tx.length : (block?.nTx ?? null),
     // t42 getblockstats is unavailable; the block header carries the minted amount.
-    rewardYerb: block.mint != null ? String(block.mint) : null,
+    rewardYerb: block?.mint != null ? String(block.mint) : null,
     miner: blockMiner(block)
   }));
 }
