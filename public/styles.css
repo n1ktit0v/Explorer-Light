@@ -7016,7 +7016,8 @@ body::after {
   font-size: 10px;
 }
 
-.recent-tx-row > span:not(.ledger-index):not(.recent-tx-kind):not(.ledger-open) {
+.recent-tx-row > span:not(.ledger-index):not(.recent-tx-kind):not(.ledger-open),
+.recent-tx-row > a > span {
   display: grid;
   gap: 2px;
   font-family: var(--mono);
