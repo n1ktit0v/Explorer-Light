@@ -1463,6 +1463,7 @@ async function renderExtraction() {
   const topMiners = minerSlices.slice(0, 8);
   const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
   const palette = ['edot-0', 'edot-1', 'edot-2', 'edot-3', 'edot-4', 'edot-5', 'edot-6', 'edot-7', 'edot-8'];
+  const strokeColors = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
   const mr = 60, mc = 2 * Math.PI * mr, sw = 32;
   let acc = 0;
   const sliceEls = [];
@@ -1494,7 +1495,6 @@ async function renderExtraction() {
   const unknownPow = pow.length - minerSlices.reduce((sum, e) => sum + e[1], 0);
   if (unknownPow > 0) slices.push({ pct: unknownPow / total, stroke: '#4a5a52', dot: 'edot-unknown', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
     legend: '<li><span class="extraction-dot edot-unknown"></span><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
-  const strokeColors = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
   slices.forEach((sl) => { pushSlice(sl.pct, sl.stroke, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
     '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
