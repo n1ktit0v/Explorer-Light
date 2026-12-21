@@ -4845,6 +4845,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   text-align: right;
 }
 
+.chain-tape-row .tape-consensus { border: none; }
 .tape-consensus {
   position: relative;
   z-index: 1;
