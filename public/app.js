@@ -1482,7 +1482,7 @@ function minersSectionHtml(blocks, windowSize, basePath) {
     acc += pct;
   };
   const slices = [];
-  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><span class="miners-dot mdot-pos"></span><span>PoS</span><b>' + pos.length + ' \u00b7 ' + posPct + '%</b></li>' });
+  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><span class="miners-dot mdot-pos"></span><span>PoS</span><b>' + pos.length + ' blocks \u00b7 ' + posPct + '%</b></li>' });
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
