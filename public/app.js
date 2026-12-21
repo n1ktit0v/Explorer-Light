@@ -1528,7 +1528,7 @@ async function renderRichlist() {
     + '<p class="network-note">Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
     + esc(new Date(data.generatedAt).toLocaleString()) + '</p>'
     + '<p class="network-note">Addresses with a positive balance: ' + number(data.addresses)
-    + ' · In all other addresses (outside the top 100): ' + richlistAmount(data.unattributedSatoshis) + ' 42</p>'
+    + ' · In all other addresses (outside the top 100): ' + '<b>' + richlistAmount(data.unattributedSatoshis) + ' 42</b></p>'
     + '</section></div>';
   bindRichlistChart(data.items, data.totalSatoshis);
   void updateWatchedAddressNote();
