@@ -2825,7 +2825,7 @@ async function renderMovements() {
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
-    '</a>').join('').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
+    '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
 }
 async function route(background = false) {
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
