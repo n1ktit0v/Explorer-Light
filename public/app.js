@@ -2741,7 +2741,7 @@ async function renderNetworkHealth() {
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
     (extractionBlocks.length ? extractionSectionHtml(extractionBlocks, windowSize, '/network') : '') +
-    railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
+    railHeading('PEER SNAPSHOT', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
     '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
     (() => {
