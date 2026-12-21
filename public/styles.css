@@ -4604,7 +4604,7 @@ tbody tr:hover {
   border-bottom: 1px solid rgba(21, 140, 186, .14);
 }
 
-.extraction-heading { border-bottom: 1px solid var(--line); }
+.extraction-heading { border-bottom: 1px solid rgba(21, 140, 186, .075); }
 .rail-heading > div {
   display: grid;
   gap: 2px;
