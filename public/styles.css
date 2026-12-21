@@ -4791,6 +4791,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 
 .miners-legend a { color: var(--text); text-decoration: none; }
 .miners-legend .miners-count { display: inline-block; width: 10ch; text-align: right; }
+.miners-legend .miners-pct { display: inline-block; width: 5ch; text-align: left; }
 .miners-legend b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 14px; }
 
 .tape-activity,
