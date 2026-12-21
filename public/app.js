@@ -1292,16 +1292,16 @@ async function renderTransactions() {
   const items = Array.isArray(data.items) ? data.items : [];
   const rows = items.length
     ? items.map((tx, index) =>
-        '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
+        '<div class="recent-tx-row">' +
           '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
           '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.coinbase ? 'Coinbase transaction · ' : '') + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
-          '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
-          '<span><small>BLOCK</small><b>#' + number(tx.blockHeight) + '</b></span>' +
+          '<a class="recent-tx-id" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '" title="' + esc(tx.txid) + '"><code>' + esc(tx.txid) + '</code></a>' +
+          '<a href="/block/' + tx.blockHeight + '"><span><small>BLOCK</small><b>#' + number(tx.blockHeight) + '</b></span></a>' +
           '<span><small>AGE</small><b>' + esc(timeAgo(tx.blockTime)) + '</b></span>' +
           '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
           '<span><small>TOTAL OUT</small><b>' + yerb(tx.totalOutput) + '</b></span>' +
-          '<span class="ledger-open">↗</span>' +
-        '</a>'
+          '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
+        '</div>'
       ).join('')
     : '<div class="ledger-empty">No recent confirmed transactions returned.</div>';
 
