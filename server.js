@@ -4045,6 +4045,7 @@ async function requestHandler(req, res) {
 }
 
 const server = http.createServer(requestHandler);
+server.setMaxListeners(50); // avoid MaxListenersExceededWarning on close
 server.listen(config.port, config.host, () => {
   console.log('42-coin Explorer Light listening on http://' + config.host + ':' + config.port);
   console.log('42-coin RPC target: ' + config.rpc.protocol + '://' + config.rpc.host + ':' + config.rpc.port);
