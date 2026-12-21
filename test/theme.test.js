@@ -163,20 +163,21 @@ test('API version panels are light in the light theme', async () => {
   assert.ok(css.includes('background: var(--panel-solid);'));
 });
 
-test('API page header matches the explorer navigation without the read-only badge', async () => {
+test('API page header matches the explorer navigation without the API tab', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('rpc-state'));
   assert.ok(html.includes('class="header-link new-nav-link" href="/blocks"'));
   assert.ok(html.includes('class="header-link new-nav-link" href="/richlist"'));
-  assert.ok(html.includes('class="header-link new-nav-link" href="/info"'));
+  assert.ok(!html.includes('class="header-link new-nav-link" href="/info"'));
   assert.ok(html.includes('data-color-theme-toggle'));
 });
 
-test('API nav tab is marked current on the info page', async () => {
+test('API stays reachable only from the footer on the info page', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('href="/info" aria-current="page"'));
+  assert.ok(!html.includes('href="/info" aria-current="page"'));
+  assert.ok(html.includes('<a href="/api/v1">API JSON</a>'));
 });
 
 test('API docs do not advertise masternode or smartnode endpoints', async () => {
