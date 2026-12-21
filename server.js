@@ -3773,9 +3773,9 @@ function enrichMarketRow(market, reference, rates) {
     const minimum = url.searchParams.get('minimum') || '0.01';
     if (!/^\d{1,12}(?:\.\d{1,8})?$/.test(minimum)) return sendJson(res, 400, { error: 'Invalid minimum amount.' });
     const external = await externalMovement(minimum).catch(() => null);
-    if (external) return sendJson(res, 200, { minimum, source: external.source, items: external.items });
+    if (external) return sendJson(res, 200, { minimum, source: external.source, items: external.items, thresholds: { low: config.movement.lowWarning, high: config.movement.highWarning } });
     const data = await cached('movement:100', 60000, () => recentMovementBlocks(rpc, 100));
-    return sendJson(res, 200, { ...data, minimum, source: 'local Core scan (100 blocks)', items: data.items.filter(tx => toDuffs(tx.outputYerb) >= toDuffs(minimum)) });
+    return sendJson(res, 200, { ...data, minimum, source: 'local Core scan (100 blocks)', items: data.items.filter(tx => toDuffs(tx.outputYerb) >= toDuffs(minimum)), thresholds: { low: config.movement.lowWarning, high: config.movement.highWarning } });
   }
   if (url.pathname === '/api/network-map') {
     return sendJson(res, 200, await networkMapData());

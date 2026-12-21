@@ -130,7 +130,12 @@ export const config = Object.freeze({
     scanTimeoutMs: intEnv('RICHLIST_SCAN_TIMEOUT_MS', 1800000, 60000, 7200000)
   }),
   recentBlocks: intEnv('RECENT_BLOCKS', 18, 5, 25),
-  cacheMs: intEnv('CACHE_MS', 5000, 0, 60000)
+  cacheMs: intEnv('CACHE_MS', 5000, 0, 60000),
+  // Movement amount color thresholds (same semantics as eIquidus movement_table flags)
+  movement: Object.freeze({
+    lowWarning: Number(process.env.MOVEMENT_LOW_WARNING || 0.01),
+    highWarning: Number(process.env.MOVEMENT_HIGH_WARNING || 0.1)
+  })
 });
 
 export { loadDotEnv };

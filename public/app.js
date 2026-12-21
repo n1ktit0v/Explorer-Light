@@ -1271,13 +1271,13 @@ function versionAtLeast(subversion, major, minor, patch) {
   return true;
 }
 
+let movementThresholds = { low: 0.01, high: 0.1 }; // eIquidus movement_table low/high_warning_flag defaults
 function movementAmountClass(value) {
-  // same thresholds as eIquidus movement page: >0.1 danger(red), >0.01 warning(yellow), else success(green)
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return 'amt-low';
-  if (amount > 0.1) return 'amt-high';
-  if (amount > 0.01) return 'amt-mid';
-  return 'amt-low';
+  if (amount > movementThresholds.high) return 'amt-high';   // red
+  if (amount > movementThresholds.low) return 'amt-mid';     // yellow
+  return 'amt-low';                                          // green
 }
 
 function yerb(value, digits = 8) {
@@ -2825,6 +2825,7 @@ async function renderMovements() {
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
   const extBase = /eiquidus/i.test(data.source || '') ? 'https://eiquidus.42-coin.org' : null;
+  if (data.thresholds) movementThresholds = data.thresholds;
   app.innerHTML = '<div class="transactions-page">' + ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
         '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<div class="recent-tx-row">' +
