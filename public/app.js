@@ -1525,10 +1525,10 @@ async function renderRichlist() {
     + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + richlistChart(data.items, data.totalSatoshis) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
-    + '<p>' + esc(data.policy) + '</p>'
-    + '<p>Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
+    + '<p class="network-note">' + esc(data.policy) + '</p>'
+    + '<p class="network-note">Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
     + esc(new Date(data.generatedAt).toLocaleString()) + '</p>'
-    + '<p>Addresses with a positive balance: ' + number(data.addresses)
+    + '<p class="network-note">Addresses with a positive balance: ' + number(data.addresses)
     + ' · In all other addresses (outside the top 100): ' + richlistAmount(data.unattributedSatoshis) + ' 42</p>'
     + '</section></div>';
   bindRichlistChart(data.items, data.totalSatoshis);
