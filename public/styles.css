@@ -7023,6 +7023,7 @@ body::after {
 }
 
 .recent-tx-row small {
+  margin-right: 6px;
   font-size: 8px;
   letter-spacing: .08em;
   color: var(--muted);
