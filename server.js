@@ -3603,6 +3603,17 @@ function enrichMarketRow(market, reference, rates) {
     return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
   }
 
+  if (url.pathname === '/api/debug-blocks2') {
+    const tip = await rpc.call('getblockcount');
+    const heights = Array.from({ length: 20 }, (_, i) => tip - i);
+    const hashes = await rpc.batch(heights.map((h) => ({ method: 'getblockhash', params: [h] })));
+    const blocks = await getBlocksVerbose2(hashes);
+    return sendJson(res, 200, blocks.map((b) => ({
+      h: b?.height,
+      txTypes: Array.isArray(b?.tx) ? b.tx.map((e) => typeof e === 'string' ? e.length : typeof e) : null
+    })));
+  }
+
   if (url.pathname === '/api/debug-blocks') {
     const tip = Number(url.searchParams.get('h') || await rpc.call('getblockcount'));
     const hash = await rpc.call('getblockhash', [tip]);
