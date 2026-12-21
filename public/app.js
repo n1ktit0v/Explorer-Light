@@ -1462,7 +1462,7 @@ async function renderExtraction() {
   const minerSlices = [...minerMap.entries()].sort((a, b) => b[1] - a[1]);
   const topMiners = minerSlices.slice(0, 8);
   const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
-  const palette = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
+  const palette = ['edot-0', 'edot-1', 'edot-2', 'edot-3', 'edot-4', 'edot-5', 'edot-6', 'edot-7', 'edot-8'];
   const mr = 60, mc = 2 * Math.PI * mr, sw = 32;
   let acc = 0;
   const sliceEls = [];
@@ -1482,19 +1482,20 @@ async function renderExtraction() {
     acc += pct;
   };
   const slices = [];
-  if (pos.length) slices.push({ pct: pos.length / total, color: '#4ade80', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><span class="extraction-dot" style="color:#4ade80;background:#4ade80"></span><span>PoS</span><b>' + pos.length + ' \u00b7 ' + posPct + '%</b></li>' });
+  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'edot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><span class="extraction-dot edot-pos"></span><span>PoS</span><b>' + pos.length + ' \u00b7 ' + posPct + '%</b></li>' });
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
-    slices.push({ pct, color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-      legend: '<li><span class="extraction-dot" style="color:' + color + ';background:' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b>' + cnt + ' \u00b7 ' + (pct * 100).toFixed(1) + '%</b></li>' });
+    slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
+      legend: '<li><span class="extraction-dot ' + dot + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b>' + cnt + ' \u00b7 ' + (pct * 100).toFixed(1) + '%</b></li>' });
   });
-  if (otherPow > 0) slices.push({ pct: otherPow / total, color: '#5a6b62', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
-    legend: '<li><span class="extraction-dot" style="color:#6b7f76;background:#6b7f76"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b>' + otherPow + ' \u00b7 ' + ((otherPow / total) * 100).toFixed(1) + '%</b></li>' });
+  if (otherPow > 0) slices.push({ pct: otherPow / total, stroke: '#6b7f76', dot: 'edot-other', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
+    legend: '<li><span class="extraction-dot edot-other"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b>' + otherPow + ' \u00b7 ' + ((otherPow / total) * 100).toFixed(1) + '%</b></li>' });
   const unknownPow = pow.length - minerSlices.reduce((sum, e) => sum + e[1], 0);
-  if (unknownPow > 0) slices.push({ pct: unknownPow / total, color: '#3a4a42', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
-    legend: '<li><span class="extraction-dot" style="color:#4a5a52;background:#4a5a52"></span><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
-  slices.forEach((sl) => { pushSlice(sl.pct, sl.color, sl.title); legend.push(sl.legend); });
+  if (unknownPow > 0) slices.push({ pct: unknownPow / total, stroke: '#4a5a52', dot: 'edot-unknown', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
+    legend: '<li><span class="extraction-dot edot-unknown"></span><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
+  const strokeColors = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
+  slices.forEach((sl) => { pushSlice(sl.pct, sl.stroke, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
     '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
     '<text x="80" y="85" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
