@@ -1711,8 +1711,8 @@ async function nofinexMarketSummary(pair) {
   const listing = nofinexMarketListing(pair);
   if (!config.markets.enabled) return listing;
   if (pair.currencyTradeId === null) return { ...listing, status: 'missing-currency-id' };
-  // NoFinex is polled only every 2 hours to avoid hammering a flaky API.
-  return cached('market:nofinex:' + pair.tickerId, 7200000, async () => {
+  // NoFinex is polled only every 8 hours to avoid hammering a flaky API.
+  return cached('market:nofinex:' + pair.tickerId, 28800000, async () => {
     try {
       const body = await nofinexPost('/Orders/history.html', nofinexHistoryBody(pair));
       const rows = nofinexRows(body);
@@ -2441,7 +2441,7 @@ async function xbtsTickerBody(pair) {
 async function xbtsMarketSummary(pair) {
   const listing = xbtsMarketListing(pair);
   if (!config.markets.enabled) return listing;
-  return cached('market:xbts:' + pair.tickerId, 7200000, async () => {
+  return cached('market:xbts:' + pair.tickerId, 28800000, async () => {
     try {
       const body = await xbtsTickerBody(pair);
       const ticker = body?.[pair.base + '_' + pair.quote] || body?.[pair.apiPair.toUpperCase()] || null;
