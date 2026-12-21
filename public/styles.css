@@ -4609,6 +4609,8 @@ tbody tr:hover {
 .peer-snapshot-head .rail-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); flex-wrap: nowrap; }
 html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
+.peer-snapshot-head .rail-heading::after,
+.rail-heading.miners-heading::after { content: none; }
 html body[data-page="network"] .peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peer-snapshot-head .rail-heading > div { display: flex; align-items: baseline; gap: 14px; }
 .peer-snapshot-head .rail-heading > div > span { display: none; }
