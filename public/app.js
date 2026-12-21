@@ -1463,7 +1463,7 @@ async function renderExtraction() {
   const topMiners = minerSlices.slice(0, 8);
   const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
   const palette = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
-  const mr = 52, mc = 2 * Math.PI * mr, sw = 26;
+  const mr = 52, mc = 2 * Math.PI * mr, sw = 40;
   let acc = 0;
   const sliceEls = [];
   const legend = [];
