@@ -2736,7 +2736,7 @@ async function renderNetworkHealth() {
     return [host || peer.address, peer];
   })).values()];
   document.title = 'Network health · 42-coin Explorer'; setRpcState('online', 'Core online');
-  app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty, miners and current peer connections', '<a href="/node-map">GEOGRAPHIC MAP</a>') +
+  app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty, miners and current peer connections') +
     '<nav class="rail-pagination network-range-nav"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
