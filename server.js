@@ -3601,11 +3601,17 @@ function enrichMarketRow(market, reference, rates) {
     const t0 = Array.isArray(viaCall?.tx) ? viaCall.tx[0] : null;
     let decoded = null;
     try { decoded = await decodeBlockTransactions(rpc, viaCall); } catch (e) { decoded = 'err ' + e.message; }
+    let grt = null;
+    if (typeof t0 === 'string' && /^[0-9a-f]{64}$/i.test(t0)) {
+      try { grt = 'ok'; await rpc.call('getrawtransaction', [t0, true, hash]); }
+      catch (e) { grt = 'fail: ' + e.message; }
+    }
     return sendJson(res, 200, {
       tip,
       tx0Type: typeof t0,
       tx0Len: typeof t0 === 'string' ? t0.length : null,
-      decoded0: Array.isArray(decoded) && decoded[0] ? (typeof decoded[0] === 'object' ? 'object vouts=' + (decoded[0].vout || []).length : 'string') : String(decoded).slice(0, 60)
+      decoded0: Array.isArray(decoded) && decoded[0] ? (typeof decoded[0] === 'object' ? 'object vouts=' + (decoded[0].vout || []).length : 'string') : String(decoded).slice(0, 60),
+      grtWithBlockhash: grt
     });
   }
 
