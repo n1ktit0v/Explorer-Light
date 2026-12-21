@@ -1545,10 +1545,9 @@ async function renderAddresses() {
   app.innerHTML =
     '<div class="addresses-page">' +
       ledgerHeader(
-        'ADDRESS INDEX',
+        'ADDRESSES',
         'Address lookup',
-        'Direct Core-index lookup · no explorer address database',
-        '<a href="/blocks">LIVE CHAIN</a>'
+        'Direct Core-index lookup · no explorer address database'
       ) +
       telemetryRail([
         { label: 'CHAIN TIP', value: number(status.blocks), note: '42-coin Core' },
