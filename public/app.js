@@ -2823,6 +2823,7 @@ async function route(background = false) {
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
   const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses' })[section] || section;
+  document.body.dataset.page = activeSection || 'home';
   document.querySelectorAll('.header-link').forEach(link => {
     const target = new URL(link.href).pathname.split('/')[1];
     if (target === activeSection) link.setAttribute('aria-current', 'page');
