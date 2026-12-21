@@ -2947,14 +2947,25 @@ async function externalMovement(minimum) {
     return {
       source: 'eIquidus movement index (eiquidus.42-coin.org)',
       items: await Promise.all(rows.filter(row => row && row.txid).map(async row => {
-        // /ext/gettx carries vin[] — take the input count from there.
+        // Input count: prefer local Core (getrawtransaction works with blockhash, no txindex),
+        // fall back to the external index /ext/gettx vin[].
         let inputs = null;
         try {
-          const tx = await cached('movement-tx:' + row.txid, 300000, async () =>
-            eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(row.txid)));
-          const vin = tx?.tx?.vin;
-          if (Array.isArray(vin)) inputs = vin.length;
-        } catch { /* leave null */ }
+          const blockHash = row.blockhash || '';
+          if (isHash(blockHash)) {
+            const tx = await cached('movement-tx:' + row.txid, 300000, () =>
+              rpc.call('getrawtransaction', [row.txid, blockHash], 15000));
+            if (Array.isArray(tx?.vin)) inputs = tx.vin.length;
+          }
+        } catch { /* try external below */ }
+        if (inputs == null) {
+          try {
+            const tx = await cached('movement-ext-tx:' + row.txid, 300000, async () =>
+              eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(row.txid)));
+            const vin = tx?.tx?.vin;
+            if (Array.isArray(vin)) inputs = vin.length;
+          } catch { /* leave null */ }
+        }
         return {
           txid: row.txid,
           blockHash: row.blockhash || '',
