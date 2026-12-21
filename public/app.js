@@ -1463,20 +1463,20 @@ async function renderExtraction() {
   const topMiners = minerSlices.slice(0, 8);
   const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
   const palette = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
-  const mr = 52, mc = 2 * Math.PI * mr, sw = 40;
+  const mr = 60, mc = 2 * Math.PI * mr, sw = 32;
   let acc = 0;
   const sliceEls = [];
   const legend = [];
   const pushSlice = (pct, color, title) => {
     const len = mc * pct + 0.8;
-    sliceEls.push('<circle cx="70" cy="70" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
-      ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 70 70)">' +
+    sliceEls.push('<circle cx="80" cy="80" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
+      ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 80 80)">' +
       '<title>' + title + '</title></circle>');
     if (pct >= 0.04) {
       const mid = (acc + pct / 2) * 360 - 90;
       const rad = (mid * Math.PI) / 180;
-      const lx = 70 + mr * Math.cos(rad);
-      const ly = 70 + mr * Math.sin(rad);
+      const lx = 80 + mr * Math.cos(rad);
+      const ly = 80 + mr * Math.sin(rad);
       sliceEls.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" class="extraction-slice-label">' + (pct * 100).toFixed(1) + '%</text>');
     }
     acc += pct;
@@ -1496,8 +1496,8 @@ async function renderExtraction() {
     legend: '<li><i style="background:#3a4a42"></i><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
   slices.forEach((sl) => { pushSlice(sl.pct, sl.color, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
-    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 140 140" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
-    '<text x="70" y="75" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
+    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
+    '<text x="80" y="85" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
     '<ul class="extraction-miner-legend">' + legend.join('') + '</ul></div></div>';
   const rows = blocks.map((b) =>
     '<tr>' +

@@ -4747,7 +4747,7 @@ tbody tr:hover {
 .extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
 .extraction-slice-label { fill: #0d141b; font: 700 8px var(--mono); pointer-events: none; }
 .extraction-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
-.extraction-donut circle:hover { stroke-width: 48; }
+.extraction-donut circle:hover { stroke-width: 38; }
 
 .extraction-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .extraction-window a.is-active { color: var(--text); border-color: var(--green); }
