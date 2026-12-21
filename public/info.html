@@ -136,6 +136,10 @@
       <strong>CORS:</strong> public API responses include <code>Access-Control-Allow-Origin: *</code>.
       This API is read-only. Arbitrary RPC, wallet access, transaction creation, signing, broadcasting, shell execution, and private-key access are not exposed.
     </section>
+
+    <section class="api-note">
+      <strong>Richest addresses:</strong> <a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native 42 balances, snapshot height/hash, update time, and stale flag. Includes immature rewards; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -154,6 +158,5 @@
       <a href="/api/v1">API JSON</a>
     </div>
   </footer>
-<section><h2>Richest addresses</h2><p><a href="/api/v1/richlist">GET /api/v1/richlist</a> returns the saved top 100 confirmed native 42 balances, snapshot height/hash, update time, and stale flag. Includes immature rewards; excludes mempool changes. Addresses do not identify individual owners. Returns HTTP 503 until a valid snapshot and Core connection are available. Page requests never start a UTXO scan.</p></section>
 </body>
 </html>
