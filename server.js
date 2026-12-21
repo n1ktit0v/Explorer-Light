@@ -3714,6 +3714,16 @@ function enrichMarketRow(market, reference, rates) {
   }
 
   if (url.pathname.startsWith('/api/tx/')) {
+    // t42 block-decoded txs may lack size; verbose getrawtransaction has it.
+    const withSize = async (tx) => {
+      if (!tx || tx.size != null) return tx;
+      try {
+        const full = await callVerbose(rpc, 'getrawtransaction', tx.txid, true);
+        if (full && full.size != null) return { ...tx, size: full.size, vsize: full.vsize ?? null };
+      } catch { /* size stays unavailable */ }
+      return tx;
+    };
+
     const txid = decodeURIComponent(url.pathname.slice('/api/tx/'.length)).toLowerCase();
     // Attach the block consensus (PoW/PoS) so PoS stake transactions are not labeled as plain transfers.
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
@@ -3734,7 +3744,7 @@ function enrichMarketRow(market, reference, rates) {
           blocktime: tx.blocktime || block.time,
           pos: String(block.flags || '').includes('proof-of-stake')
         }, cachedPreviousOutput);
-        return sendJson(res, 200, normalizeTransactionAddresses(enriched, config.falcon));
+        return sendJson(res, 200, normalizeTransactionAddresses(await withSize(enriched), config.falcon));
       }
       // Older Core builds may list block transactions as bare txid strings.
       const listed = Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
@@ -3744,7 +3754,7 @@ function enrichMarketRow(market, reference, rates) {
     try {
       const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
       const enriched = await enrichTransaction(rpc, await withBlockConsensus(rpc, tx), cachedPreviousOutput);
-      return sendJson(res, 200, normalizeTransactionAddresses(enriched, config.falcon));
+      return sendJson(res, 200, normalizeTransactionAddresses(await withSize(enriched), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
         error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';
