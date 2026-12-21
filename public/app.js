@@ -2748,7 +2748,7 @@ async function renderNetworkHealth() {
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
     '<p class="network-note">' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
-    '<div class="peer-snapshot-head">' + railHeading('', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
+    '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
     (() => {
       const groups = new Map();
