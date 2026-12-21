@@ -1488,7 +1488,7 @@ async function renderExtraction() {
     const pct = cnt / total;
     const color = palette[i % palette.length];
     slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-      legend: '<li><span class="extraction-dot ' + dot + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b>' + cnt + ' \u00b7 ' + (pct * 100).toFixed(1) + '%</b></li>' });
+      legend: '<li><span class="extraction-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b>' + cnt + ' \u00b7 ' + (pct * 100).toFixed(1) + '%</b></li>' });
   });
   if (otherPow > 0) slices.push({ pct: otherPow / total, stroke: '#6b7f76', dot: 'edot-other', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
     legend: '<li><span class="extraction-dot edot-other"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b>' + otherPow + ' \u00b7 ' + ((otherPow / total) * 100).toFixed(1) + '%</b></li>' });
