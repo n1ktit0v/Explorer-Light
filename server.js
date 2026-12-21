@@ -664,13 +664,18 @@ async function getBlocksVerbose2(hashes) {
   const indices = blocks ? needRefetch : hashes.map((_, i) => i);
   if (indices.length) {
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(hashes.length > 100 ? 4 : 8, indices.length) }, async () => {
+    const workers = Array.from({ length: Math.min(hashes.length > 100 ? 2 : 8, indices.length) }, async () => {
       while (cursor < indices.length) {
         const i = indices[cursor++];
         try {
-          const fresh = await callVerbose(rpc, 'getblock', hashes[i], 2);
+          const fresh = await rpc.call('getblock', [hashes[i], 2], 120000);
           if (blocks) blocks[i] = fresh; else (blocks ??= new Array(hashes.length))[i] = fresh;
-        } catch { /* keep original entry */ }
+        } catch {
+          try {
+            const fresh = await rpc.call('getblock', [hashes[i], 2], 120000);
+            if (blocks) blocks[i] = fresh; else (blocks ??= new Array(hashes.length))[i] = fresh;
+          } catch { /* keep original entry */ }
+        }
       }
     });
     await Promise.all(workers);
