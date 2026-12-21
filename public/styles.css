@@ -4611,9 +4611,9 @@ tbody tr:hover {
 .peer-snapshot-head .rail-heading > div { display: flex; align-items: baseline; gap: 14px; }
 .peer-snapshot-head .rail-heading > div > span { display: none; }
 body[data-page="network"] .ledger-kind { display: none; }
-body[data-page="network"] .ledger-header { display: flex; align-items: baseline; gap: 14px; }
+body[data-page="network"] .ledger-header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 body[data-page="network"] .ledger-title-row { display: contents; }
-body[data-page="network"] .ledger-title-row h2 { white-space: nowrap; }
+body[data-page="network"] .ledger-title-row h2 { font-size: 19px; letter-spacing: -.025em; white-space: nowrap; }
 body[data-page="network"] .ledger-identity { margin-top: 0; min-width: 0; font-size: 19px; letter-spacing: -.025em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-heading > div {
   display: grid;
