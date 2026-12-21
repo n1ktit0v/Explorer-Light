@@ -4604,7 +4604,7 @@ tbody tr:hover {
   border-bottom: 1px solid rgba(21, 140, 186, .14);
 }
 
-.extraction-heading { border-bottom: 1px solid rgba(21, 140, 186, .075); }
+.miners-heading { border-bottom: 1px solid rgba(21, 140, 186, .075); }
 .peer-snapshot-head { margin-top: 32px; }
 .rail-heading > div {
   display: grid;
@@ -4742,40 +4742,40 @@ tbody tr:hover {
 }
 .tape-miner:hover { color: var(--text); }
 
-.extraction-top { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
-.extraction-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
-.extraction-top .extraction-miners { margin: 0; }
+.miners-top { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
+.miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
+.miners-top .miners-block { margin: 0; }
 
-.extraction-donut-label { fill: var(--text); font: 700 13px var(--mono); }
-.extraction-slice-label { fill: #0d141b; font: 700 8px var(--mono); pointer-events: none; }
-.extraction-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
-.extraction-donut circle:hover { stroke-width: 38; }
+.miners-donut-label { fill: var(--text); font: 700 13px var(--mono); }
+.miners-slice-label { fill: #0d141b; font: 700 8px var(--mono); pointer-events: none; }
+.miners-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
+.miners-donut circle:hover { stroke-width: 38; }
 
-.extraction-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
-.extraction-window a.is-active { color: var(--text); border-color: var(--green); }
+.miners-window a { color: var(--muted); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; }
+.miners-window a.is-active { color: var(--text); border-color: var(--green); }
 
-.extraction-miners { margin: 6px 0 14px; }
-.extraction-miners h4 { margin: 0 0 8px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
-.extraction-miner-flex { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.extraction-miner-flex .extraction-miner-legend { margin-left: 24px; } /* 24px margin + 12px flex gap = 36px total */
-.extraction-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
-.extraction-dot.edot-pos { background: #4ade80; color: #4ade80; }
-.extraction-dot.edot-other { background: #6b7f76; color: #6b7f76; }
-.extraction-dot.edot-unknown { background: #4a5a52; color: #4a5a52; }
-.extraction-dot.edot-0 { background: #ff7a59; color: #ff7a59; }
-.extraction-dot.edot-1 { background: #5aa9ff; color: #5aa9ff; }
-.extraction-dot.edot-2 { background: #ffd84d; color: #ffd84d; }
-.extraction-dot.edot-3 { background: #c07bff; color: #c07bff; }
-.extraction-dot.edot-4 { background: #3fe0c8; color: #3fe0c8; }
-.extraction-dot.edot-5 { background: #ff6fa5; color: #ff6fa5; }
-.extraction-dot.edot-6 { background: #a8d84a; color: #a8d84a; }
-.extraction-dot.edot-7 { background: #ffb35c; color: #ffb35c; }
-.extraction-dot.edot-8 { background: #8fa3b8; color: #8fa3b8; }
-.extraction-miner-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font: 14px/1.5 var(--mono); min-width: 300px; }
-.extraction-miner-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
+.miners-block { margin: 6px 0 14px; }
+.miners-block h4 { margin: 0 0 8px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.miners-flex { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.miners-flex .miners-legend { margin-left: 24px; } /* 24px margin + 12px flex gap = 36px total */
+.miners-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
+.miners-dot.mdot-pos { background: #4ade80; color: #4ade80; }
+.miners-dot.mdot-other { background: #6b7f76; color: #6b7f76; }
+.miners-dot.mdot-unknown { background: #4a5a52; color: #4a5a52; }
+.miners-dot.mdot-0 { background: #ff7a59; color: #ff7a59; }
+.miners-dot.mdot-1 { background: #5aa9ff; color: #5aa9ff; }
+.miners-dot.mdot-2 { background: #ffd84d; color: #ffd84d; }
+.miners-dot.mdot-3 { background: #c07bff; color: #c07bff; }
+.miners-dot.mdot-4 { background: #3fe0c8; color: #3fe0c8; }
+.miners-dot.mdot-5 { background: #ff6fa5; color: #ff6fa5; }
+.miners-dot.mdot-6 { background: #a8d84a; color: #a8d84a; }
+.miners-dot.mdot-7 { background: #ffb35c; color: #ffb35c; }
+.miners-dot.mdot-8 { background: #8fa3b8; color: #8fa3b8; }
+.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font: 14px/1.5 var(--mono); min-width: 300px; }
+.miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
-.extraction-miner-legend a { color: var(--text); text-decoration: none; }
-.extraction-miner-legend b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 14px; }
+.miners-legend a { color: var(--text); text-decoration: none; }
+.miners-legend b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 14px; }
 
 .tape-activity,
 .output-microbar {
@@ -10218,7 +10218,7 @@ html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-r
 html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-row):hover { background: var(--ink-soft); }
 html[data-layout-theme="new"] .ledger-section { border-radius: 10px; padding: 18px; margin-top: 18px; }
 html[data-layout-theme="new"] .rail-heading { border-color: var(--line-strong); }
-html[data-layout-theme="new"] .rail-heading.extraction-heading { border-bottom-color: rgba(21, 140, 186, .075); }
+html[data-layout-theme="new"] .rail-heading.miners-heading { border-bottom-color: rgba(21, 140, 186, .075); }
 html[data-layout-theme="new"] .search {
   background: var(--ink);
   border: 1px solid var(--line-strong);
