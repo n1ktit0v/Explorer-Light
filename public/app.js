@@ -2822,9 +2822,9 @@ async function renderMovements() {
       '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
       '<span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
+      '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
-      '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
     '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>');
 }
 async function route(background = false) {
