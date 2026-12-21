@@ -1274,9 +1274,10 @@ function versionAtLeast(subversion, major, minor, patch) {
 function movementAmountClass(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return '';
-  // 42-coin total supply is 42: log scale 0.01 .. 42 mapped to 6 buckets (0 = green, 5 = red)
-  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / Math.log10(42 / 0.01)));
-  return 'amt-' + Math.min(5, Math.floor(t * 6));
+  if (amount > 1) return 'amt-5'; // everything above 1 is red
+  // below 1: log scale 0.01 .. 1 mapped to 5 buckets (0 = green, 4 = orange)
+  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / 2));
+  return 'amt-' + Math.min(4, Math.floor(t * 5));
 }
 
 function yerb(value, digits = 8) {
