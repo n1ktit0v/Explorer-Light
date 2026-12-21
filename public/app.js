@@ -1443,11 +1443,12 @@ function bindRichlistChart(items, totalSatoshis) {
 }
 
 async function renderExtraction() {
-  renderLoading('Reading extraction stats');
-  const windowSize = [100, 500, 1000].includes(Number(new URLSearchParams(location.search).get('window')))
-    ? Number(new URLSearchParams(location.search).get('window')) : 100;
-  const blocks = await api('/api/extraction?limit=' + windowSize);
-  setRpcState('online', 'Core online');
+  // Extraction widget now lives on the Network page.
+  history.replaceState(null, '', '/network' + location.search);
+  return await renderNetworkHealth();
+}
+
+function extractionSectionHtml(blocks, windowSize, basePath) {
   const total = Math.max(1, blocks.length);
   const pow = blocks.filter((b) => b.consensus === 'pow');
   const pos = blocks.filter((b) => b.consensus === 'pos');
@@ -1500,11 +1501,10 @@ async function renderExtraction() {
     '<text x="80" y="85" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
     '<ul class="extraction-miner-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
-    { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"extraction-window\"><a href=\"/extraction?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"/extraction?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"/extraction?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
+    { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"extraction-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
-  app.innerHTML =
-    '<section class="ledger-section">' +
+  return '<section class="ledger-section extraction-section">' +
     '<div class="rail-heading extraction-heading"><h3>Extraction</h3><small>PoW/PoS · miners</small></div>' +
     '<div class="extraction-top">' + telemetry + combined + '</div>' +
     '</section>';
@@ -2724,7 +2724,13 @@ function networkTrendChart(items, field, title, format, secondField) {
 async function renderNetworkHealth() {
   renderLoading('Reading network observations');
   const days = [1,7,30].includes(Number(new URLSearchParams(location.search).get('days'))) ? Number(new URLSearchParams(location.search).get('days')) : 7;
-  const [history, snapshot] = await Promise.all([api('/api/network-history?days=' + days), api('/api/v1/network/peers')]);
+  const windowSize = [100, 500, 1000].includes(Number(new URLSearchParams(location.search).get('window')))
+    ? Number(new URLSearchParams(location.search).get('window')) : 100;
+  const [history, snapshot, extractionBlocks] = await Promise.all([
+    api('/api/network-history?days=' + days),
+    api('/api/v1/network/peers'),
+    api('/api/extraction?limit=' + windowSize).catch(() => [])
+  ]);
   const peers = [...new Map(snapshot.items.map(peer => {
     const host = peer.address?.startsWith('[') ? peer.address.slice(0, peer.address.indexOf(']') + 1) : peer.address?.split(':')[0];
     return [host || peer.address, peer];
@@ -2734,6 +2740,7 @@ async function renderNetworkHealth() {
     '<nav class="rail-pagination network-range-nav"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
+    (extractionBlocks.length ? extractionSectionHtml(extractionBlocks, windowSize, '/network') : '') +
     railHeading('CONNECTION TOOLS', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') +
     '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
