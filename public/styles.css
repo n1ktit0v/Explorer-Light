@@ -4760,8 +4760,8 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 .miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
 .miners-top .miners-block { margin: 0; }
 
-.miners-donut-label { fill: var(--text); font: 700 13px var(--mono); }
-.miners-donut-sub { fill: var(--muted); font: 400 8px var(--mono); letter-spacing: .08em; }
+.miners-donut-label { fill: var(--text); font: 700 25px var(--mono); }
+.miners-donut-sub { fill: var(--muted); font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .miners-slice-label { fill: #0d141b; font: 700 8px var(--mono); pointer-events: none; }
 .miners-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
 .miners-donut circle:hover { stroke-width: 38; }

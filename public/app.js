@@ -1497,7 +1497,7 @@ function minersSectionHtml(blocks, windowSize, basePath) {
   slices.forEach((sl) => { pushSlice(sl.pct, sl.stroke, sl.title); legend.push(sl.legend); });
   const combined = '<div class="miners-block"><div class="miners-flex">' +
     '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
-    '<text x="80" y="82" text-anchor="middle" class="miners-donut-label">' + blocks.length + '</text><text x="80" y="97" text-anchor="middle" class="miners-donut-sub">blocks</text></svg>' +
+    '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + blocks.length + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">blocks</text></svg>' +
     '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
