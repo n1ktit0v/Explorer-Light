@@ -4610,12 +4610,12 @@ tbody tr:hover {
 .miners-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); }
 .peer-snapshot-head { margin-top: 32px; }
 .network-note { font-size: 12px; color: var(--muted); }
-.recent-tx-row .amt-0 { color: hsl(55, 80%, 55%); }
-.recent-tx-row .amt-1 { color: hsl(48, 85%, 52%); }
-.recent-tx-row .amt-2 { color: hsl(40, 88%, 50%); }
-.recent-tx-row .amt-3 { color: hsl(32, 85%, 52%); }
-.recent-tx-row .amt-4 { color: hsl(20, 80%, 52%); }
-.recent-tx-row .amt-5 { color: hsl(8, 75%, 54%); }
+.recent-tx-row .amt-0 { color: hsl(58, 92%, 58%); }
+.recent-tx-row .amt-1 { color: hsl(54, 92%, 55%); }
+.recent-tx-row .amt-2 { color: hsl(50, 92%, 52%); }
+.recent-tx-row .amt-3 { color: hsl(42, 90%, 50%); }
+.recent-tx-row .amt-4 { color: hsl(25, 85%, 52%); }
+.recent-tx-row .amt-5 { color: hsl(8, 78%, 54%); }
 .peer-snapshot-head .rail-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); flex-wrap: nowrap; }
 html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
