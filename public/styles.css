@@ -162,7 +162,7 @@ button {
   flex: 1 1 auto;
   min-width: 0;
   text-align: center;
-  color: #ff5c5c;
+  color: #ff7a59;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -175,7 +175,7 @@ button {
 
 .hardfork-word {
   text-decoration: underline;
-  text-decoration-color: #ff5c5c;
+  text-decoration-color: #ff7a59;
 }
 
 .hardfork-link {
@@ -2284,7 +2284,7 @@ tbody tr:hover {
 }
 
 .pin-dot.pin-green { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
-.pin-dot.pin-red { background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; }
+.pin-dot.pin-red { background: #ff7a59; box-shadow: 0 0 10px #ff7a59; }
 .network-map-foot {
   padding: 14px 18px;
   border-top: 1px solid var(--line);
@@ -9828,7 +9828,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-pin.status-penalized { --pin-color: #f0a265; }
 .network-pin.status-offline { --pin-color: #94a3b8; opacity: .45; }
 .network-pin.status-pose-banned { --pin-color: #ff879b; }
-.network-pin:not(.version-0130) { --pin-color: #ff5c5c; }
+.network-pin:not(.version-0130) { --pin-color: #ff7a59; }
 .network-pin.version-0130 { --pin-color: #4ade80; }
 .network-map-workspace .network-pin { width: 9px; height: 9px; background: var(--pin-color); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 6px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster { width: 15px; height: 15px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
@@ -9880,7 +9880,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 
 .peer-version-group { margin: 18px 0 6px; }
 .peer-version-title code.version-0130 { color: #4ade80; }
-.peer-version-title code:not(.version-0130) { color: #ff5c5c; }
+.peer-version-title code:not(.version-0130) { color: #ff7a59; }
 .peer-version-details summary { cursor: pointer; color: var(--holo-cyan); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 0; }
 .peer-version-details summary:hover { color: var(--green-hot); }
 
@@ -9896,7 +9896,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .04em; }
 .peer-chart-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
 .peer-chart-legend i.dot-current { background: #4ade80; color: #4ade80; }
-.peer-chart-legend i.dot-outdated { background: #ff5c5c; color: #ff5c5c; }
+.peer-chart-legend i.dot-outdated { background: #ff7a59; color: #ff7a59; }
 .peer-chart-legend code { overflow-wrap: anywhere; color: var(--text); }
 .peer-chart-legend span { margin-left: auto; color: var(--muted); font-family: var(--mono); }
 .peer-legend-row { margin: 10px 0 0; }

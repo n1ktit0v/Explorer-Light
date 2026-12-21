@@ -2750,7 +2750,7 @@ async function renderNetworkHealth() {
       }
       const sortedGroups = [...groups.entries()]
         .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-      const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ade80' : '#ff5c5c';
+      const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ade80' : '#ff7a59';
       const groupsHtml = sortedGroups.map(([version, list]) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
