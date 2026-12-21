@@ -2807,7 +2807,7 @@ async function renderNetworkHealth() {
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })();
   if (new URLSearchParams(location.search).has('window')) {
-    document.querySelector('.miners-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
