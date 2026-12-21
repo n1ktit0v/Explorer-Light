@@ -646,21 +646,30 @@ async function statusPayload() {
   };
 }
 
-// Verbose block fetch: single getblock(hash, 2) with strict int verbosity (t42
-// returns raw tx hex at v2; a boolean fallback would give undecodable txids).
-// Low concurrency (42d RPC backlog is tiny) + generous timeout + one retry.
+// Verbose block fetch. t42 quirk: some getblock calls only accept boolean verbosity
+// (then tx arrive as txids, undecodable without txindex), others accept int 2 (raw tx
+// hex). So: callVerbose first; if any tx entry is a 64-hex txid, refetch with strict
+// int 2 and keep whichever reply carries decodable tx.
 async function getBlocksVerbose2(hashes) {
   const out = new Array(hashes.length);
   let cursor = 0;
   const workers = Array.from({ length: Math.min(4, hashes.length) }, async () => {
     while (cursor < hashes.length) {
       const i = cursor++;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          out[i] = await rpc.call('getblock', [hashes[i], 2], 90000);
-          break;
-        } catch { /* retry */ }
+      let block = null;
+      for (let attempt = 0; attempt < 2 && !block; attempt++) {
+        try { block = await callVerbose(rpc, 'getblock', hashes[i], 2, 90000); } catch { /* retry */ }
       }
+      if (!block) continue;
+      const txidEntries = Array.isArray(block.tx) && block.tx.some((e) => typeof e === 'string' && /^[0-9a-f]{64}$/i.test(e));
+      if (txidEntries) {
+        try {
+          const strict = await rpc.call('getblock', [hashes[i], 2], 90000);
+          const strictOk = Array.isArray(strict?.tx) && !strict.tx.some((e) => typeof e === 'string' && /^[0-9a-f]{64}$/i.test(e));
+          if (strictOk) block = strict;
+        } catch { /* keep callVerbose result */ }
+      }
+      out[i] = block;
     }
   });
   await Promise.all(workers);
