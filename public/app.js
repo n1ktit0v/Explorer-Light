@@ -1271,12 +1271,12 @@ function versionAtLeast(subversion, major, minor, patch) {
   return true;
 }
 
-function movementAmountColor(value) {
+function movementAmountClass(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return '';
-  // log scale: 0.01 -> hue 140 (green), 1+ -> hue 8 (red)
-  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / 4)); // 0.01..100+
-  return 'color: hsl(' + Math.round(140 - t * 132) + ', 85%, 62%);';
+  // log scale buckets: 0.01 .. 100+  (0 = green, 5 = red)
+  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / 4));
+  return 'amt-' + Math.min(5, Math.floor(t * 6));
 }
 
 function yerb(value, digits = 8) {
@@ -2833,7 +2833,7 @@ async function renderMovements() {
       '<a href="/block/' + tx.height + '"><span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span></a>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
-      '<span><small>TOTAL OUT</small><b style="' + movementAmountColor(tx.outputYerb) + '">' + esc(tx.outputYerb) + ' 42</b></span>' +
+      '<span><small>TOTAL OUT</small><b class="' + movementAmountClass(tx.outputYerb) + '">' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
     '</div>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
     '<p class="network-note">' + (extBase ? 'Movement index by eIquidus (<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>)' : (data.source ? esc(data.source) : '')) + (data.source || extBase ? '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +

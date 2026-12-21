@@ -4610,6 +4610,12 @@ tbody tr:hover {
 .miners-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); }
 .peer-snapshot-head { margin-top: 32px; }
 .network-note { font-size: 12px; color: var(--muted); }
+.recent-tx-row b.amt-0 { color: hsl(140, 85%, 62%); }
+.recent-tx-row b.amt-1 { color: hsl(116, 85%, 58%); }
+.recent-tx-row b.amt-2 { color: hsl(92, 85%, 55%); }
+.recent-tx-row b.amt-3 { color: hsl(55, 90%, 55%); }
+.recent-tx-row b.amt-4 { color: hsl(28, 92%, 58%); }
+.recent-tx-row b.amt-5 { color: hsl(8, 92%, 60%); }
 .peer-snapshot-head .rail-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); flex-wrap: nowrap; }
 html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
