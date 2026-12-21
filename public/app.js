@@ -2742,7 +2742,6 @@ async function renderNetworkHealth() {
     '<p>' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
     '<div class="peer-snapshot-head">' + railHeading('', 'Peer snapshot', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
-    '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
     (() => {
       const groups = new Map();
@@ -2806,6 +2805,7 @@ async function renderNetworkHealth() {
         '<aside class="peer-chart-col">' + donut + legend + '</aside></div>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })();
+    '<p>Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
 }
 
 async function renderMovements() {
