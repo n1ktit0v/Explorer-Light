@@ -4915,7 +4915,9 @@ tbody tr:hover {
   display: block;
   margin-top: 6px;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #8ba0ae;
   font-size: 10px;
   line-height: 1.45;
