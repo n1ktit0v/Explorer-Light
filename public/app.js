@@ -1497,7 +1497,7 @@ async function renderExtraction() {
     legend: '<li><span class="extraction-dot edot-unknown"></span><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
   slices.forEach((sl) => { pushSlice(sl.pct, sl.stroke, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
-    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
+    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 160 160" width="190" height="190" aria-label="Block share">' + sliceEls.join('') +
     '<text x="80" y="85" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
     '<ul class="extraction-miner-legend">' + legend.join('') + '</ul></div></div>';
   const rows = blocks.map((b) =>
