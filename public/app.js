@@ -2815,7 +2815,7 @@ async function renderMovements() {
   const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '0.01';
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
-  app.innerHTML = ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
+  app.innerHTML = '<div class="transactions-page">' + ledgerHeader('MOVEMENT', 'Large movements', 'Non-coinbase transactions by total native output value') +
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
     '<p>' + (data.source ? esc(data.source) + '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<a class="recent-tx-row" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">' +
@@ -2827,7 +2827,7 @@ async function renderMovements() {
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
-    '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>';
+    '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section></div>';
 }
 async function route(background = false) {
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
