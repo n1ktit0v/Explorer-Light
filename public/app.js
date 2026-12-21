@@ -2824,7 +2824,7 @@ async function renderMovements() {
       '<code class="recent-tx-id">' + esc(tx.txid) + '</code>' +
       '<span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span>' +
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
-      '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
+      '<span><small>' + (tx.inputs == null ? 'OUT' : 'IN / OUT') + '</small><b>' + (tx.inputs == null ? number(tx.outputs) : number(tx.inputs) + ' / ' + number(tx.outputs)) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b>' + esc(tx.outputYerb) + ' 42</b></span>' +
       '<span class="ledger-open">\u2197</span>' +
     '</a>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section></div>';
