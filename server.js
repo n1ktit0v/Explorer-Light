@@ -657,7 +657,7 @@ async function getBlocksVerbose2(hashes) {
       const i = cursor++;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          out[i] = await rpc.call('getblock', [hashes[i], 2], 60000);
+          out[i] = await callVerbose(rpc, 'getblock', hashes[i], 2, 60000);
           break;
         } catch { /* retry once */ }
       }
