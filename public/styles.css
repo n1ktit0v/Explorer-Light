@@ -9717,7 +9717,7 @@ html[data-layout-theme="original"] .original-page-status {
   }
 }
 
-.richlist-scroll { overflow-x: auto; }
+.richlist-scroll { overflow-x: auto; min-width: 0; }
 .richlist-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
 .richlist-table th, .richlist-table td { padding: .8rem; text-align: left; border-bottom: 1px solid currentColor; }
 .richlist-table td:last-child, .richlist-table th:last-child { text-align: right; white-space: nowrap; }
@@ -9747,6 +9747,9 @@ html[data-layout-theme="original"] .original-page-status {
   .richlist-content .richlist-table { font-size: .72rem; }
   .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 7rem; }
   .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .5rem .3rem; }
+}
+@media (max-width: 520px) {
+  .richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { display: none; }
 }
 .richlist-content .richlist-distribution { margin: 0; padding: .9rem; position: sticky; top: 90px; max-height: calc(100vh - 105px); overflow-y: auto; font-size: .8rem; }
 .richlist-content .richlist-distribution h3 { font-size: 1rem; }
