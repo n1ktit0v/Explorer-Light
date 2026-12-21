@@ -3770,7 +3770,7 @@ function enrichMarketRow(market, reference, rates) {
   }
   if (url.pathname === '/api/peers') return sendJson(res, 200, await currentPeers());
   if (url.pathname === '/api/movement') {
-    const minimum = url.searchParams.get('minimum') || '0.01';
+    const minimum = url.searchParams.get('minimum') || '0.001';
     if (!/^\d{1,12}(?:\.\d{1,8})?$/.test(minimum)) return sendJson(res, 400, { error: 'Invalid minimum amount.' });
     const external = await externalMovement(minimum).catch(() => null);
     if (external) return sendJson(res, 200, { minimum, source: external.source, items: external.items, thresholds: { low: config.movement.lowWarning, high: config.movement.highWarning } });

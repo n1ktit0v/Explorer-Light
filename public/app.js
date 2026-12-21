@@ -2820,8 +2820,8 @@ async function renderNetworkHealth() {
 
 async function renderMovements() {
   renderLoading('Scanning the latest 100 confirmed blocks');
-  const raw = new URLSearchParams(location.search).get('minimum') || '0.01';
-  const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '0.01';
+  const raw = new URLSearchParams(location.search).get('minimum') || '0.001';
+  const minimum = /^\d{1,12}(?:\.\d{1,8})?$/.test(raw) ? raw : '0.001';
   const data = await api('/api/movement?minimum=' + encodeURIComponent(minimum));
   document.title = 'Large movements · 42-coin Explorer'; setRpcState('online', 'Core online');
   const extBase = /eiquidus/i.test(data.source || '') ? 'https://eiquidus.42-coin.org' : null;
