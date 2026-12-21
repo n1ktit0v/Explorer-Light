@@ -646,24 +646,20 @@ async function statusPayload() {
   };
 }
 
-// Verbose block fetch: single getblock(hash, 2) calls, low concurrency (42d's RPC
-// listen backlog is tiny) and a generous per-call timeout. t42 may return tx as
-// strings even at verbosity 2; decodeBlockTransactions handles those.
+// Verbose block fetch: single getblock(hash, 2) with strict int verbosity (t42
+// returns raw tx hex at v2; a boolean fallback would give undecodable txids).
+// Low concurrency (42d RPC backlog is tiny) + generous timeout + one retry.
 async function getBlocksVerbose2(hashes) {
   const out = new Array(hashes.length);
   let cursor = 0;
   const workers = Array.from({ length: Math.min(4, hashes.length) }, async () => {
     while (cursor < hashes.length) {
       const i = cursor++;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const block = await callVerbose(rpc, 'getblock', hashes[i], 2, 60000);
-          // If verbosity fell back to 1, tx entries are txids (undecodable without
-          // txindex); refetch once more so they arrive as raw hex.
-          const txidEntries = Array.isArray(block?.tx) && block.tx.some((e) => typeof e === 'string' && /^[0-9a-f]{64}$/i.test(e));
-          out[i] = txidEntries ? await callVerbose(rpc, 'getblock', hashes[i], 2, 60000) : block;
+          out[i] = await rpc.call('getblock', [hashes[i], 2], 90000);
           break;
-        } catch { /* retry once */ }
+        } catch { /* retry */ }
       }
     }
   });
