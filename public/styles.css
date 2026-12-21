@@ -2129,7 +2129,7 @@ tbody tr:hover {
 }
 
 .network-pin.version-0130 {
-  background: #7ff4ad;
+  background: #4ade80;
   box-shadow: 0 0 0 3px rgba(127, 244, 173, .12), 0 0 14px rgba(127, 244, 173, .8);
 }
 
@@ -2283,7 +2283,7 @@ tbody tr:hover {
   font: 8px/1.4 var(--mono);
 }
 
-.pin-dot.pin-green { background: #7ff4ad; box-shadow: 0 0 10px #7ff4ad; }
+.pin-dot.pin-green { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
 .pin-dot.pin-red { background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; }
 .network-map-foot {
   padding: 14px 18px;
@@ -9823,13 +9823,13 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .network-map-workspace .network-map-canvas { aspect-ratio: 1 / 1; }
 .network-map-workspace .network-map-base { opacity: .9; }
 .network-map-workspace .network-map-grid { opacity: .45; }
-.network-pin.status-online { --pin-color: #7ff4ad; }
+.network-pin.status-online { --pin-color: #4ade80; }
 .network-pin.status-slow { --pin-color: #f0d18a; }
 .network-pin.status-penalized { --pin-color: #f0a265; }
 .network-pin.status-offline { --pin-color: #94a3b8; opacity: .45; }
 .network-pin.status-pose-banned { --pin-color: #ff879b; }
 .network-pin:not(.version-0130) { --pin-color: #ff5c5c; }
-.network-pin.version-0130 { --pin-color: #7ff4ad; }
+.network-pin.version-0130 { --pin-color: #4ade80; }
 .network-map-workspace .network-pin { width: 9px; height: 9px; background: var(--pin-color); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 6px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster { width: 15px; height: 15px; background: #10252d; border: 1px solid var(--pin-color); box-shadow: 0 0 0 3px rgba(120,220,190,.08), 0 2px 8px rgba(0,0,0,.7); }
 .network-map-workspace .network-pin.cluster span { color: var(--pin-color); font-size: 9px; }
@@ -9895,7 +9895,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .peer-chart-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 .peer-chart-legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .04em; }
 .peer-chart-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
-.peer-chart-legend i.dot-current { background: #7ff4ad; color: #7ff4ad; }
+.peer-chart-legend i.dot-current { background: #4ade80; color: #4ade80; }
 .peer-chart-legend i.dot-outdated { background: #ff5c5c; color: #ff5c5c; }
 .peer-chart-legend code { overflow-wrap: anywhere; color: var(--text); }
 .peer-chart-legend span { margin-left: auto; color: var(--muted); font-family: var(--mono); }
