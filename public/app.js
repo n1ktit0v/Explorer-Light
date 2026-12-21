@@ -1462,7 +1462,7 @@ async function renderExtraction() {
   const minerSlices = [...minerMap.entries()].sort((a, b) => b[1] - a[1]);
   const topMiners = minerSlices.slice(0, 8);
   const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
-  const palette = ['#e0a08f', '#9fc3e8', '#e8d48f', '#c9a7e8', '#7ce0d0', '#e89fb8', '#b8c98a', '#f0b27a', '#9aa5b1'];
+  const palette = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
   const mr = 52, mc = 2 * Math.PI * mr, sw = 26;
   let acc = 0;
   const sliceEls = [];
@@ -1482,7 +1482,7 @@ async function renderExtraction() {
     acc += pct;
   };
   const slices = [];
-  if (pos.length) slices.push({ pct: pos.length / total, color: '#8fd6a0', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><i style="background:#8fd6a0"></i><span>PoS</span><b>' + pos.length + ' \u00b7 ' + posPct + '%</b></li>' });
+  if (pos.length) slices.push({ pct: pos.length / total, color: '#4ade80', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><i style="background:#8fd6a0"></i><span>PoS</span><b>' + pos.length + ' \u00b7 ' + posPct + '%</b></li>' });
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
@@ -1496,7 +1496,7 @@ async function renderExtraction() {
     legend: '<li><i style="background:#3a4a42"></i><span>Unknown miner</span><b>' + unknownPow + ' \u00b7 ' + ((unknownPow / total) * 100).toFixed(1) + '%</b></li>' });
   slices.forEach((sl) => { pushSlice(sl.pct, sl.color, sl.title); legend.push(sl.legend); });
   const combined = '<div class="extraction-miners"><div class="extraction-miner-flex">' +
-    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 140 140" width="180" height="180" aria-label="Block share">' + sliceEls.join('') +
+    '<svg class="extraction-donut extraction-donut-lg" viewBox="0 0 140 140" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
     '<text x="70" y="75" text-anchor="middle" class="extraction-donut-label">' + blocks.length + '</text></svg>' +
     '<ul class="extraction-miner-legend">' + legend.join('') + '</ul></div></div>';
   const rows = blocks.map((b) =>
