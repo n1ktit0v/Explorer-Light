@@ -4610,9 +4610,9 @@ tbody tr:hover {
 .miners-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); }
 .peer-snapshot-head { margin-top: 32px; }
 .network-note { font-size: 12px; color: var(--muted); }
-.recent-tx-row .amt-low { color: #4ade80; }
-.recent-tx-row .amt-mid { color: hsl(50, 92%, 52%); }
-.recent-tx-row .amt-high { color: #ff7a59; }
+.recent-tx-row .amt-low { color: #198754; }   /* bootstrap bg-success */
+.recent-tx-row .amt-mid { color: #ffc107; }   /* bootstrap bg-warning */
+.recent-tx-row .amt-high { color: #dc3545; }  /* bootstrap bg-danger */
 .peer-snapshot-head .rail-heading { border-bottom: 1px solid rgba(130, 244, 255, .12); flex-wrap: nowrap; }
 html[data-layout-theme="original"] .peer-snapshot-head .rail-heading,
 html[data-layout-theme="original"] .rail-heading.miners-heading { border-bottom: 0; }
