@@ -676,6 +676,25 @@ async function getBlocksVerbose2(hashes) {
   return out;
 }
 
+// Decode only the coinbase (tx[0]) of each block, in small batches (42d RPC backlog is tiny).
+async function decodeCoinbases(blocks) {
+  // Decode tx[0] (coinbase) and tx[1] (coinstake for PoS) when they are raw hex strings.
+  const jobs = [];
+  blocks.forEach((block, i) => {
+    if (!Array.isArray(block?.tx)) return;
+    for (const pos of [0, 1]) {
+      const entry = block.tx[pos];
+      if (typeof entry === 'string' && /^[0-9a-f]+$/i.test(entry) && entry.length !== 64) jobs.push([i, pos, entry]);
+    }
+  });
+  for (let start = 0; start < jobs.length; start += 20) {
+    const chunk = jobs.slice(start, start + 20);
+    const decoded = await rpc.batch(chunk.map(([, , hex]) => ({ method: 'decoderawtransaction', params: [hex] }))).catch(() => []);
+    chunk.forEach(([i, pos], k) => { if (decoded[k]) blocks[i].tx[pos] = decoded[k]; });
+  }
+  return blocks;
+}
+
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
 // PoS coinbase is nonstandard, the stake reward is paid by coinstake (tx[1]).
 function blockMiner(block) {
@@ -725,7 +744,7 @@ async function extractionData(limit = 100) {
   const heights = Array.from({ length: count }, (_, i) => tip - i);
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const rawBlocks = await getBlocksVerbose2(hashes);
-  const blocks = await Promise.all(rawBlocks.map(async (block) => block ? (block.tx = await decodeBlockTransactions(rpc, block), block) : null));
+  const blocks = await decodeCoinbases(rawBlocks.filter(Boolean));
   return blocks.map((block, index) => ({
     ...(block || {}),
     height: block?.height ?? heights[index],
@@ -3601,37 +3620,6 @@ function enrichMarketRow(market, reference, rates) {
     const rates = await resolveQuoteRates(summaries);
     const reference = marketReferenceSummary(rows, rates);
     return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
-  }
-
-  if (url.pathname === '/api/debug-blocks2') {
-    const tip = await rpc.call('getblockcount');
-    const heights = Array.from({ length: 20 }, (_, i) => tip - i);
-    const hashes = await rpc.batch(heights.map((h) => ({ method: 'getblockhash', params: [h] })));
-    const blocks = await getBlocksVerbose2(hashes);
-    return sendJson(res, 200, blocks.map((b) => ({
-      h: b?.height,
-      txTypes: Array.isArray(b?.tx) ? b.tx.map((e) => typeof e === 'string' ? e.length : typeof e) : null
-    })));
-  }
-
-  if (url.pathname === '/api/debug-blocks') {
-    const tip = Number(url.searchParams.get('h') || await rpc.call('getblockcount'));
-    const hash = await rpc.call('getblockhash', [tip]);
-    const viaCall = await callVerbose(rpc, 'getblock', hash, 2, 60000);
-    const t0 = Array.isArray(viaCall?.tx) ? viaCall.tx[0] : null;
-    let decoded = null;
-    try { decoded = await decodeBlockTransactions(rpc, viaCall); } catch (e) { decoded = 'err ' + e.message; }
-    let grt = null;
-    const txid = viaCall?.merkleroot;
-    try { grt = 'plain:' + (await rpc.call('getrawtransaction', [txid, true]).then(()=>'ok').catch(e=>'fail')); } catch {}
-    try { grt += ' bh:' + (await rpc.call('getrawtransaction', [txid, true, hash]).then(()=>'ok').catch(e=>'fail:'+e.message.slice(0,40))); } catch {}
-    return sendJson(res, 200, {
-      tip,
-      tx0Type: typeof t0,
-      tx0Len: typeof t0 === 'string' ? t0.length : null,
-      decoded0: Array.isArray(decoded) && decoded[0] ? (typeof decoded[0] === 'object' ? 'object vouts=' + (decoded[0].vout || []).length : 'string') : String(decoded).slice(0, 60),
-      grtWithBlockhash: grt
-    });
   }
 
   if (url.pathname === '/api/extraction') {
