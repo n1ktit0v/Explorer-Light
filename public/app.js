@@ -1272,12 +1272,12 @@ function versionAtLeast(subversion, major, minor, patch) {
 }
 
 function movementAmountClass(value) {
+  // same thresholds as eIquidus movement page: >0.1 danger(red), >0.01 warning(yellow), else success(green)
   const amount = Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) return '';
-  if (amount > 1) return 'amt-5'; // everything above 1 is red
-  // below 1: log scale 0.01 .. 1 mapped to 5 buckets (0 = green, 4 = orange)
-  const t = Math.min(1, Math.max(0, (Math.log10(amount) + 2) / 2));
-  return 'amt-' + Math.min(4, Math.floor(t * 5));
+  if (!Number.isFinite(amount) || amount <= 0) return 'amt-low';
+  if (amount > 0.1) return 'amt-high';
+  if (amount > 0.01) return 'amt-mid';
+  return 'amt-low';
 }
 
 function yerb(value, digits = 8) {
