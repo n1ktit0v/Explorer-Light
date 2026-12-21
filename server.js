@@ -3717,8 +3717,15 @@ function enrichMarketRow(market, reference, rates) {
     // t42 block-decoded txs may lack size; verbose getrawtransaction has it.
     const withSize = async (tx) => {
       if (!tx || tx.size != null) return tx;
+      // t42 has no txindex: direct getrawtransaction only works with the block hash.
+      const bh = tx.blockhash || (typeof knownBlock !== "undefined" && isHash(knownBlock) ? knownBlock : null);
       try {
-        const full = await callVerbose(rpc, 'getrawtransaction', tx.txid, true);
+        let full = null;
+        if (bh) {
+          try { full = await rpc.call('getrawtransaction', [tx.txid, true, bh], 15000); }
+          catch { full = await rpc.call('getrawtransaction', [tx.txid, 1, bh], 15000); }
+        }
+        if (!full || full.size == null) full = await callVerbose(rpc, 'getrawtransaction', tx.txid, true);
         if (full && full.size != null) return { ...tx, size: full.size, vsize: full.vsize ?? null };
       } catch { /* size stays unavailable */ }
       return tx;
