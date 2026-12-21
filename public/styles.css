@@ -4604,7 +4604,7 @@ tbody tr:hover {
   border-bottom: 1px solid rgba(21, 140, 186, .14);
 }
 
-.extraction-heading { border-bottom: 1px solid rgba(130, 244, 255, .18); }
+.extraction-heading { border-bottom: 1px solid rgba(21, 140, 186, .075); }
 .rail-heading > div {
   display: grid;
   gap: 2px;
@@ -10217,7 +10217,7 @@ html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-r
 html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-row):hover { background: var(--ink-soft); }
 html[data-layout-theme="new"] .ledger-section { border-radius: 10px; padding: 18px; margin-top: 18px; }
 html[data-layout-theme="new"] .rail-heading { border-color: var(--line-strong); }
-html[data-layout-theme="new"] .rail-heading.extraction-heading { border-bottom-color: rgba(130, 244, 255, .18); }
+html[data-layout-theme="new"] .rail-heading.extraction-heading { border-bottom-color: rgba(21, 140, 186, .075); }
 html[data-layout-theme="new"] .search {
   background: var(--ink);
   border: 1px solid var(--line-strong);
