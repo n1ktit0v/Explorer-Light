@@ -582,7 +582,7 @@ async function renderMarkets() {
 
   app.innerHTML =
     '<div class="market-page">' +
-      ledgerHeader('MARKET OBSERVATORY', '42-coin markets', number(allMarkets.length) + ' listed · ' + number(liveMarkets.length) + ' live' + (offlineCount ? ' · ' + number(offlineCount) + ' offline' : ''), '<a href="/">LIVE CHAIN</a>') +
+      ledgerHeader('MARKETS', '42-coin markets', number(allMarkets.length) + ' listed · ' + number(liveMarkets.length) + ' live' + (offlineCount ? ' · ' + number(offlineCount) + ' offline' : '')') +
       referenceRail +
       '<div class="reference-range" role="group" aria-label="Reference chart time range">' +
         '<button type="button" data-reference-range="24h" aria-pressed="false">24 hours</button>' +
