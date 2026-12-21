@@ -2946,13 +2946,24 @@ async function externalMovement(minimum) {
     if (!Array.isArray(rows)) return null;
     return {
       source: 'eIquidus movement index (eiquidus.42-coin.org)',
-      items: rows.filter(row => row && row.txid).map(row => ({
-        txid: row.txid,
-        blockHash: row.blockhash || '',
-        height: Number(row.blockindex || 0),
-        time: Number(row.timestamp || 0),
-        outputYerb: String(row.amount || '0'),
-        outputs: Number(row.recipients || 0)
+      items: await Promise.all(rows.filter(row => row && row.txid).map(async row => {
+        // /ext/gettx carries vin[] — take the input count from there.
+        let inputs = null;
+        try {
+          const tx = await cached('movement-tx:' + row.txid, 300000, async () =>
+            eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(row.txid)));
+          const vin = tx?.tx?.vin;
+          if (Array.isArray(vin)) inputs = vin.length;
+        } catch { /* leave null */ }
+        return {
+          txid: row.txid,
+          blockHash: row.blockhash || '',
+          height: Number(row.blockindex || 0),
+          time: Number(row.timestamp || 0),
+          outputYerb: String(row.amount || '0'),
+          inputs,
+          outputs: Number(row.recipients || 0)
+        };
       }))
     };
   });
