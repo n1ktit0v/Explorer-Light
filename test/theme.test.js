@@ -177,7 +177,7 @@ test('API stays reachable only from the footer on the info page', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/info.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('href="/info" aria-current="page"'));
-  assert.ok(html.includes('<a href="/api/v1">API JSON</a>'));
+  assert.ok(html.includes('<a href="/info">PUBLIC API</a>'));
 });
 
 test('API docs do not advertise masternode or smartnode endpoints', async () => {
