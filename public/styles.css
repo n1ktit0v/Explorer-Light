@@ -4607,14 +4607,14 @@ tbody tr:hover {
 .miners-heading { border-bottom: 1px solid rgba(21, 140, 186, .075); }
 .peer-snapshot-head { margin-top: 32px; }
 .peer-snapshot-head .rail-heading { border-bottom-color: rgba(21, 140, 186, .075); flex-wrap: nowrap; }
-.peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; letter-spacing: -.025em; color: var(--text); font-family: inherit; }
+.peer-snapshot-head .rail-heading small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 22px; letter-spacing: -.025em; color: var(--text); font-family: inherit; }
 .peer-snapshot-head .rail-heading > div { display: flex; align-items: baseline; gap: 14px; }
 .peer-snapshot-head .rail-heading > div > span { display: none; }
 body[data-page="network"] .ledger-kind { display: none; }
 body[data-page="network"] .ledger-header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 body[data-page="network"] .ledger-title-row { display: contents; }
-body[data-page="network"] .ledger-title-row h2 { font-size: 19px; letter-spacing: -.025em; white-space: nowrap; }
-body[data-page="network"] .ledger-identity { margin-top: 0; min-width: 0; font-size: 19px; letter-spacing: -.025em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body[data-page="network"] .ledger-header .ledger-title-row h2 { font-size: 22px; letter-spacing: -.025em; white-space: nowrap; }
+html body[data-page="network"] .ledger-header .ledger-identity { margin-top: 0; min-width: 0; font-size: 22px; letter-spacing: -.025em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-heading > div {
   display: grid;
   gap: 2px;
