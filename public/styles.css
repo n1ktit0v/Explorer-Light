@@ -9718,7 +9718,7 @@ html[data-layout-theme="original"] .original-page-status {
 }
 
 .richlist-scroll { overflow-x: auto; min-width: 0; }
-.richlist-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+.richlist-table { width: 100%; min-width: 0; border-collapse: collapse; margin-top: 1.5rem; }
 .richlist-table th, .richlist-table td { padding: .8rem; text-align: left; border-bottom: 1px solid currentColor; }
 .richlist-table td:last-child, .richlist-table th:last-child { text-align: right; white-space: nowrap; }
 
