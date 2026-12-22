@@ -1664,8 +1664,8 @@ async function renderAddress(address) {
   const pagination = data.history?.txidsAvailable
     ? addressPager(address, currentPage, totalPages, 'page', utxoPage, 'activity') : '';
   const utxoTotal = data.history?.utxosTotal ?? null;
-  const currentUtxoPage = Math.floor((data.history?.utxoOffset || 0) / 30) + 1;
-  const utxoPages = Math.max(1, Math.ceil((utxoTotal || 0) / 30));
+  const currentUtxoPage = Math.floor((data.history?.utxoOffset || 0) / 40) + 1;
+  const utxoPages = Math.max(1, Math.ceil((utxoTotal || 0) / 40));
   const utxoPagination = data.history?.utxosAvailable
     ? addressPager(address, currentUtxoPage, utxoPages, 'utxo_page', currentPage, 'unspent') : '';
   const details = new Map((data.history?.transactions || []).map(row => [row.txid, row]));
@@ -1684,25 +1684,25 @@ async function renderAddress(address) {
       const meta = detail?.available
         ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>' + number(detail.confirmations) + ' confirmations</span>'
         : '<span>Details unavailable</span><span>—</span>';
-      return '<div class="address-activity-row"><a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
+      return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
         '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' + amount + meta +
-        '<code title="' + esc(txid) + '">' + esc(txid) + '</code>' +
-        '</a>' + '</div>';
+        '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid) + '</code>' +
+        '</div></div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
 
   const utxoOffset = data.history?.utxoOffset || 0;
   const utxoRows = utxos.length
     ? utxos.map((utxo, index) =>
-        '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
+        '<div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
           '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
-          '<span>block ' + number(utxo.height) + '</span>' +
-          '<code title="' + esc(utxo.txid) + '">' + esc(utxo.txid) + '</code>' +
-        '</a>'
+          (utxo.height ? '<a class="row-block" href="/block/' + utxo.height + '">block #' + number(utxo.height) + '</a>' : '<span>block —</span>') +
+          '<code class="row-hash" title="' + esc(utxo.txid) + '">' + esc(utxo.txid) + '</code>' +
+        '</div>'
       ).join('')
     : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
 
@@ -1740,6 +1740,13 @@ async function renderAddress(address) {
     '</section>' +
     historyNotice +
     '<p class="network-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>';
+  app.querySelectorAll('.row-link').forEach(row => {
+    row.addEventListener('click', event => {
+      // Hash cell is for selecting/copying only; block link opens the block.
+      if (event.target.closest('.row-hash') || event.target.closest('.row-block')) return;
+      if (row.dataset.href) location.href = row.dataset.href;
+    });
+  });
   void updateWatchedAddressNote();
   if (['#activity', '#unspent'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }

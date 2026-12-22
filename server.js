@@ -3843,8 +3843,8 @@ function enrichMarketRow(market, reference, rates) {
       address,
       tx_limit: 40,
       tx_offset: (requestedPage - 1) * 40,
-      utxo_limit: 30,
-      utxo_offset: (utxoPage - 1) * 30
+      utxo_limit: 40,
+      utxo_offset: (utxoPage - 1) * 40
     });
 
     if (!result.data?.isValid) {
@@ -3902,7 +3902,7 @@ function enrichMarketRow(market, reference, rates) {
               satoshis: Math.round(Number(row.amount) * 1e8),
               scriptPubKey: row.scriptPubKey
             }));
-            const utxoLimit = 30;
+            const utxoLimit = 40;
             const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, list.length - 1));
             const utxoEnd = list.length - utxoOffset;
             history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();

@@ -5059,10 +5059,9 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   justify-self: start;
   padding: 2px 6px;
   border-radius: 3px;
-  border: 1px solid transparent;
 }
-.tx-badge.txin, .tx-badge.pos { color: #8fd6a0; border-color: rgba(143, 214, 160, .35); }
-.tx-badge.txout, .tx-badge.pow { color: #e0a08f; border-color: rgba(224, 160, 143, .35); }
+.tx-badge.txin, .tx-badge.pos { color: #8fd6a0; }
+.tx-badge.txout, .tx-badge.pow { color: #e0a08f; }
 .tx-badge.tx { color: var(--green); }
 
 .ledger-empty,
@@ -5107,7 +5106,12 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 
 .utxo-ledger-row {
   grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr);
+  column-gap: 9px;
 }
+.row-link { cursor: pointer; }
+.row-hash { user-select: all; cursor: text; }
+.row-block { color: var(--green); white-space: nowrap; }
+.row-block:hover { color: var(--green-hot); text-decoration: underline; }
 
 .utxo-ledger-row strong {
   font-size: 10px;
