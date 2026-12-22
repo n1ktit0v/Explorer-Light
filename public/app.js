@@ -1683,7 +1683,7 @@ async function renderAddress(address) {
       return '<div class="address-activity-row"><a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
         '<span class="ledger-row-label">TX</span>' + amount + meta +
-        '<code title="' + esc(txid) + '">' + esc(compactHash(txid)) + '</code>' +
+        '<code title="' + esc(txid) + '">' + esc(txid) + '</code>' +
         '</a>' + '</div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
@@ -1697,7 +1697,7 @@ async function renderAddress(address) {
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
           '<span>block ' + number(utxo.height) + '</span>' +
-          '<code>' + esc(compactHash(utxo.txid)) + '</code>' +
+          '<code title="' + esc(utxo.txid) + '">' + esc(utxo.txid) + '</code>' +
         '</a>'
       ).join('')
     : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
