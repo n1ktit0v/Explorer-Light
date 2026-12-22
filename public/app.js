@@ -1671,7 +1671,7 @@ async function renderAddress(address) {
   const details = new Map((data.history?.transactions || []).map(row => [row.txid, row]));
   const utxos = Array.isArray(data.history?.utxos) ? data.history.utxos : [];
   const txRows = txids.length
-    ? txids.map((txid) => {
+    ? txids.map((txid, index) => {
       const detail = details.get(txid);
       const amount = detail?.available
         ? '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : detail.direction === 'pow' ? 'PoW' : 'No net change') +
@@ -1681,15 +1681,18 @@ async function renderAddress(address) {
         ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>' + number(detail.confirmations) + ' confirmations</span>'
         : '<span>Details unavailable</span><span>—</span>';
       return '<div class="address-activity-row"><a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
+        '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
         '<span class="ledger-row-label">TX</span>' + amount + meta +
         '<code title="' + esc(txid) + '">' + esc(compactHash(txid)) + '</code>' +
         '<span class="ledger-open">↗</span></a>' + '</div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
 
+  const utxoOffset = data.history?.utxoOffset || 0;
   const utxoRows = utxos.length
-    ? utxos.map((utxo) =>
+    ? utxos.map((utxo, index) =>
         '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
+          '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
