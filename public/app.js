@@ -1671,16 +1671,18 @@ async function renderAddress(address) {
   const details = new Map((data.history?.transactions || []).map(row => [row.txid, row]));
   const utxos = Array.isArray(data.history?.utxos) ? data.history.utxos : [];
   const txRows = txids.length
-    ? txids.map((txid, index) => {
+    ? txids.map((txid) => {
       const detail = details.get(txid);
-      const info = detail?.available
-        ? '<span class="address-tx-facts"><time>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</time>' +
-          '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : detail.direction === 'pow' ? 'PoW' : 'No net change') +
-          ' ' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong><span>' + number(detail.confirmations) + ' confirmations</span></span>'
-        : '<span class="address-tx-facts">Transaction details unavailable</span>';
-      return '<div class="address-activity-row"><a class="ledger-row tx-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
-        '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
-        '<span class="ledger-row-label">TX</span><span class="address-tx-content"><code title="' + esc(txid) + '">' + esc(txid) + '</code>' + info + '</span>' +
+      const amount = detail?.available
+        ? '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : detail.direction === 'pow' ? 'PoW' : 'No net change') +
+          ' ' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
+        : '<strong>—</strong>';
+      const meta = detail?.available
+        ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>' + number(detail.confirmations) + ' confirmations</span>'
+        : '<span>Details unavailable</span><span>—</span>';
+      return '<div class="address-activity-row"><a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
+        '<span class="ledger-row-label">TX</span>' + amount + meta +
+        '<code title="' + esc(txid) + '">' + esc(compactHash(txid)) + '</code>' +
         '<span class="ledger-open">↗</span></a>' + '</div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
