@@ -543,7 +543,7 @@ async function renderMarkets() {
     ? telemetryRail([
         { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
         { label: 'MARKET CAP', renderValue: () => marketCapValue(reference, false), note: 'reference price × Core supply' },
-        { label: 'VOL 24H', value: marketMoney(reference.volume24hUsdt) + ' USD', note: 'rolling 24h \u00b7 ' + number(reference.sourceCount) + ' live exchanges \u00b7 at avg rate' },
+        { label: 'VOL 24H', value: marketMoney(reference.volume24hUsdt) + ' USD', note: 'rolling 24h \u00b7 at avg rate' },
         { label: 'LOW 24H', value: marketPrice(reference.low24hUsdt ?? reference.lowUsdt), note: 'cross-exchange' },
         { label: 'HIGH 24H', value: marketPrice(reference.high24hUsdt ?? reference.highUsdt), note: 'cross-exchange' },
         { label: 'RANGE', value: marketPercent(reference.rangePct), note: 'high vs low around mean' }
