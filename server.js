@@ -3075,7 +3075,7 @@ async function localAddressTxDetails(address, txids) {
       return {
         txid,
         available: true,
-        height: tx.blockheight ?? null,
+        height: tx.blockheight ?? (Number(tx.confirmations) > 0 ? Math.max(0, Number(tip) - Number(tx.confirmations) + 1) : null),
         blockHash: tx.blockhash ?? null,
         time: tx.time ?? tx.blocktime ?? null,
         confirmations: tx.confirmations ?? (tx.blockheight != null ? Math.max(0, Number(tip) - tx.blockheight + 1) : null),
@@ -3937,10 +3937,13 @@ function enrichMarketRow(market, reference, rates) {
           const blockcount = Number(body?.blockcount || 0);
           const blockHeight = confirmations > 0 && blockcount > 0 ? blockcount - confirmations + 1 : 0;
           if (blockHeight > 0) utxo.height = blockHeight;
+          if (confirmations > 0) utxo.confirmations = confirmations;
           const blockHash = body?.tx?.blockhash || body?.blockhash || null;
           if (!utxo.blockHash && blockHash) utxo.blockHash = blockHash;
         } catch { /* leave null */ }
       }));
+      // Newest first within the visible page (height recovered above; unknown heights sink to the bottom).
+      history.utxos.sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
     }
     return sendJson(res, 200, result.data);
   }

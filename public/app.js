@@ -1703,7 +1703,7 @@ async function renderAddress(address) {
       const time = detail?.available ? esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') : '—';
       return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + time + '</span>' +
-        '<span class="row-conf">' + conf + '</span>' +
+        (detail?.height || detail?.blockHash ? '<a class="row-conf row-conf-link" href="/block/' + encodeURIComponent(detail?.height || detail.blockHash) + '">' + conf + '</a>' : '<span class="row-conf">' + conf + '</span>') +
         '<span class="ledger-row-label tx-badge ' + badgeCls + '">' + badge + '</span>' +
         amount +
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
@@ -1716,7 +1716,12 @@ async function renderAddress(address) {
     ? utxos.map((utxo, index) =>
         '<div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
           '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
-          (utxo.height ? (() => { const bn = String(Math.max(0, Math.floor(Number(utxo.height) || 0))); return '<a class="row-block" href="/block/' + utxo.height + '">block #<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - bn.length)) + '</span>' + bn + '</a>'; })() : '<span>\u2014</span>') +
+          (utxo.height ? (() => {
+            const label = utxo.confirmations != null
+              ? (() => { const cn = String(Math.max(0, Math.floor(Number(utxo.confirmations) || 0))); return '<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - cn.length)) + '</span>' + cn + ' conf'; })()
+              : (() => { const bn = String(Math.max(0, Math.floor(Number(utxo.height) || 0))); return 'block #<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - bn.length)) + '</span>' + bn; })();
+            return '<a class="row-block" href="/block/' + utxo.height + '">' + label + '</a>';
+          })() : '<span>\u2014</span>') +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + '</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
@@ -1762,6 +1767,7 @@ async function renderAddress(address) {
     row.addEventListener('click', event => {
       // Only the hash cell opens the transaction; the block link opens the block.
       if (event.target.closest('.row-block')) return;
+      if (event.target.closest('.row-conf-link')) return;
       if (!event.target.closest('.row-hash')) return;
       if (row.dataset.href) location.href = row.dataset.href;
     });

@@ -5119,6 +5119,14 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   white-space: nowrap;
 }
 .utxo-ledger-row .row-block:hover { color: var(--green-hot); text-decoration: underline; }
+.utxo-ledger-row a.row-conf {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.utxo-ledger-row a.row-conf:hover { color: var(--green-hot); text-decoration: underline; }
 
 .utxo-ledger-row strong {
   font-size: 10px;
@@ -9486,6 +9494,7 @@ html[data-layout-theme="new"] .portfolio-link,
 html[data-layout-theme="new"] .holder-rail-row > span:not(.ledger-index),
 html[data-layout-theme="new"] .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open),
 html[data-layout-theme="new"] .utxo-ledger-row .row-block,
+html[data-layout-theme="new"] .utxo-ledger-row a.row-conf,
 html[data-layout-theme="new"] .utxo-ledger-row code {
   font-size: 10px;
 }
