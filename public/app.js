@@ -1066,7 +1066,7 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) + ' 42' : '—', note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
     { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', note: 'proof-of-stake target' },
     { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },
@@ -1232,7 +1232,7 @@ async function renderBlock(identifier) {
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
-      { label: 'BURNED', value: yerbAuto(burnedWithFees) + ' 42', note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
+      { label: 'BURNED', value: yerbAuto(burnedWithFees), note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash
@@ -1415,7 +1415,7 @@ function richlistChart(items, totalSatoshis) {
     angle += slice.fraction * Math.PI * 2;
     // Close the final slice exactly to avoid a rounding seam.
     if (index === slices.length - 1) angle = Math.PI * 1.5;
-    const title = slice.label + ': ' + slice.percent + '% · ' + richlistAmount(slice.balance) + ' 42';
+    const title = slice.label + ': ' + slice.percent + '% · ' + richlistAmount(slice.balance);
     const attrs = ' data-richlist-slice="' + index + '" fill="' + colors[index]
       + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(title) + '"';
     if (slices.length === 1) return '<circle cx="120" cy="120" r="110"' + attrs + '><title>' + esc(title) + '</title></circle>';
@@ -1433,7 +1433,7 @@ function richlistChart(items, totalSatoshis) {
     + '<div class="richlist-chart-layout"><svg class="richlist-pie" viewBox="0 0 240 240" role="group" aria-label="Total supply distribution">'
     + paths + '</svg><div class="richlist-chart-legend">' + legend + '</div></div>'
     + '<p class="richlist-chart-detail" aria-live="polite">Hover, focus, or tap a slice to see its balance.</p>'
-    + '<p>Total supply at snapshot: <strong>' + richlistAmount(total) + ' 42</strong></p></section>';
+    + '<p>Total supply at snapshot: <strong>' + richlistAmount(total) + '</strong></p></section>';
 }
 
 function bindRichlistChart(items, totalSatoshis) {
@@ -1691,7 +1691,7 @@ async function renderAddress(address) {
         : detail.direction === 'pos' ? 'POS'
         : detail.direction === 'pow' ? 'POW' : 'TX';
       const amount = detail?.available
-        ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
+        ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + '</strong>'
         : '<strong>—</strong>';
       const conf = detail?.available ? number(detail.confirmations) + ' conf' : '—';
       const time = detail?.available ? esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') : '—';
@@ -1712,7 +1712,7 @@ async function renderAddress(address) {
           '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
           (utxo.height ? '<a class="row-block" href="/block/' + utxo.height + '">block #' + number(utxo.height) + '</a>' : '<span>\u2014</span>') +
           '<span class="ledger-row-label">UTXO</span>' +
-          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
+          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + '</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
           '<code class="row-hash" title="' + esc(utxo.txid) + '">' + esc(utxo.txid.slice(0, 16) + '\u2026' + utxo.txid.slice(-16)) + '</code>' +
         '</div>'
@@ -1734,8 +1734,8 @@ async function renderAddress(address) {
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     '<div class="address-summary">' + telemetryRail([
-      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8) + ' 42', noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
-      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
+      { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8), noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
+      { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8), note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed' },
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
     ]) + '</div>' +
@@ -1902,7 +1902,7 @@ function networkMapNodeDetail(node, view) {
 
   return '<div class="map-node-row">' +
     '<div><strong class="mono">' + service + '</strong><span class="map-node-status ' + esc(node.status) + '">' + status + '</span></div>' +
-    '<small>Collateral ' + (node.collateralAmount === null || node.collateralAmount === undefined ? '—' : number(node.collateralAmount) + ' 42') +
+    '<small>Collateral ' + (node.collateralAmount === null || node.collateralAmount === undefined ? '—' : number(node.collateralAmount)) +
       ' · Payout ' + payout + '</small>' +
   '</div>';
 }
@@ -2679,7 +2679,7 @@ async function renderTransaction(txid) {
       if (row.coinbase) return '<article class="tx-flow-card"><strong>Newly created coins</strong><p>Block reward and transaction fees</p></article>';
       const incoming = side === 'inputs';
       const addresses = incoming ? (row.addresses || []) : (row.scriptPubKey?.addresses || (row.scriptPubKey?.address ? [row.scriptPubKey.address] : []));
-      const amount = incoming ? (row.available ? number(row.amountYerb, 8) + ' 42' : 'Amount unavailable') : number(row.value, 8) + ' 42';
+      const amount = incoming ? (row.available ? number(row.amountYerb, 8) : 'Amount unavailable') : number(row.value, 8);
       const link = incoming ? '<a href="/tx/' + encodeURIComponent(row.txid) + '#output-' + row.vout + '">← Source · output ' + esc(row.vout) + '</a>' :
         (row.spentTxId ? '<a href="/tx/' + encodeURIComponent(row.spentTxId) + '#input-' + row.spentIndex + '">Follow spend →</a>' : '<span>Spend status unavailable</span>');
       return '<article class="tx-flow-card" id="' + (incoming ? 'input-' + (start + index) : 'output-' + row.n) + '" tabindex="-1"><strong>' + esc(amount) + '</strong><small>' + (incoming ? 'INPUT ' + (start + index) : 'OUTPUT ' + row.n) + '</small>' +
@@ -2694,8 +2694,8 @@ async function renderTransaction(txid) {
   app.innerHTML =
     ledgerHeader(tx.confirmations ? 'CONFIRMED TRANSACTION' : 'MEMPOOL TRANSACTION', 'Transaction', tx.txid, actions) +
     '<div class="tx-overview">' + [
-      ['Total output', number(totalOutput, 8) + ' 42'],
-      ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8) + ' 42'],
+      ['Total output', number(totalOutput, 8)],
+      ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8)],
       ['Confirmations', number(tx.confirmations)],
       ['Size', bytes(tx.size)]
     ].map(([label, value]) => '<div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
