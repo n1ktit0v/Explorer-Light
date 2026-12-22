@@ -5130,6 +5130,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   color: var(--muted);
   white-space: nowrap;
 }
+.utxo-ledger-row > span.row-vout { color: var(--green); }
 
 .utxo-ledger-row code {
   overflow: hidden;
