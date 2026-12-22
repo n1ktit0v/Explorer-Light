@@ -1700,7 +1700,6 @@ async function renderAddress(address) {
         '<span class="row-conf">' + conf + '</span>' +
         '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' +
         amount +
-        '<span>—</span>' +
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
         '</div></div>';
     }).join('')
