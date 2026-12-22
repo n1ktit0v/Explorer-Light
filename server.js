@@ -3035,6 +3035,21 @@ async function externalRichlistSnapshot() {
   }).catch(() => null);
 }
 
+// Wealth distribution buckets (Top 10/100/1000) from the Core UTXO-set richlist.
+async function wealthDistribution() {
+  return cached('richlist-wealth-1000', 120000, async () => {
+    const result = await rpc.call('getrichlist', [1000]);
+    const rows = Array.isArray(result?.richlist) ? result.richlist : [];
+    const sum = (n) => String(rows.slice(0, n).reduce((total, row) => total + BigInt(toDuffs(row.balance)), 0n));
+    return {
+      addresses: Number.isSafeInteger(result?.addresses) ? result.addresses : rows.length,
+      top10: sum(10),
+      top100: sum(100),
+      top1000: sum(1000)
+    };
+  }).catch(() => null);
+}
+
 async function localAddressTxDetails(address, txids) {
   const tip = await cached('address-delta-tip', 5000, () => rpc.call('getblockcount'));
   return Promise.all(txids.map(async txid => {
@@ -3528,6 +3543,7 @@ async function handleApi(req, res, url) {
           txouts: 0,
           totalSatoshis: String(total),
           unattributedSatoshis: String(total > listed ? total - listed : 0n),
+          wealth: await wealthDistribution(),
           items,
           stale: false,
           generatedAt: new Date().toISOString(),
@@ -3546,6 +3562,13 @@ async function handleApi(req, res, url) {
       if (active !== data.bestblock) {
         return sendJson(res, 503, { error: 'Rich list snapshot was reorganized. Waiting for a refresh.' });
       }
+      // Snapshot-only path: derive buckets locally, no Core scan (keeps the route read-only).
+      data.wealth = {
+        addresses: Number.isSafeInteger(data.addresses) ? data.addresses : data.items.length,
+        top10: String(data.items.slice(0, 10).reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n)),
+        top100: String(data.items.slice(0, 100).reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n)),
+        top1000: String(data.items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n))
+      };
       return sendJson(res, 200, data);
     } catch {
       return sendJson(res, 503, { error: 'Rich list is unavailable. A valid snapshot and reachable Core node are required.' });

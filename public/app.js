@@ -1404,6 +1404,33 @@ function richlistDistribution(items, totalSatoshis) {
   })) };
 }
 
+function wealthDistributionHtml(data) {
+  const total = BigInt(data.totalSatoshis || 0);
+  const percent = (balance) => total > 0n
+    ? (Number((BigInt(balance) * 10000n + total / 2n) / total) / 100).toFixed(2)
+    : '0.00';
+  const items = Array.isArray(data.items) ? data.items : [];
+  const sumTop = (n) => String(items.slice(0, n).reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
+  const w = data.wealth || null;
+  const rows = [
+    ['Top 10', w ? w.top10 : sumTop(10)],
+    ['Top 100', w ? w.top100 : sumTop(100)],
+    ['Top 1000', w ? w.top1000 : sumTop(100)],
+    ['All ' + number(w ? w.addresses : (data.addresses || items.length)) + ' addresses', String(total)]
+  ].map(([label, balance]) => '<tr><td>' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
+    + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
+    + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percentage</th></tr></thead><tbody>'
+    + rows + '</tbody></table></div>'
+    + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';
+}
+
+function richlistPercent(balanceSatoshis, totalSatoshis) {
+  const total = BigInt(totalSatoshis || 0);
+  if (total <= 0n) return '0.00';
+  return (Number((BigInt(balanceSatoshis) * 10000n + total / 2n) / total) / 100).toFixed(2);
+}
+
 function richlistChart(items, totalSatoshis) {
   const { total, slices } = richlistDistribution(items, totalSatoshis);
   if (!slices.length) return '<p>No positive balances to chart.</p>';
@@ -1540,12 +1567,12 @@ async function renderRichlist() {
   const rows = data.items.map((item) => '<tr><td>' + item.rank + '</td><td><a href="/address/'
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
-    + richlistAmount(item.balanceSatoshis) + '</td></tr>').join('');
+    + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th></tr></thead><tbody>'
-    + rows + '</tbody></table></div>' + richlistChart(data.items, data.totalSatoshis) + '</div>'
+    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th><th>%</th></tr></thead><tbody>'
+    + rows + '</tbody></table></div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p class="network-note">' + esc(data.policy) + '</p>'
     + '<p class="network-note">Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
@@ -1553,7 +1580,6 @@ async function renderRichlist() {
     + '<p class="network-note">Addresses with a positive balance: ' + number(data.addresses)
     + ' · In all other addresses (outside the top 100): ' + '<b>' + richlistAmount(data.unattributedSatoshis) + ' 42</b></p>'
     + '</section></div>';
-  bindRichlistChart(data.items, data.totalSatoshis);
   void updateWatchedAddressNote();
   if (location.hash === '#activity') document.getElementById('activity')?.scrollIntoView();
 }

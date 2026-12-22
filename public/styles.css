@@ -9754,6 +9754,9 @@ html[data-layout-theme="original"] .original-page-status {
 
 .richlist-distribution { margin: 2rem 0; padding: 1.25rem; border: 1px solid #687d91; border-radius: 8px; }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
+.richlist-wealth-table { margin-top: 0; }
+.richlist-wealth-table td:nth-child(2), .richlist-wealth-table th:nth-child(2) { text-align: right; white-space: nowrap; }
+.richlist-wealth-table td:last-child, .richlist-wealth-table th:last-child { text-align: right; }
 .richlist-chart-layout { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
 .richlist-pie { width: 100%; max-width: 280px; overflow: visible; justify-self: center; }
 .richlist-pie [data-richlist-slice] { stroke: #10251d; stroke-width: 1; cursor: pointer; transition: opacity .15s; }
@@ -9769,13 +9772,15 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-content { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 1.25rem; align-items: start; margin-top: 1.5rem; }
 .richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; }
 .richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { width: 2.6rem; }
-.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 8.5rem; }
+.richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 8.5rem; text-align: right; white-space: nowrap; }
+.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 3.6rem; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .45rem; }
 .richlist-content .richlist-table td:nth-child(2) { overflow-wrap: anywhere; }
 .richlist-content .richlist-table td:nth-child(2) a { font-family: monospace; }
 @media (max-width: 640px) {
   .richlist-content .richlist-table { font-size: .72rem; }
-  .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 7rem; }
+  .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 7rem; }
+  .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 3.2rem; }
   .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .5rem .3rem; }
 }
 @media (max-width: 520px) {
