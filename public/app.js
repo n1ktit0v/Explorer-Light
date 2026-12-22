@@ -1709,7 +1709,7 @@ async function renderAddress(address) {
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'
     : data.history?.externalIndex
-    ? '<p class="network-note">Address index by eIquidus (<a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(data.address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>). Balance and transaction history come from the public eIquidus index; unspent outputs are scanned live from this node (scantxoutset).</p>'
+    ? '<p class="network-note">Address index by eIquidus (<a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(data.address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>). Balance and transaction history come from the public eIquidus index; unspent outputs are scanned live from this node (scantxoutset). Dates use your local time.</p>'
     : !data.history?.available
     ? '<div class="ledger-warning">Core address index is unavailable on this node, so activity is a scan of the latest 100 blocks and balance comes from the richlist when the address is listed there. Unavailable values are not zero balances.</div>'
     : balance && data.history?.txidsAvailable && data.history?.utxosAvailable
@@ -1738,8 +1738,7 @@ async function renderAddress(address) {
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
     '</section>' +
-    historyNotice +
-    '<p class="network-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>';
+    historyNotice;
   app.querySelectorAll?.('.row-link').forEach(row => {
     row.addEventListener('click', event => {
       // Only the hash cell opens the transaction; the block link opens the block.
