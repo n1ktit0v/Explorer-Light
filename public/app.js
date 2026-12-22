@@ -251,11 +251,12 @@ function bytes(value) {
 function timeAgo(epoch) {
   if (!epoch) return '—';
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(epoch)));
-  if (seconds < 60) return seconds + 's ago';
-  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
-  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+  const unit = (n, one, many) => n + (n === 1 ? ' ' + one : ' ' + many);
+  if (seconds < 60) return unit(seconds, 'second', 'seconds');
+  if (seconds < 3600) return unit(Math.floor(seconds / 60), 'minute', 'minutes');
+  if (seconds < 86400) return unit(Math.floor(seconds / 3600), 'hour', 'hours');
   const days = Math.floor(seconds / 86400);
-  if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago');
+  if (days < 30) return unit(days, 'day', 'days');
   const years = Math.floor(days / 365);
   const months = Math.floor((days % 365) / 30);
   const restDays = days % 30;
