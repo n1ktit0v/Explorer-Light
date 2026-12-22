@@ -1618,6 +1618,26 @@ async function renderAddresses() {
 }
 
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fall through to legacy path */ }
+  // Legacy fallback for non-secure (HTTP) contexts.
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
 function copyButton(value, label) {
   return '<button type="button" class="copy-value" data-copy="' + esc(value) + '" aria-label="Copy ' + esc(label) + '">Copy</button>';
 }
@@ -1767,10 +1787,8 @@ async function renderAddress(address) {
   if (identityEl) {
     identityEl.title = 'Click to copy';
     identityEl.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(String(data.address).replace(/[`\s]/g, ''));
-        identityEl.textContent = 'Copied';
-      } catch { identityEl.textContent = 'Copy failed'; }
+      const ok = await copyText(String(data.address).replace(/[`\s]/g, ''));
+      identityEl.textContent = ok ? 'Copied' : 'Copy failed';
       setTimeout(() => { if (identityEl.isConnected) identityEl.textContent = data.address; }, 2000);
     });
   }
