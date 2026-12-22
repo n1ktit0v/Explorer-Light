@@ -9798,7 +9798,7 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 8.5rem; text-align: right; white-space: nowrap; }
 .richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 3.6rem; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .55rem; }
-.richlist-content .richlist-table td:nth-child(2) { overflow-wrap: anywhere; }
+.richlist-content .richlist-table td:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .richlist-content .richlist-table td:nth-child(2) a { font-family: monospace; }
 @media (max-width: 640px) {
   .richlist-content .richlist-table { font-size: .72rem; }

@@ -1606,7 +1606,7 @@ async function renderRichlist() {
   renderLoading('Loading richest addresses');
   const data = await api('/api/v1/richlist');
   setRpcState('online', 'Core online');
-  const rows = data.items.map((item) => '<tr><td>' + item.rank + '</td><td><a href="/address/'
+  const rows = data.items.map((item) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + '</td><td>'
