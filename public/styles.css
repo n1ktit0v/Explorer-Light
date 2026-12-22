@@ -5132,6 +5132,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 }
 .utxo-ledger-row > span.row-vout:not(.ledger-row-label):not(.ledger-open) { color: var(--green); }
 
+.utxo-ledger-row .row-hash { grid-column: 6; }
 .utxo-ledger-row code {
   overflow: hidden;
   text-overflow: ellipsis;
