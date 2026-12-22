@@ -1710,7 +1710,8 @@ async function renderAddress(address) {
   const utxoRows = utxos.length
     ? utxos.map((utxo, index) =>
         '<div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
-          '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span> ' + (utxo.height ? '<a class="row-block" href="/block/' + utxo.height + '">block #' + number(utxo.height) + '</a>' : '') +
+          '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
+          (utxo.height ? '<a class="row-block" href="/block/' + utxo.height + '">block #' + number(utxo.height) + '</a>' : '<span>\u2014</span>') +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
