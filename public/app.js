@@ -1600,11 +1600,12 @@ async function renderRichlist() {
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + '</td><td>'
-    + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td></tr>').join('');
+    + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td><td>'
+    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th><th>%</th><th>Last Active</th></tr></thead><tbody>'
+    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th><th>%</th><th>Last Active</th><th>Age</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p class="network-note">' + esc(data.policy) + '</p>'
