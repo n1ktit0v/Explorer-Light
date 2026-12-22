@@ -9793,11 +9793,12 @@ html[data-layout-theme="original"] .original-page-status {
 
 /* Compact rich list with a supply chart alongside the addresses. */
 .richlist-content { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 1.25rem; align-items: start; margin-top: 1.5rem; }
-.richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; }
+.richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; width: max-content; }
 .richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { width: 2.6rem; }
 .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 8.5rem; text-align: right; white-space: nowrap; }
 .richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 3.6rem; }
-.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { text-align: left; }
+.richlist-content .richlist-table th:nth-child(5), .richlist-content .richlist-table td:nth-child(5) { width: 20ch; white-space: nowrap; }
+.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 24ch; text-align: left; white-space: nowrap; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .55rem; }
 .richlist-content .richlist-table th:nth-child(2), .richlist-content .richlist-table td:nth-child(2) { width: 40ch; white-space: nowrap; }
 .richlist-content .richlist-table td:nth-child(2) a { font-family: monospace; }
