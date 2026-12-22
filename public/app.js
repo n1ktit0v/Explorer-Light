@@ -1681,7 +1681,7 @@ async function renderAddress(address) {
       return '<div class="address-activity-row"><a class="ledger-row tx-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
         '<span class="ledger-row-label">TX</span><span class="address-tx-content"><code title="' + esc(txid) + '">' + esc(txid) + '</code>' + info + '</span>' +
-        '<span class="ledger-open">↗</span></a>' + copyButton(txid, 'transaction ID') + '</div>';
+        '<span class="ledger-open">↗</span></a>' + '</div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
 
@@ -1720,16 +1720,16 @@ async function renderAddress(address) {
       { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
     ]) + '</div>' +
     '<section class="split-ledger">' +
-      '<div class="ledger-pane" id="unspent">' +
-        railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
-        utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
-      '</div>' +
       '<div class="ledger-pane" id="activity">' +
         railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + ((data.history?.limited || data.history?.recentAvailable) ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first') +
         '<p class="address-activity-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>' +
         pagination +
         '<div class="ledger-list">' + txRows + '</div>' +
         pagination +
+      '</div>' +
+      '<div class="ledger-pane" id="unspent">' +
+        railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
+        utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
     '</section>';
   void updateWatchedAddressNote();
