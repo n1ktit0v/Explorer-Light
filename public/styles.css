@@ -10262,6 +10262,7 @@ html[data-layout-theme="new"] .telemetry-cell { border-color: var(--line); }
 html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-row, .tx-flow-card) { border-color: var(--line); }
 html[data-layout-theme="new"] :is(.ledger-row, .chain-tape-row, .market-matrix-row):hover { background: var(--ink-soft); }
 html[data-layout-theme="new"] .ledger-section { border-radius: 10px; padding: 18px; margin-top: 18px; }
+html[data-layout-theme="new"] .ledger-pane { border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
 html[data-layout-theme="new"] .rail-heading { border-color: var(--line-strong); }
 html[data-layout-theme="new"] .rail-heading.miners-heading,
 html[data-layout-theme="new"] .peer-snapshot-head .rail-heading { border-bottom-color: rgba(130, 244, 255, .12); }
@@ -10311,7 +10312,7 @@ html[data-layout-theme="new"] .site-footer { border-color: var(--line-strong); }
 html[data-layout-theme="original"] .color-theme-toggle { display: none; }
 html[data-layout-theme="new"] :focus-visible { outline: 2px solid var(--green-hot); outline-offset: 4px; }
 @media (max-width: 640px) {
-  html[data-layout-theme="new"] .ledger-section { padding: 12px; }
+  html[data-layout-theme="new"] :is(.ledger-section, .ledger-pane) { padding: 12px; }
   html[data-layout-theme="new"] .search-zone { padding: 12px; }
 }
 
@@ -10392,7 +10393,7 @@ html[data-layout-theme="new"] .telemetry-cell > small { font: 12px/1.4 system-ui
 html[data-layout-theme="new"] .telemetry-cell > strong { font: 700 24px/1.2 system-ui, sans-serif; }
 html[data-layout-theme="new"] .observatory-strip { padding: 4px 0 20px; }
 html[data-layout-theme="new"] .observatory-label strong { font: 500 13px/1.5 system-ui, sans-serif; }
-html[data-layout-theme="new"] .ledger-section { padding: 24px; border: 1px solid var(--line); border-radius: 14px; }
+html[data-layout-theme="new"] :is(.ledger-section, .ledger-pane) { padding: 24px; border: 1px solid var(--line); border-radius: 14px; }
 html[data-layout-theme="new"] .rail-heading { gap: 16px; padding-bottom: 18px; align-items: center; flex-wrap: wrap; }
 html[data-layout-theme="new"] .rail-heading h3 { font-size: 22px; letter-spacing: -.4px; }
 html[data-layout-theme="new"] .rail-heading small { font: 12px/1.5 system-ui, sans-serif; letter-spacing: 0; }
@@ -10430,7 +10431,7 @@ html[data-layout-theme="new"] .reference-tooltip { padding: 12px 14px; border-ra
   html[data-layout-theme="new"] .search button { padding: 10px 14px; }
   html[data-layout-theme="new"] .telemetry-cell { padding: 14px; }
   html[data-layout-theme="new"] .telemetry-cell > strong { font-size: 21px; }
-  html[data-layout-theme="new"] .ledger-section { padding: 16px 12px; }
+  html[data-layout-theme="new"] :is(.ledger-section, .ledger-pane) { padding: 16px 12px; }
   html[data-layout-theme="new"] .chain-tape-row { gap: 6px; }
   html[data-layout-theme="new"] .rail-heading small { max-width: 100%; }
 }
