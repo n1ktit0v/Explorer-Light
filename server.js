@@ -4010,8 +4010,14 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 }
 
 async function requestHandler(req, res) {
+  let url;
   try {
-    const url = new URL(req.url || '/', 'http://localhost');
+    url = new URL(req.url || '/', 'http://localhost');
+  } catch {
+    // Malformed request targets (e.g. scanner probes like "//host%2f..") must not 500.
+    return sendJson(res, 400, { error: 'Invalid request URL.' });
+  }
+  try {
 
 
     if (isAiPath(url.pathname)) {
