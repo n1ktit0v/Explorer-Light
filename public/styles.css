@@ -5106,7 +5106,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 
 .utxo-ledger-row {
   grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr);
-  column-gap: 9px;
+  column-gap: 6px;
 }
 .row-link { cursor: text; }
 .row-hash { user-select: all; cursor: pointer; color: var(--text-soft); }
@@ -9809,7 +9809,7 @@ html[data-layout-theme="original"] .original-page-status {
   .address-activity-row .tx-ledger-row { grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 8px; }
   .address-activity-row .ledger-row-label { display: none; }
   .address-tx-facts { display: grid; gap: 2px; font-size: 12px; }
-  .utxo-ledger-row { grid-template-columns: 28px 36px minmax(0, 1fr) 44px 56px minmax(90px, 1fr) !important; gap: 8px; }
+  .utxo-ledger-row { grid-template-columns: 28px 36px minmax(0, 1fr) 44px 56px minmax(90px, 1fr) !important; gap: 6px; }
   .utxo-ledger-row code { overflow: hidden; text-overflow: ellipsis; }
   .asset-facts-rail code, .detail-hash { overflow-wrap: anywhere; }
 }
