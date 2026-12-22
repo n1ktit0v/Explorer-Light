@@ -3533,6 +3533,17 @@ async function handleApi(req, res, url) {
           .sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1))
           .slice(0, 100)
           .map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis }));
+        // Last-active timestamp per listed address from the external index (newest tx), batched + cached.
+        for (let i = 0; i < items.length; i += 10) {
+          await Promise.all(items.slice(i, i + 10).map(async (item) => {
+            try {
+              const body = await cached('richlist-lasttx:' + item.address, 300000, async () =>
+                eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(item.address) + '/0/1'));
+              const ts = Array.isArray(body) && body[0] ? Number(body[0].timestamp) : null;
+              if (Number.isFinite(ts) && ts > 0) item.lastActive = ts;
+            } catch { /* leave unset */ }
+          }));
+        }
         const listed = items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n);
         const supplyDuffs = supply !== null ? BigInt(String(toDuffs(supply))) : null;
         const total = supplyDuffs !== null && supplyDuffs >= listed ? supplyDuffs : listed;

@@ -9755,6 +9755,7 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-distribution { margin: 2rem 0; padding: 1.25rem; border: 1px solid #687d91; border-radius: 8px; }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
 .richlist-wealth-table { margin-top: 0; }
+.richlist-wealth-donut { grid-template-columns: minmax(180px, 280px); justify-content: center; }
 .richlist-wealth-legend .richlist-wealth-label { color: var(--text); overflow-wrap: anywhere; }
 .richlist-wealth-legend i.w1 { background: #4ade80; color: #4ade80; }
 .richlist-wealth-legend i.w2 { background: #57d9ec; color: #57d9ec; }
@@ -9778,14 +9779,14 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; }
 .richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { width: 2.6rem; }
 .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 8.5rem; text-align: right; white-space: nowrap; }
-.richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 3.6rem; }
+.richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 3.6rem; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .45rem; }
 .richlist-content .richlist-table td:nth-child(2) { overflow-wrap: anywhere; }
 .richlist-content .richlist-table td:nth-child(2) a { font-family: monospace; }
 @media (max-width: 640px) {
   .richlist-content .richlist-table { font-size: .72rem; }
   .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 7rem; }
-  .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { width: 3.2rem; }
+  .richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 3.2rem; }
   .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .5rem .3rem; }
 }
 @media (max-width: 520px) {

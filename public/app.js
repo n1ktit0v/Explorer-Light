@@ -1448,13 +1448,10 @@ function wealthDistributionHtml(data) {
     return arc;
   }).join('');
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Wealth distribution">' + arcs +
-    '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + esc(richlistAmount(total)) + '</text>' +
-    '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">42 supply</text></svg>';
-  const legend = '<ul class="peer-chart-legend richlist-wealth-legend">' + buckets.map((bucket, index) =>
-    '<li><i class="w' + (index + 1) + '"></i><span class="richlist-wealth-label">' + esc(bucket.label) + '</span><span>' + percent(bucket.balance) + '%</span></li>').join('') + '</ul>';
+    '<text x="80" y="86" text-anchor="middle" class="peer-chart-sub">42 supply</text></svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
     + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
-    + '<div class="richlist-chart-layout">' + donut + legend + '</div>'
+    + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percentage</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>'
     + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';
@@ -1602,11 +1599,12 @@ async function renderRichlist() {
   const rows = data.items.map((item) => '<tr><td>' + item.rank + '</td><td><a href="/address/'
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
-    + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + '</td></tr>').join('');
+    + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + '</td><td>'
+    + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th><th>%</th></tr></thead><tbody>'
+    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>42 balance</th><th>%</th><th>Last Active</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p class="network-note">' + esc(data.policy) + '</p>'
