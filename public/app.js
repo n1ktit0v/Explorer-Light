@@ -254,9 +254,16 @@ function timeAgo(epoch) {
   if (seconds < 60) return seconds + 's ago';
   if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
   if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
-  if (seconds < 86400 * 30) return Math.floor(seconds / 86400) + 'd ago';
-  if (seconds < 86400 * 365) return Math.floor(seconds / (86400 * 30)) + 'mo ago';
-  return Math.floor(seconds / (86400 * 365)) + 'y ago';
+  const days = Math.floor(seconds / 86400);
+  if (days < 30) return days + 'd ago';
+  const years = Math.floor(days / 365);
+  const months = Math.floor((days % 365) / 30);
+  const restDays = days % 30;
+  const parts = [];
+  if (years) parts.push(years + (years === 1 ? ' year' : ' years'));
+  if (months) parts.push(months + (months === 1 ? ' month' : ' months'));
+  if (restDays || !parts.length) parts.push(restDays + (restDays === 1 ? ' day' : ' days'));
+  return parts.join(' ');
 }
 
 function isoTime(epoch) {
