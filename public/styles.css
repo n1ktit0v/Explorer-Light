@@ -5055,6 +5055,15 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 .asset-inline-type {
   color: var(--green);
 }
+.tx-badge {
+  justify-self: start;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+.tx-badge.txin, .tx-badge.pos { color: #8fd6a0; border-color: rgba(143, 214, 160, .35); }
+.tx-badge.txout, .tx-badge.pow { color: #e0a08f; border-color: rgba(224, 160, 143, .35); }
+.tx-badge.tx { color: var(--green); }
 
 .ledger-empty,
 .ledger-warning {

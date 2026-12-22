@@ -1673,16 +1673,20 @@ async function renderAddress(address) {
   const txRows = txids.length
     ? txids.map((txid, index) => {
       const detail = details.get(txid);
+      const badge = !detail?.available ? 'TX'
+        : detail.direction === 'received' ? 'TXIN'
+        : detail.direction === 'sent' ? 'TXOUT'
+        : detail.direction === 'pos' ? 'POS'
+        : detail.direction === 'pow' ? 'POW' : 'TX';
       const amount = detail?.available
-        ? '<strong>' + esc(detail.direction === 'sent' ? 'Sent' : detail.direction === 'received' ? 'Received' : detail.direction === 'pos' ? 'PoS' : detail.direction === 'pow' ? 'PoW' : 'No net change') +
-          ' ' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
+        ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
         : '<strong>—</strong>';
       const meta = detail?.available
         ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>' + number(detail.confirmations) + ' confirmations</span>'
         : '<span>Details unavailable</span><span>—</span>';
       return '<div class="address-activity-row"><a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
-        '<span class="ledger-row-label">TX</span>' + amount + meta +
+        '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' + amount + meta +
         '<code title="' + esc(txid) + '">' + esc(txid) + '</code>' +
         '</a>' + '</div>';
     }).join('')
