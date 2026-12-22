@@ -1694,10 +1694,10 @@ async function renderAddress(address) {
         ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
         : '<strong>—</strong>';
       const meta = detail?.available
-        ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>' + number(detail.confirmations) + ' conf</span>'
+        ? '<span>' + esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') + '</span><span>—</span>'
         : '<span>Details unavailable</span><span>—</span>';
       return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
-        '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
+        '<span class="ledger-index">' + (detail?.available ? number(detail.confirmations) : '—') + '</span>' +
         '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' + amount + meta +
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
         '</div></div>';
