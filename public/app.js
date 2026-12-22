@@ -418,8 +418,8 @@ function referencePriceChart(history, fourExchangeHistory, range, sourceLabel) {
     '<div class="reference-chart-plot" tabindex="0" role="group" aria-label="' + label + ' 42 reference chart. Use Left and Right arrow keys to inspect points.">' +
     '<svg class="reference-price-chart" viewBox="0 0 760 180" role="img" aria-label="42 reference price in USDT">' +
     axes + plotted + '</svg><div class="reference-tooltip" hidden aria-hidden="true"><strong></strong><small></small><span class="reference-tooltip-sources"></span></div></div>' +
-    '<div class="reference-inspector"><label>Inspect a price point <select id="reference-point">' +
-    '<option value="">Choose a date and price</option>' + options +
+    '<div class="reference-inspector"><label><select id="reference-point" aria-label="Inspect a price point">' +
+    options +
     '</select></label><output class="reference-point-announcement" aria-live="polite"></output></div></section>';
 }
 
