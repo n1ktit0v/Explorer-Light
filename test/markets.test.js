@@ -313,7 +313,10 @@ test('market sparklines use real intraday observations while seven-day coverage 
   assert.ok(app.includes('function referencePriceFormatter(low, high)'));
   assert.ok(app.includes('const formatPoint = referencePriceFormatter(low, high);'));
   assert.ok(app.includes('esc(formatPoint(high - ratio * (high - low)))'));
-  assert.ok(app.includes("esc(formatPoint(point.price) + ' USDT')"));
+  // Point metadata lives on the dot elements (no separate picker select anymore).
+  assert.ok(app.includes('price: formatPoint(point.price) + \' USDT\''));
+  assert.ok(app.includes("'\" data-date=\"' + esc(meta.date) + '\" data-price=\"' + esc(meta.price)"));
+  assert.ok(!app.includes('class="reference-inspector"'));
 });
 
 test('market overview uses larger readable typography without returning to oversized rows', async () => {
