@@ -5097,7 +5097,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 }
 
 .utxo-ledger-row {
-  grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr) 18px;
+  grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr);
 }
 
 .utxo-ledger-row strong {
@@ -5116,8 +5116,8 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 8px;
-  color: #7f9185;
+  font-size: 9px;
+  color: var(--text-soft);
 }
 
 .rail-filter {
@@ -5717,12 +5717,9 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   }
 
   .utxo-ledger-row {
-    grid-template-columns: 28px 36px minmax(80px, 1fr) 44px 56px 16px;
+    grid-template-columns: 28px 36px minmax(70px, 1fr) 44px 56px minmax(90px, 1fr);
   }
 
-  .utxo-ledger-row code {
-    display: none;
-  }
 
   .asset-matrix-row {
     grid-template-columns: 62px minmax(100px, 1fr) 78px 50px 16px;
@@ -9792,7 +9789,7 @@ html[data-layout-theme="original"] .original-page-status {
   .address-activity-row .tx-ledger-row { grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 8px; }
   .address-activity-row .ledger-row-label { display: none; }
   .address-tx-facts { display: grid; gap: 2px; font-size: 12px; }
-  .utxo-ledger-row { grid-template-columns: 28px 36px minmax(0, 1fr) 44px 56px 16px !important; gap: 8px; }
+  .utxo-ledger-row { grid-template-columns: 28px 36px minmax(0, 1fr) 44px 56px minmax(90px, 1fr) !important; gap: 8px; }
   .utxo-ledger-row code { overflow: hidden; text-overflow: ellipsis; }
   .asset-facts-rail code, .detail-hash { overflow-wrap: anywhere; }
 }
