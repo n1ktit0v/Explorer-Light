@@ -5108,7 +5108,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr);
   column-gap: 9px;
 }
-.row-link { cursor: pointer; }
+.row-link { cursor: text; }
 .row-hash { user-select: all; cursor: pointer; color: var(--text-soft); }
 .row-hash:hover { color: var(--green-hot); }
 .utxo-ledger-row .row-block {
