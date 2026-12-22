@@ -1320,6 +1320,7 @@ tbody tr:hover {
     justify-content: center;
     row-gap: 8px;
   }
+}
 
 
 @media (max-width: 480px) {
@@ -9819,7 +9820,8 @@ html[data-layout-theme="original"] .original-page-status {
   .address-activity-row .tx-ledger-row { grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 8px; }
   .address-activity-row .ledger-row-label { display: none; }
   .address-tx-facts { display: grid; gap: 2px; font-size: 12px; }
-  .utxo-ledger-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto minmax(90px, 1fr) !important; gap: 21px; }
+  .utxo-ledger-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto !important; gap: 8px 14px; }
+  .utxo-ledger-row .row-hash { grid-column: 1 / -1; }
   .utxo-ledger-row code { overflow: hidden; text-overflow: ellipsis; }
   .asset-facts-rail code, .detail-hash { overflow-wrap: anywhere; }
 }
