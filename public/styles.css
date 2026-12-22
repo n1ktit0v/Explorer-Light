@@ -9799,7 +9799,7 @@ html[data-layout-theme="original"] .original-page-status {
 .address-pagination [aria-disabled] { opacity: .4; }
 #activity, #unspent { scroll-margin-top: 100px; }
 .address-activity-row { display: flex; align-items: center; gap: 10px; }
-.address-activity-row > a { flex: 1; min-width: 0; }
+.address-activity-row > .row-link { flex: 1; min-width: 0; }
 .address-tx-content { min-width: 0; }
 .address-tx-content code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .address-tx-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 1.7; }

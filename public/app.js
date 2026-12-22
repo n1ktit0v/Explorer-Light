@@ -63,25 +63,31 @@ function compactHash(value) {
   return value.slice(0, 12) + '…' + value.slice(-10);
 }
 
-function trimTrailingZeros(text) {
-  const sep = (1.5).toLocaleString(undefined).charAt(1);
-  if (!text.includes(sep)) return text;
-  return text.replace(/0+$/, '').replace(new RegExp('\\' + sep + '$'), '');
+const LOCALE_DECIMAL_SEP = (1.5).toLocaleString(undefined).charAt(1);
+function trimAmount(text) {
+  // Always dot as decimal separator; trim trailing zeros but keep >= 2 fraction digits.
+  const dot = text.split(LOCALE_DECIMAL_SEP).join('.');
+  const i = dot.indexOf('.');
+  if (i < 0) return dot;
+  let trimmed = dot.replace(/0+$/, '');
+  if (trimmed.endsWith('.')) return trimmed + '00';
+  const frac = trimmed.length - i - 1;
+  return frac < 2 ? trimmed + '0'.repeat(2 - frac) : trimmed;
 }
 
 function number(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return trimTrailingZeros(Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }));
+  return trimAmount(Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }));
 }
 
 function marketPrice(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
   const numeric = Number(value);
   if (numeric === 0) return '0';
-  return numeric.toLocaleString(undefined, {
+  return trimAmount(numeric.toLocaleString(undefined, {
     minimumFractionDigits: numeric < 0.01 ? 8 : 2,
     maximumFractionDigits: numeric < 0.0001 ? 12 : (numeric < 1 ? 8 : 4)
-  });
+  }));
 }
 
 function referencePriceFormatter(low, high) {
@@ -100,10 +106,10 @@ function referencePriceFormatter(low, high) {
 function marketMoney(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
   const numeric = Number(value);
-  return numeric.toLocaleString(undefined, {
+  return trimAmount(numeric.toLocaleString(undefined, {
     minimumFractionDigits: numeric < 1 ? 4 : 2,
     maximumFractionDigits: numeric < 1 ? 8 : 2
-  });
+  }));
 }
 
 function marketPercent(value) {
@@ -1289,10 +1295,10 @@ function movementAmountClass(value) {
 }
 
 function yerb(value, digits = 8) {
-  if (value === null || value === undefined || value === '') return trimTrailingZeros(Number(0).toFixed(digits));
+  if (value === null || value === undefined || value === '') return trimAmount(Number(0).toFixed(digits));
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return String(value);
-  return trimTrailingZeros(parsed.toLocaleString(undefined, {
+  return trimAmount(parsed.toLocaleString(undefined, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   }));
