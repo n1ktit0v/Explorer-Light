@@ -1698,8 +1698,8 @@ async function renderAddress(address) {
       return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + time + '</span>' +
         '<span class="row-conf">' + conf + '</span>' +
-        amount +
         '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' +
+        amount +
         '<span>—</span>' +
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
         '</div></div>';
