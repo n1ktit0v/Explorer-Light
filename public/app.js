@@ -1701,7 +1701,7 @@ async function renderAddress(address) {
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'
     : data.history?.externalIndex
-    ? '<div class="ledger-warning">This node has no Core address index; balance and transaction history come from the public eIquidus index at eiquidus.42-coin.org. Unspent outputs are scanned live from this node (scantxoutset).</div>'
+    ? '<p class="network-note">Address index by eIquidus (<a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(data.address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>). Balance and transaction history come from the public eIquidus index; unspent outputs are scanned live from this node (scantxoutset).</p>'
     : !data.history?.available
     ? '<div class="ledger-warning">Core address index is unavailable on this node, so activity is a scan of the latest 100 blocks and balance comes from the richlist when the address is listed there. Unavailable values are not zero balances.</div>'
     : balance && data.history?.txidsAvailable && data.history?.utxosAvailable
@@ -1709,10 +1709,9 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a>' + copyButton(data.address, 'address')) +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a>') +
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
-    historyNotice +
     '<div class="address-summary">' + telemetryRail([
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8) + ' 42', noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8) + ' 42', note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
@@ -1731,7 +1730,8 @@ async function renderAddress(address) {
         railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
-    '</section>';
+    '</section>' +
+    historyNotice;
   void updateWatchedAddressNote();
   if (['#activity', '#unspent'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
