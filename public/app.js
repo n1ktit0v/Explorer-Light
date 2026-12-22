@@ -1741,9 +1741,9 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address) +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address,
+      '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>') +
     watchedAddressNote(data.address) +
-    '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     '<div class="address-summary">' + telemetryRail([
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8), noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8), note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
@@ -1768,7 +1768,7 @@ async function renderAddress(address) {
     identityEl.title = 'Click to copy';
     identityEl.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(data.address);
+        await navigator.clipboard.writeText(String(data.address).replace(/[`\s]/g, ''));
         identityEl.textContent = 'Copied';
       } catch { identityEl.textContent = 'Copy failed'; }
       setTimeout(() => { if (identityEl.isConnected) identityEl.textContent = data.address; }, 2000);
@@ -2936,7 +2936,7 @@ async function route(background = false) {
     }
 
     if (parts[0] === 'address' && parts[1]) {
-      return await renderAddress(decodeURIComponent(parts.slice(1).join('/')));
+      return await renderAddress(decodeURIComponent(parts.slice(1).join('/')).replace(/[`\s]/g, ''));
     }
 
 

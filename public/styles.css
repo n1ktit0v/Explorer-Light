@@ -9927,6 +9927,7 @@ button.map-legend-item.active { border-color: var(--line-strong); border-radius:
 .map-close-zoom .map-country-labels .map-label-minor { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .map-country-labels text { transition: none; } }
 .address-qr { margin: 16px 0; }
+body[data-page="addresses"] .ledger-header .address-qr { margin: 0; }
 .address-qr img { display: block; background: #fff; margin: 12px 0; border-radius: 4px; }
 .address-qr p { overflow-wrap: anywhere; }
 .input-detail-row, .peer-tools-row, .movement-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 4px; border-bottom: 1px solid var(--line); }
