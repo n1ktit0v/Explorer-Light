@@ -5109,7 +5109,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   column-gap: 21px;
 }
 .row-link { cursor: text; }
-.conf-zeros { color: transparent; user-select: none; }
+.ghost-pad { color: transparent; user-select: none; }
 .row-hash { user-select: all; cursor: pointer; color: var(--text-soft); }
 .row-hash:hover { color: var(--green-hot); }
 .utxo-ledger-row .row-block {

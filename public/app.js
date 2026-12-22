@@ -1685,22 +1685,26 @@ async function renderAddress(address) {
   const txRows = txids.length
     ? txids.map((txid, index) => {
       const detail = details.get(txid);
-      const badge = !detail?.available ? 'TX'
+      const badgeRaw = !detail?.available ? 'TX'
         : detail.direction === 'received' ? 'TXIN'
         : detail.direction === 'sent' ? 'TXOUT'
         : detail.direction === 'pos' ? 'POS'
         : detail.direction === 'pow' ? 'POW' : 'TX';
+      const badgeCls = badgeRaw.toLowerCase();
+      const badge = badgeRaw.length < 5
+        ? badgeRaw + '<span class="ghost-pad">' + '\u00a0'.repeat(5 - badgeRaw.length) + '</span>'
+        : badgeRaw;
       const amount = detail?.available
         ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + '</strong>'
         : '<strong>—</strong>';
       const confNum = detail?.available ? String(Math.max(0, Math.floor(Number(detail.confirmations) || 0))) : null;
       const conf = confNum === null ? '—'
-        : '<span class="conf-zeros">' + '0'.repeat(Math.max(0, 7 - confNum.length)) + '</span>' + confNum + ' conf';
+        : '<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - confNum.length)) + '</span>' + confNum + ' conf';
       const time = detail?.available ? esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') : '—';
       return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + time + '</span>' +
         '<span class="row-conf">' + conf + '</span>' +
-        '<span class="ledger-row-label tx-badge ' + badge.toLowerCase() + '">' + badge + '</span>' +
+        '<span class="ledger-row-label tx-badge ' + badgeCls + '">' + badge + '</span>' +
         amount +
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
         '</div></div>';
@@ -1712,7 +1716,7 @@ async function renderAddress(address) {
     ? utxos.map((utxo, index) =>
         '<div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
           '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
-          (utxo.height ? '<a class="row-block" href="/block/' + utxo.height + '">block #' + number(utxo.height) + '</a>' : '<span>\u2014</span>') +
+          (utxo.height ? (() => { const bn = String(Math.max(0, Math.floor(Number(utxo.height) || 0))); return '<a class="row-block" href="/block/' + utxo.height + '">block #<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - bn.length)) + '</span>' + bn + '</a>'; })() : '<span>\u2014</span>') +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + '</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
