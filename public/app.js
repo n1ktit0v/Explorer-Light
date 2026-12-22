@@ -584,11 +584,11 @@ async function renderMarkets() {
     '<div class="market-page">' +
       ledgerHeader('MARKETS', '42-coin markets', number(allMarkets.length) + ' listed · ' + number(liveMarkets.length) + ' live' + (offlineCount ? ' · ' + number(offlineCount) + ' offline' : '')) +
       referenceRail +
+      '<div id="reference-history"></div>' +
       '<div class="reference-range" role="group" aria-label="Reference chart time range">' +
         '<button type="button" data-reference-range="24h" aria-pressed="false">24 hours</button>' +
         '<button type="button" data-reference-range="7d" aria-pressed="true">7 days</button>' +
         '<button type="button" data-reference-range="30d" aria-pressed="false">30 days</button></div>' +
-      '<div id="reference-history"></div>' +
       '<section class="ledger-section">' +
         railHeading('MARKET MATRIX', 'Live exchange values', number(liveMarkets.length) + ' online' + (offlineCount ? ' · ' + number(offlineCount) + ' offline, rechecked every 5 min' : '') + ' · exchange data · not consensus data') +
         '<div class="market-matrix">' + (rows || '<div class="ledger-empty">No market feeds are currently available.</div>') + '</div>' +
@@ -599,9 +599,13 @@ async function renderMarkets() {
   const referenceHistory = app.querySelector('#reference-history');
   const ranges = { '24h': data.referenceHistory24h, '7d': data.referenceHistory7d, '30d': data.referenceHistory30d };
   const rangeButtons = [...app.querySelectorAll('[data-reference-range]')];
+  const rangeBar = app.querySelector('.reference-range');
   function setRange(range) {
     for (const button of rangeButtons) button.setAttribute('aria-pressed', String(button.dataset.referenceRange === range));
     referenceHistory.innerHTML = referencePriceChart(ranges[range], range === '7d' ? data.referenceHistoryFour7d : null, range);
+    // Keep the range buttons next to the "Choose a date and price" inspector select.
+    const inspector = referenceHistory.querySelector('.reference-inspector');
+    if (inspector && rangeBar && rangeBar.parentElement !== inspector) inspector.appendChild(rangeBar);
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
       const market = data.markets.find(row => (row.exchange + '-' + (row.tickerId || row.pair || row.exchange)) === slot.dataset.marketId);
