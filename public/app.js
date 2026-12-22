@@ -1687,7 +1687,7 @@ async function renderAddress(address) {
 
   const utxoRows = utxos.length
     ? utxos.map((utxo) =>
-        '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + '">' +
+        '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +

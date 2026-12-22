@@ -3924,6 +3924,22 @@ function enrichMarketRow(market, reference, rates) {
         }
       } catch (error) { console.warn('p2pk scantxoutset failed for ' + address + ':', error?.message || error); }
     }
+    // t42 scantxoutset omits height; recover block height for the visible UTXO page via the
+    // external eIquidus index (cached), so "block N" is not a dash.
+    if (Array.isArray(history.utxos)) {
+      await Promise.all(history.utxos.map(async utxo => {
+        if (utxo.height != null || !utxo.txid) return;
+        try {
+          const tx = await cached('addr-ext-tx:' + utxo.txid, 300000, async () =>
+            eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(utxo.txid)));
+          const blockHeight = Number(tx?.blockheight ?? tx?.tx?.blockheight ?? 0);
+          if (blockHeight > 0) {
+            utxo.height = blockHeight;
+            if (!utxo.blockHash && tx?.blockhash) utxo.blockHash = tx.blockhash;
+          }
+        } catch { /* leave null */ }
+      }));
+    }
     return sendJson(res, 200, result.data);
   }
 

@@ -386,6 +386,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
           return unspents.map(row => ({
             txid: row.txid,
             vout: row.vout,
+            outputIndex: row.vout ?? null,
             height: row.height ?? null,
             coinbase: Boolean(row.coinbase),
             satoshis: Math.round(Number(row.amount) * 1e8),
@@ -411,6 +412,9 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     const txids = txidsAvailable
       ? txidResult.value.slice(Math.max(0, txEnd - txLimit), txEnd).reverse()
       : [];
+    if (Array.isArray(utxoList)) {
+      utxoList = utxoList.map(row => ({ ...row, outputIndex: row.outputIndex ?? row.vout ?? null }));
+    }
     const utxosAvailable = Array.isArray(utxoList);
     const utxosTotal = utxosAvailable ? utxoList.length : null;
     const utxoOffset = Math.min(requestedUtxoOffset, Math.max(0, Math.ceil((utxosTotal || 0) / utxoLimit) - 1) * utxoLimit);
