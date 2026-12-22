@@ -1763,6 +1763,17 @@ async function renderAddress(address) {
       '</div>' +
     '</section>' +
     historyNotice;
+  const identityEl = app.querySelector?.('.ledger-header .ledger-identity');
+  if (identityEl) {
+    identityEl.title = 'Click to copy';
+    identityEl.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(data.address);
+        identityEl.textContent = 'Copied';
+      } catch { identityEl.textContent = 'Copy failed'; }
+      setTimeout(() => { if (identityEl.isConnected) identityEl.textContent = data.address; }, 2000);
+    });
+  }
   app.querySelectorAll?.('.row-link').forEach(row => {
     row.addEventListener('click', event => {
       // Only the hash cell opens the transaction; the block link opens the block.
