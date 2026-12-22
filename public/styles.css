@@ -5122,7 +5122,6 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 .utxo-ledger-row strong {
   font-size: 10px;
   color: var(--text);
-  text-align: right;
 }
 
 .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open) {
