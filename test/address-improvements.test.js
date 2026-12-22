@@ -96,7 +96,8 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(app.includes('the balance above equals their total'));
   assert.ok(server.includes("cached('ext-txcount:' + candidate, 300000"));
   assert.ok(app.includes('https://eiquidus.42-coin.org/address/'));
-  assert.ok(app.includes('public eIquidus index at eiquidus.42-coin.org'));
+  assert.ok(app.includes('Address index by eIquidus ('));
+  assert.ok(app.includes('class="network-note"'));
 });
 
 test('rich list comes from the external eIquidus /richlist page first, local snapshot as fallback', async () => {
