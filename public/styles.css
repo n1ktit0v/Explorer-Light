@@ -10061,8 +10061,8 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .reference-price-chart text { fill: var(--text-soft); font: 13px var(--mono); }
 .reference-grid { stroke: var(--line-strong); stroke-width: 1; }
 .reference-inspector { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-block: 12px; }
-.reference-inspector label { display: grid; gap: 6px; min-width: 0; max-width: 100%; }
-.reference-inspector select { width: 100%; background: var(--panel-solid); color: var(--text); border: 1px solid var(--line-strong); padding: 8px; font: inherit; }
+.reference-inspector label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; max-width: 100%; }
+.reference-inspector select { flex: 1 1 240px; width: auto; min-width: 0; max-width: 100%; background: var(--panel-solid); color: var(--text); border: 1px solid var(--line-strong); padding: 8px; font: inherit; }
 .reference-inspector output { color: var(--text-soft); }
 .tx-flow-card { grid-template-columns: minmax(0, 1fr) auto; }
 .tx-flow-card > strong { text-align: left; font-size: 16px; }

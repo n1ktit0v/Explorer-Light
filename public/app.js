@@ -603,9 +603,9 @@ async function renderMarkets() {
   function setRange(range) {
     for (const button of rangeButtons) button.setAttribute('aria-pressed', String(button.dataset.referenceRange === range));
     referenceHistory.innerHTML = referencePriceChart(ranges[range], range === '7d' ? data.referenceHistoryFour7d : null, range);
-    // Keep the range buttons next to the "Choose a date and price" inspector select.
-    const inspector = referenceHistory.querySelector('.reference-inspector');
-    if (inspector && rangeBar && rangeBar.parentElement !== inspector) inspector.appendChild(rangeBar);
+    // Keep the range buttons on the same line as the "Choose a date and price" select.
+    const inspectorLabel = referenceHistory.querySelector('.reference-inspector label');
+    if (inspectorLabel && rangeBar && rangeBar.parentElement !== inspectorLabel) inspectorLabel.appendChild(rangeBar);
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
       const market = data.markets.find(row => (row.exchange + '-' + (row.tickerId || row.pair || row.exchange)) === slot.dataset.marketId);
