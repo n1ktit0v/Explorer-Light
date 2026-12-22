@@ -96,7 +96,8 @@ test('address API falls back to the external eIquidus index when Core address RP
   assert.ok(app.includes('the balance above equals their total'));
   assert.ok(server.includes("cached('ext-txcount:' + candidate, 300000"));
   assert.ok(app.includes('https://eiquidus.42-coin.org/address/'));
-  assert.ok(app.includes('Unspent outputs are scanned live from this node (scantxoutset). Balance and transaction history come from the public eIquidus ('));
+  assert.ok(app.includes('Balance and transaction history come from the public eIquidus ('));
+  assert.ok(app.includes('Dates use your local time. Unspent outputs are scanned live from this node (scantxoutset).'));
   assert.ok(app.includes('class="network-note"'));
 });
 
