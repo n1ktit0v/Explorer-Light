@@ -1693,7 +1693,7 @@ async function renderAddress(address) {
       const amount = detail?.available
         ? '<strong>' + esc(yerbAuto(detail.amountYerb)) + ' 42</strong>'
         : '<strong>—</strong>';
-      const conf = detail?.available ? number(detail.confirmations) : '—';
+      const conf = detail?.available ? number(detail.confirmations) + ' conf' : '—';
       const time = detail?.available ? esc(detail.time ? new Date(detail.time * 1000).toLocaleString() : 'Date unavailable') : '—';
       return '<div class="address-activity-row"><div class="ledger-row utxo-ledger-row row-link" data-href="/tx/' + encodeURIComponent(txid) + (detail?.blockHash ? '?block=' + encodeURIComponent(detail.blockHash) : '') + '">' +
         '<span class="ledger-index">' + time + '</span>' +
