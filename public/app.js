@@ -382,7 +382,7 @@ function referencePriceChart(history, fourExchangeHistory, range, sourceLabel) {
     '<text x="' + (104 + 636 * ratio) + '" y="169" text-anchor="' + (ratio === 0 ? 'start' : ratio === 1 ? 'end' : 'middle') + '">' +
       esc(dateLabel.format(new Date((history.windowStart + ratio * span) * 1000))) + '</text>').join('');
   const pointKey = (line, point) => line.css + ':' + point.timestamp + ':' + point.price;
-  const options = series.flatMap(line => [...line.points].reverse().map(point => {
+  const pointMeta = point => {
     const sources = point.sources?.length
       ? point.sources.flatMap(source => {
         const { price, conversion } = averageSourcePrices(source);
@@ -393,10 +393,13 @@ function referencePriceChart(history, fourExchangeHistory, range, sourceLabel) {
         : ['Per-exchange prices unavailable for this point.', 'NestEx, Gatevia, NeoxEX, FiloDex' +
           (point.exchangeCount === 5 ? ', SpotEx' : '')]);
     const time = new Date(point.timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-    return '<option value="' + esc(pointKey(line, point)) + '" data-sources="' + esc(sources.join('\n')) +
-      '" data-date="' + esc(time) + '" data-price="' + esc(formatPoint(point.price) + ' USDT') + '">' +
-      esc(time + ' · ' + formatPoint(point.price) + ' USDT · ' + point.exchangeCount + ' exchanges') + '</option>';
-  })).join('');
+    return {
+      sources: sources.join('\n'),
+      date: time,
+      price: formatPoint(point.price) + ' USDT',
+      text: time + ' · ' + formatPoint(point.price) + ' USDT · ' + point.exchangeCount + ' exchanges'
+    };
+  };
   const plotted = [...series].reverse().map(line => {
     const coords = line.points.map(point => ({
       x: 104 + 636 * (point.timestamp - history.windowStart) / span,
@@ -409,18 +412,20 @@ function referencePriceChart(history, fourExchangeHistory, range, sourceLabel) {
       return '<line x1="' + prev.x + '" y1="' + prev.y + '" x2="' + x + '" y2="' + y +
         '" stroke="currentColor" stroke-width="' + (line.css === 'reference-five' ? '2.5' : '1.5') + '"/>';
     }).join('');
-    const dots = coords.map(({ x, y, point }) => '<g data-reference-point="' + esc(pointKey(line, point)) + '">' +
-      '<circle class="reference-point-hit" cx="' + x + '" cy="' + y + '" r="13" fill="transparent"/>' +
-      '<circle class="reference-point-dot" cx="' + x + '" cy="' + y + '" r="3" fill="currentColor"/></g>').join('');
+    const dots = coords.map(({ x, y, point }) => {
+      const meta = pointMeta(point);
+      return '<g data-reference-point="' + esc(pointKey(line, point)) + '" data-sources="' + esc(meta.sources) +
+        '" data-date="' + esc(meta.date) + '" data-price="' + esc(meta.price) + '" data-text="' + esc(meta.text) + '">' +
+        '<circle class="reference-point-hit" cx="' + x + '" cy="' + y + '" r="13" fill="transparent"/>' +
+        '<circle class="reference-point-dot" cx="' + x + '" cy="' + y + '" r="3" fill="currentColor"/></g>';
+    }).join('');
     return '<g class="' + line.css + '">' + segments + dots + '</g>';
   }).join('');
   return '<section class="ledger-section">' + title + legend +
     '<div class="reference-chart-plot" tabindex="0" role="group" aria-label="' + label + ' 42 reference chart. Use Left and Right arrow keys to inspect points.">' +
     '<svg class="reference-price-chart" viewBox="0 0 760 180" role="img" aria-label="42 reference price in USDT">' +
     axes + plotted + '</svg><div class="reference-tooltip" hidden aria-hidden="true"><strong></strong><small></small><span class="reference-tooltip-sources"></span></div></div>' +
-    '<div class="reference-inspector"><label><select id="reference-point" aria-label="Inspect a price point">' +
-    options +
-    '</select></label><output class="reference-point-announcement" aria-live="polite"></output></div></section>';
+    '<output class="reference-point-announcement" aria-live="polite"></output></section>';
 }
 
 const BTC_RATE_SOURCES = { coingecko: 'CoinGecko', dexscreener: 'DexScreener', implied: 'derived from 42 pairs' };
@@ -599,13 +604,9 @@ async function renderMarkets() {
   const referenceHistory = app.querySelector('#reference-history');
   const ranges = { '24h': data.referenceHistory24h, '7d': data.referenceHistory7d, '30d': data.referenceHistory30d };
   const rangeButtons = [...app.querySelectorAll('[data-reference-range]')];
-  const rangeBar = app.querySelector('.reference-range');
   function setRange(range) {
     for (const button of rangeButtons) button.setAttribute('aria-pressed', String(button.dataset.referenceRange === range));
     referenceHistory.innerHTML = referencePriceChart(ranges[range], range === '7d' ? data.referenceHistoryFour7d : null, range);
-    // Keep the range buttons on the same line as the "Choose a date and price" select.
-    const inspectorLabel = referenceHistory.querySelector('.reference-inspector label');
-    if (inspectorLabel && rangeBar && rangeBar.parentElement !== inspectorLabel) inspectorLabel.appendChild(rangeBar);
     bindReferenceChart(referenceHistory);
     for (const slot of app.querySelectorAll('.market-spark-slot')) {
       const market = data.markets.find(row => (row.exchange + '-' + (row.tickerId || row.pair || row.exchange)) === slot.dataset.marketId);
@@ -711,26 +712,24 @@ function bindMarketSparklines(root, range) {
 }
 
 function bindReferenceChart(root) {
-  const picker = root.querySelector('#reference-point');
   const chart = root.querySelector('.reference-price-chart');
-  if (picker && chart) {
+  if (chart) {
     const plot = chart.parentElement;
     const tooltip = plot.querySelector('.reference-tooltip');
     const announcement = root.querySelector('.reference-point-announcement');
     const points = new Map([...chart.querySelectorAll('[data-reference-point]')].map(point => [point.dataset.referencePoint, point]));
-    const options = new Map([...picker.options].map(option => [option.value, option]));
+    let selectedKey = null;
     let activePoint;
     function showPoint(key) {
       const point = points.get(key);
-      const option = options.get(key);
       activePoint?.classList.remove('is-inspected');
       activePoint = point;
-      tooltip.hidden = !point || !option;
+      tooltip.hidden = !point;
       if (tooltip.hidden) return;
       point.classList.add('is-inspected');
-      tooltip.querySelector('strong').textContent = option.dataset.price;
-      tooltip.querySelector('small').textContent = option.dataset.date;
-      tooltip.querySelector('span').textContent = option.dataset.sources;
+      tooltip.querySelector('strong').textContent = point.dataset.price;
+      tooltip.querySelector('small').textContent = point.dataset.date;
+      tooltip.querySelector('span').textContent = point.dataset.sources;
       const bounds = plot.getBoundingClientRect();
       const dot = point.querySelector('.reference-point-dot').getBoundingClientRect();
       const x = dot.left + dot.width / 2 - bounds.left;
@@ -742,16 +741,16 @@ function bindReferenceChart(root) {
     }
     const pointFrom = event => event.target.closest('[data-reference-point]')?.dataset.referencePoint;
     function selectPoint(key) {
-      picker.value = key;
+      selectedKey = key;
       showPoint(key);
-      const option = options.get(picker.value);
-      announcement.textContent = option?.dataset.sources ? option.textContent + '. Sources: ' + option.dataset.sources : '';
+      const point = points.get(selectedKey);
+      if (announcement) announcement.textContent = point?.dataset.sources ? point.dataset.text + '. Sources: ' + point.dataset.sources : '';
     }
     const orderedKeys = [...points.keys()].sort((a, b) =>
       Number(a.split(':')[1]) - Number(b.split(':')[1]) || a.localeCompare(b));
-    plot.addEventListener('focus', () => selectPoint(picker.value || orderedKeys.at(-1)));
+    plot.addEventListener('focus', () => selectPoint(selectedKey || orderedKeys.at(-1)));
     plot.addEventListener('keydown', event => {
-      let index = orderedKeys.indexOf(picker.value);
+      let index = orderedKeys.indexOf(selectedKey);
       if (index < 0) index = orderedKeys.length - 1;
       switch (event.key) {
         case 'ArrowLeft': index = Math.max(0, index - 1); break;
@@ -768,14 +767,13 @@ function bindReferenceChart(root) {
       if (key && event.pointerType !== 'touch') showPoint(key);
     });
     chart.addEventListener('pointerout', event => {
-      if (pointFrom(event) && !event.relatedTarget?.closest?.('[data-reference-point]')) showPoint(picker.value);
+      if (pointFrom(event) && !event.relatedTarget?.closest?.('[data-reference-point]')) showPoint(selectedKey);
     });
-    chart.addEventListener('pointerleave', () => showPoint(picker.value));
+    chart.addEventListener('pointerleave', () => showPoint(selectedKey));
     chart.addEventListener('click', event => {
       const key = pointFrom(event);
-      if (key) selectPoint(picker.value === key ? '' : key);
+      if (key) selectPoint(selectedKey === key ? '' : key);
     });
-    picker.addEventListener('change', () => selectPoint(picker.value));
     plot.parentElement.addEventListener('keydown', event => {
       if (event.key === 'Escape') selectPoint('');
     });

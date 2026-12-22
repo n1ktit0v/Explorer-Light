@@ -10060,10 +10060,6 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 
 .reference-price-chart text { fill: var(--text-soft); font: 13px var(--mono); }
 .reference-grid { stroke: var(--line-strong); stroke-width: 1; }
-.reference-inspector { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-block: 12px; }
-.reference-inspector label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; max-width: 100%; }
-.reference-inspector select { flex: 1 1 240px; width: auto; min-width: 0; max-width: 100%; background: var(--panel-solid); color: var(--text); border: 1px solid var(--line-strong); padding: 8px; font: inherit; }
-.reference-inspector output { color: var(--text-soft); }
 .tx-flow-card { grid-template-columns: minmax(0, 1fr) auto; }
 .tx-flow-card > strong { text-align: left; font-size: 16px; }
 .tx-flow-card > small { text-align: right; }
@@ -10099,7 +10095,6 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .reference-chart-plot:focus-visible { outline: 2px solid var(--green-hot); outline-offset: 4px; }
 
 .reference-range { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-.reference-inspector .reference-range { margin-top: 0; }
 .reference-range button { background: var(--panel-solid); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
 .reference-range button[aria-pressed="true"] { border-color: var(--green-hot); color: var(--green-hot); }
 .reference-range button:focus-visible { outline: 2px solid var(--green-hot); outline-offset: 2px; }
@@ -10247,7 +10242,7 @@ html[data-layout-theme="new"] .mast-title strong {
   font-family: system-ui, sans-serif;
   letter-spacing: -1px;
 }
-html[data-layout-theme="new"] :is(.observatory-mast, .search-zone, .telemetry-rail, .ledger-section, .loading-card, .reference-inspector select) {
+html[data-layout-theme="new"] :is(.observatory-mast, .search-zone, .telemetry-rail, .ledger-section, .loading-card) {
   background: var(--panel-solid);
   border-color: var(--line);
 }
@@ -10414,8 +10409,6 @@ html[data-layout-theme="new"] .ledger-title-row h2 { font-size: clamp(28px, 4vw,
 html[data-layout-theme="new"] .ledger-actions a,
 html[data-layout-theme="new"] .reference-range button,
 html[data-layout-theme="new"] .chain-pagination a { min-height: 40px; padding: 9px 14px; font: 500 13px system-ui, sans-serif; letter-spacing: 0; }
-html[data-layout-theme="new"] .reference-inspector label { font-size: 14px; }
-html[data-layout-theme="new"] .reference-inspector select { min-height: 44px; border-radius: 8px; }
 html[data-layout-theme="new"] .market-matrix-row { padding: 16px 0; }
 html[data-layout-theme="new"] .market-matrix-row small { font-size: 11px; letter-spacing: .02em; }
 html[data-layout-theme="new"] .market-trade-link { min-height: 40px; display: inline-flex; align-items: center; }
