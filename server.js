@@ -2799,7 +2799,9 @@ function marketReferenceSummary(markets, rates = {}) {
     const priceUsdt = last * rate;
     const highNative = marketNumber(market.ticker?.high);
     const lowNative = marketNumber(market.ticker?.low);
+    const volume24hBase = marketNumber(market.ticker?.baseVolume);
     sources.push({
+      volume24hBase: volume24hBase > 0 ? volume24hBase : 0,
       exchange: market.exchange,
       exchangeName: market.exchangeName,
       pair: market.pair,
@@ -2833,6 +2835,10 @@ function marketReferenceSummary(markets, rates = {}) {
   const marketCapUsdt = supplyYerb !== null && priceUsdt !== null
     ? supplyYerb * priceUsdt
     : null;
+  // Rolling last-24h volume (exchange ticker windows, not calendar day), converted at the average rate.
+  const volume24hUsdt = priceUsdt !== null && sources.some((source) => source.volume24hBase > 0)
+    ? sources.reduce((sum, source) => sum + source.volume24hBase, 0) * priceUsdt
+    : null;
 
   return {
     base: '42',
@@ -2853,6 +2859,7 @@ function marketReferenceSummary(markets, rates = {}) {
     solUsdt: rates.solUsdt > 0 ? rates.solUsdt : null,
     solUsdtSource: rates.solUsdtSource || null,
     sourceCount: sources.length,
+    volume24hUsdt,
     sources
   };
 }
