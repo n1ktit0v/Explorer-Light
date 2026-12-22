@@ -1740,7 +1740,7 @@ async function renderAddress(address) {
     '</section>' +
     historyNotice +
     '<p class="network-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>';
-  app.querySelectorAll('.row-link').forEach(row => {
+  app.querySelectorAll?.('.row-link').forEach(row => {
     row.addEventListener('click', event => {
       // Hash cell is for selecting/copying only; block link opens the block.
       if (event.target.closest('.row-hash') || event.target.closest('.row-block')) return;
