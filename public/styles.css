@@ -9747,6 +9747,7 @@ html[data-layout-theme="original"] .original-page-status {
 }
 
 .richlist-scroll { overflow-x: auto; min-width: 0; }
+.richlist-content > .richlist-scroll { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 6px 10px; }
 .richlist-table { width: 100%; min-width: 0; border-collapse: collapse; margin-top: 1.5rem; }
 .richlist-table th {
   padding: .6rem .45rem;
