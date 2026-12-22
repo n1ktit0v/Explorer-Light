@@ -5105,7 +5105,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 }
 
 .utxo-ledger-row {
-  grid-template-columns: 36px 42px 128px 64px 76px minmax(90px, 1fr);
+  grid-template-columns: 36px 42px auto 64px 76px minmax(90px, 1fr);
   column-gap: 6px;
 }
 .row-link { cursor: text; }
