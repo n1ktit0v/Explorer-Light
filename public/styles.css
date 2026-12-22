@@ -5079,7 +5079,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 .split-ledger {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0;
+  gap: 24px;
   padding-top: 18px;
 }
 
