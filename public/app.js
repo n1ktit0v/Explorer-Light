@@ -63,9 +63,15 @@ function compactHash(value) {
   return value.slice(0, 12) + '…' + value.slice(-10);
 }
 
+function trimTrailingZeros(text) {
+  const sep = (1.5).toLocaleString(undefined).charAt(1);
+  if (!text.includes(sep)) return text;
+  return text.replace(/0+$/, '').replace(new RegExp('\\' + sep + '$'), '');
+}
+
 function number(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
+  return trimTrailingZeros(Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }));
 }
 
 function marketPrice(value) {
@@ -1283,13 +1289,13 @@ function movementAmountClass(value) {
 }
 
 function yerb(value, digits = 8) {
-  if (value === null || value === undefined || value === '') return Number(0).toFixed(digits);
+  if (value === null || value === undefined || value === '') return trimTrailingZeros(Number(0).toFixed(digits));
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return String(value);
-  return parsed.toLocaleString(undefined, {
+  return trimTrailingZeros(parsed.toLocaleString(undefined, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
-  });
+  }));
 }
 
 async function renderTransactions() {
