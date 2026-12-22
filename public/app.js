@@ -1684,7 +1684,7 @@ async function renderAddress(address) {
         '<span class="ledger-index">' + String(txOffset + index + 1).padStart(2, '0') + '</span>' +
         '<span class="ledger-row-label">TX</span>' + amount + meta +
         '<code title="' + esc(txid) + '">' + esc(compactHash(txid)) + '</code>' +
-        '<span class="ledger-open">↗</span></a>' + '</div>';
+        '</a>' + '</div>';
     }).join('')
     : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
 
@@ -1698,7 +1698,6 @@ async function renderAddress(address) {
           '<span>vout ' + number(utxo.outputIndex) + '</span>' +
           '<span>block ' + number(utxo.height) + '</span>' +
           '<code>' + esc(compactHash(utxo.txid)) + '</code>' +
-          '<span class="ledger-open">↗</span>' +
         '</a>'
       ).join('')
     : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
@@ -1714,7 +1713,7 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a>') +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address) +
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     '<div class="address-summary">' + telemetryRail([
@@ -1726,7 +1725,6 @@ async function renderAddress(address) {
     '<section class="split-ledger">' +
       '<div class="ledger-pane" id="activity">' +
         railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + ((data.history?.limited || data.history?.recentAvailable) ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first') +
-        '<p class="address-activity-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>' +
         pagination +
         '<div class="ledger-list">' + txRows + '</div>' +
         pagination +
@@ -1736,7 +1734,8 @@ async function renderAddress(address) {
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
     '</section>' +
-    historyNotice;
+    historyNotice +
+    '<p class="network-note">Amounts are the net change in this address’s native 42 balance, including change and fees. Dates use your local time.</p>';
   void updateWatchedAddressNote();
   if (['#activity', '#unspent'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
