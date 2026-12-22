@@ -1412,14 +1412,49 @@ function wealthDistributionHtml(data) {
   const items = Array.isArray(data.items) ? data.items : [];
   const sumTop = (n) => String(items.slice(0, n).reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
   const w = data.wealth || null;
+  const top10 = BigInt(w ? w.top10 : sumTop(10));
+  const top100 = BigInt(w ? w.top100 : sumTop(100));
+  const top1000 = BigInt(w ? w.top1000 : sumTop(100));
+  const allCount = w ? w.addresses : (data.addresses || items.length);
+  const buckets = [
+    { label: 'Top 10', balance: top10, color: '#4ade80' },
+    { label: 'Ranks 11\u2013100', balance: top100 - top10, color: '#57d9ec' },
+    { label: 'Ranks 101\u20131000', balance: top1000 - top100, color: '#a6a2ff' },
+    { label: 'Remaining supply', balance: total - top1000, color: '#687d91' }
+  ].filter(bucket => bucket.balance > 0n);
   const rows = [
-    ['Top 10', w ? w.top10 : sumTop(10)],
-    ['Top 100', w ? w.top100 : sumTop(100)],
-    ['Top 1000', w ? w.top1000 : sumTop(100)],
-    ['All ' + number(w ? w.addresses : (data.addresses || items.length)) + ' addresses', String(total)]
+    ['Top 10', top10],
+    ['Top 100', top100],
+    ['Top 1000', top1000],
+    ['All ' + number(allCount) + ' addresses', total]
   ].map(([label, balance]) => '<tr><td>' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  // Donut in the Network peer-chart style.
+  const radius = 60;
+  const circumference = 2 * Math.PI * radius;
+  let arcOffset = 0;
+  const arcs = buckets.map((bucket) => {
+    const share = total > 0n ? Number(bucket.balance) / Number(total) : 0;
+    const dash = share * circumference;
+    const midAngle = (arcOffset + share / 2) * 2 * Math.PI - Math.PI / 2;
+    const labelX = (80 + radius * Math.cos(midAngle)).toFixed(1);
+    const labelY = (80 + radius * Math.sin(midAngle)).toFixed(1);
+    const pct = percent(bucket.balance);
+    const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + bucket.color + '" class="peer-chart-segment"' +
+      ' stroke-width="32"' +
+      ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
+      ' transform="rotate(-90 80 80)"><title>' + esc(bucket.label) + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + pct + '%)</title></circle>' +
+      (share >= 0.045 ? '<text x="' + labelX + '" y="' + labelY + '" text-anchor="middle" dominant-baseline="central" class="peer-chart-pct">' + pct + '%</text>' : '');
+    arcOffset += share;
+    return arc;
+  }).join('');
+  const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Wealth distribution">' + arcs +
+    '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + esc(richlistAmount(total)) + '</text>' +
+    '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">42 supply</text></svg>';
+  const legend = '<ul class="peer-chart-legend richlist-wealth-legend">' + buckets.map((bucket, index) =>
+    '<li><i class="w' + (index + 1) + '"></i><span class="richlist-wealth-label">' + esc(bucket.label) + '</span><span>' + percent(bucket.balance) + '%</span></li>').join('') + '</ul>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
     + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
+    + '<div class="richlist-chart-layout">' + donut + legend + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percentage</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>'
     + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';

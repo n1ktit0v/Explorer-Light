@@ -9755,6 +9755,11 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-distribution { margin: 2rem 0; padding: 1.25rem; border: 1px solid #687d91; border-radius: 8px; }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
 .richlist-wealth-table { margin-top: 0; }
+.richlist-wealth-legend .richlist-wealth-label { color: var(--text); overflow-wrap: anywhere; }
+.richlist-wealth-legend i.w1 { background: #4ade80; color: #4ade80; }
+.richlist-wealth-legend i.w2 { background: #57d9ec; color: #57d9ec; }
+.richlist-wealth-legend i.w3 { background: #a6a2ff; color: #a6a2ff; }
+.richlist-wealth-legend i.w4 { background: #687d91; color: #687d91; }
 .richlist-wealth-table td:nth-child(2), .richlist-wealth-table th:nth-child(2) { text-align: right; white-space: nowrap; }
 .richlist-wealth-table td:last-child, .richlist-wealth-table th:last-child { text-align: right; }
 .richlist-chart-layout { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
