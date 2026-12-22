@@ -5097,26 +5097,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
 }
 
 .utxo-ledger-row {
-  grid-template-columns: 42px 128px 64px 76px minmax(90px, 1fr) 18px;
-}
-
-.utxo-ledger-row strong {
-  font-size: 10px;
-  color: var(--text);
-}
-
-.utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open) {
-  font-family: var(--mono);
-  font-size: 8px;
-  color: var(--muted);
-}
-
-.utxo-ledger-row code {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 8px;
-  color: #7f9185;
+  grid-template-columns: 40px minmax(0, 1fr) 18px;
 }
 
 .rail-filter {
@@ -5716,7 +5697,7 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   }
 
   .utxo-ledger-row {
-    grid-template-columns: 40px minmax(110px, 1fr) 50px 68px 16px;
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
   }
 
   .utxo-ledger-row code {
@@ -9462,12 +9443,12 @@ html[data-layout-theme="new"] .metadata-link {
 
 html[data-layout-theme="new"] .portfolio-link,
 html[data-layout-theme="new"] .holder-rail-row > span:not(.ledger-index),
-html[data-layout-theme="new"] .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open),
+html[data-layout-theme="new"] .utxo-ledger-row .address-tx-facts span,
 html[data-layout-theme="new"] .utxo-ledger-row code {
   font-size: 10px;
 }
 
-html[data-layout-theme="new"] .utxo-ledger-row strong {
+html[data-layout-theme="new"] .utxo-ledger-row .address-tx-facts strong {
   font-size: 12px;
 }
 
@@ -9791,7 +9772,7 @@ html[data-layout-theme="original"] .original-page-status {
   .address-activity-row .tx-ledger-row { grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 8px; }
   .address-activity-row .ledger-row-label { display: none; }
   .address-tx-facts { display: grid; gap: 2px; font-size: 12px; }
-  .utxo-ledger-row { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+  .utxo-ledger-row { grid-template-columns: 40px minmax(0, 1fr) 16px !important; gap: 8px; }
   .utxo-ledger-row code { overflow: hidden; text-overflow: ellipsis; }
   .asset-facts-rail code, .detail-hash { overflow-wrap: anywhere; }
 }

@@ -1687,12 +1687,10 @@ async function renderAddress(address) {
 
   const utxoRows = utxos.length
     ? utxos.map((utxo) =>
-        '<a class="ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
+        '<a class="ledger-row tx-ledger-row utxo-ledger-row" href="/tx/' + encodeURIComponent(utxo.txid) + (utxo.blockHash ? '?block=' + encodeURIComponent(utxo.blockHash) : '') + '">' +
           '<span class="ledger-row-label">UTXO</span>' +
-          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong>' +
-          '<span>vout ' + number(utxo.outputIndex) + '</span>' +
-          '<span>block ' + number(utxo.height) + '</span>' +
-          '<code>' + esc(compactHash(utxo.txid)) + '</code>' +
+          '<span class="address-tx-content"><code title="' + esc(utxo.txid) + '">' + esc(compactHash(utxo.txid)) + '</code>' +
+          '<span class="address-tx-facts"><strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + ' 42</strong><span>vout ' + number(utxo.outputIndex) + '</span><span>block ' + number(utxo.height) + '</span></span></span>' +
           '<span class="ledger-open">↗</span>' +
         '</a>'
       ).join('')
@@ -1709,7 +1707,7 @@ async function renderAddress(address) {
     : '<div class="ledger-warning">Some address data is unavailable from Core. Unavailable values are not zero balances. Try again shortly.</div>';
 
   app.innerHTML =
-    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address, '<a href="/">LIVE CHAIN</a>') +
+    ledgerHeader('42-COIN ADDRESS', addressLabel(data.address) || 'Address', data.address) +
     watchedAddressNote(data.address) +
     '<details class="address-qr"><summary>Show address QR code</summary><img width="200" height="200" loading="lazy" src="/api/qr/' + encodeURIComponent(data.address) + '" alt="QR code for ' + esc(data.address) + '"><p>' + esc(data.address) + '</p></details>' +
     '<div class="address-summary">' + telemetryRail([
