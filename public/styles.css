@@ -5138,6 +5138,8 @@ html body[data-page="network"] .ledger-header .ledger-identity, html body[data-p
   white-space: nowrap;
   font-size: 9px;
   color: var(--text-soft);
+  text-align: right;
+  justify-self: end;
 }
 
 .rail-filter {
