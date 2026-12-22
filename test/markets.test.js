@@ -337,9 +337,11 @@ test('navigation is consolidated in the primary header', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('aria-label="Primary navigation"'));
   assert.ok(!html.includes('class="mast-subtitle mast-nav"'));
-  for (const section of ['blocks', 'transactions', 'addresses', 'richlist', 'markets', 'node-map']) {
+  for (const section of ['blocks', 'transactions', 'richlist', 'markets', 'node-map']) {
     assert.ok(html.includes('href="/' + section + '"'));
   }
+  // Addresses lookup still works via direct links, but is no longer a header tab.
+  assert.ok(!html.includes('href="/addresses"'));
   assert.ok(!html.includes('href="/assets"'));
   assert.ok(!html.includes('href="/smartnodes"'));
 });
