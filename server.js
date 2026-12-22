@@ -3930,13 +3930,15 @@ function enrichMarketRow(market, reference, rates) {
       await Promise.all(history.utxos.map(async utxo => {
         if (utxo.height != null || !utxo.txid) return;
         try {
-          const tx = await cached('addr-ext-tx:' + utxo.txid, 300000, async () =>
+          const body = await cached('addr-ext-tx:' + utxo.txid, 300000, async () =>
             eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(utxo.txid)));
-          const blockHeight = Number(tx?.blockheight ?? tx?.tx?.blockheight ?? 0);
-          if (blockHeight > 0) {
-            utxo.height = blockHeight;
-            if (!utxo.blockHash && tx?.blockhash) utxo.blockHash = tx.blockhash;
-          }
+          // eIquidus ext/gettx has no blockheight; derive it: tip - confirmations + 1.
+          const confirmations = Number(body?.confirmations || 0);
+          const blockcount = Number(body?.blockcount || 0);
+          const blockHeight = confirmations > 0 && blockcount > 0 ? blockcount - confirmations + 1 : 0;
+          if (blockHeight > 0) utxo.height = blockHeight;
+          const blockHash = body?.tx?.blockhash || body?.blockhash || null;
+          if (!utxo.blockHash && blockHash) utxo.blockHash = blockHash;
         } catch { /* leave null */ }
       }));
     }
