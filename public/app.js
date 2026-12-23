@@ -1501,6 +1501,7 @@ function wealthDistributionHtml(data) {
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
     + buildRing(62, 24, outerSegments)
     + buildRing(38, 24, innerSegments)
+    + '<image class="donut-center-logo" href="/42-coin-logo.png" x="58" y="58" width="44" height="44" preserveAspectRatio="xMidYMid meet"/>'
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
@@ -1516,11 +1517,15 @@ function bindWealthDonut() {
   if (!donut) return;
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
-  const showPct = (v) => { if (pctLabel) { pctLabel.textContent = v + '%'; pctLabel.classList.add('visible'); } };
+  const showPct = (v) => {
+    if (pctLabel) pctLabel.textContent = v + '%';
+    donut.classList.add('pct-active');
+  };
   const clear = () => {
     donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
     [...donut.classList].filter((c) => c.startsWith('hover-w')).forEach((c) => donut.classList.remove(c));
-    if (pctLabel) { pctLabel.textContent = ''; pctLabel.classList.remove('visible'); }
+    donut.classList.remove('pct-active');
+    if (pctLabel) pctLabel.textContent = '';
   };
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
