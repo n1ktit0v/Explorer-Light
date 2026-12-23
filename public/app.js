@@ -3046,12 +3046,9 @@ async function renderNetworkHealth() {
       const groupsHtml = sortedGroups.map(([version, list], segIndex) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
-        const rawVersion = String(version);
-        const slashWrap = rawVersion.match(/^\/(.*)\/$/);
-        const versionLabel = (slashWrap ? '/' : '') + '<code' + versionClass + '>' + esc(slashWrap ? slashWrap[1] : rawVersion) + '</code>' + (slashWrap ? '/' : '');
         return '<section class="peer-version-group"><div class="peer-version-head" data-peer-seg="' + segIndex + '">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">Show</button>' +
-        '<h3 class="peer-version-title">' + versionLabel + '</h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version)) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
