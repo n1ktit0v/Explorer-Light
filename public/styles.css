@@ -10024,6 +10024,8 @@ body[data-page="addresses"] .ledger-header .address-qr { margin: 0; }
 .peer-snapshot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
 .peer-chart-col { padding: 14px 0; position: sticky; top: 90px; align-self: start; }
 .peer-version-chart { display: block; width: 224px; margin: 0 auto; }
+.peer-chart-col .peer-chart-segment { transition: stroke-width .12s ease; }
+.peer-chart-col .peer-chart-segment.is-selected { stroke-width: 38; }
 .peer-chart-segment { cursor: pointer; transition: stroke-width .15s ease; }
 .peer-chart-segment:hover { stroke-width: 38; }
 .peer-chart-total { fill: var(--text); font: 700 20px var(--mono); }

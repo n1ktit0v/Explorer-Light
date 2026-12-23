@@ -1686,6 +1686,21 @@ function bindMinersChart() {
   });
 }
 
+function bindPeerChart() {
+  const chart = app.querySelector('.peer-chart-col');
+  if (!chart) return;
+  const segments = chart.querySelectorAll('.peer-chart-segment[data-peer-seg]');
+  if (!segments.length) return;
+  const clear = () => segments.forEach((el) => el.classList.remove('is-selected'));
+  app.querySelectorAll('.peer-version-head[data-peer-seg]').forEach((head) => {
+    head.addEventListener('pointerenter', () => {
+      const index = head.dataset.peerSeg;
+      segments.forEach((el) => el.classList.toggle('is-selected', el.dataset.peerSeg === index));
+    });
+    head.addEventListener('pointerleave', clear);
+  });
+}
+
 async function renderRichlist() {
   document.title = 'Rich List · 42-coin Explorer';
   renderLoading('Loading richest addresses');
@@ -3028,12 +3043,15 @@ async function renderNetworkHealth() {
       const sortedGroups = [...groups.entries()]
         .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
       const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ade80' : '#ff7a59';
-      const groupsHtml = sortedGroups.map(([version, list]) => {
+      const groupsHtml = sortedGroups.map(([version, list], segIndex) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
-        return '<section class="peer-version-group"><div class="peer-version-head">' +
+        const rawVersion = String(version);
+        const slashWrap = rawVersion.match(/^\/(.*)\/$/);
+        const versionLabel = (slashWrap ? '/' : '') + '<code' + versionClass + '>' + esc(slashWrap ? slashWrap[1] : rawVersion) + '</code>' + (slashWrap ? '/' : '');
+        return '<section class="peer-version-group"><div class="peer-version-head" data-peer-seg="' + segIndex + '">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">Show</button>' +
-        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title">' + versionLabel + '</h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
@@ -3054,14 +3072,14 @@ async function renderNetworkHealth() {
       const radius = 60;
       const circumference = 2 * Math.PI * radius;
       let arcOffset = 0;
-      const arcs = sortedGroups.map(([version, list]) => {
+      const arcs = sortedGroups.map(([version, list], segIndex) => {
         const share = list.length / total;
         const dash = share * circumference;
         const pct = Math.round(share * 100);
         const midAngle = (arcOffset + share / 2) * 2 * Math.PI - Math.PI / 2;
         const labelX = (80 + radius * Math.cos(midAngle)).toFixed(1);
         const labelY = (80 + radius * Math.sin(midAngle)).toFixed(1);
-        const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" class="peer-chart-segment"' +
+        const arc = '<circle data-peer-seg="' + segIndex + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" class="peer-chart-segment"' +
           ' stroke-width="32"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
           ' transform="rotate(-90 80 80)"><title>' + esc(version) + ' — ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' (' + number(pct) + '%)</title></circle>' +
@@ -3078,6 +3096,7 @@ async function renderNetworkHealth() {
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
   bindMinersChart();
+  bindPeerChart();
   if (new URLSearchParams(location.search).has('window')) {
     document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
