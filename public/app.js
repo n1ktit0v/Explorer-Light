@@ -1501,7 +1501,7 @@ function wealthDistributionHtml(data) {
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
     + buildRing(62, 24, outerSegments)
     + buildRing(38, 24, innerSegments)
-    + '<image class="donut-center-logo" href="/42-coin-logo.png" x="58" y="58" width="44" height="44" preserveAspectRatio="xMidYMid meet"/>'
+    + '<text class="donut-center-text" x="80" y="80" text-anchor="middle" dominant-baseline="central">42</text>'
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
