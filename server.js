@@ -3018,7 +3018,7 @@ async function externalRichlistSnapshot() {
     const firstTable = html.indexOf('<table');
     const secondTable = firstTable === -1 ? -1 : html.indexOf('<table', firstTable + 1);
     const thirdTable = secondTable === -1 ? -1 : html.indexOf('<table', secondTable + 1);
-    const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a><\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
+    const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a>(?:<label\b[\s\S]*?<\/label>)?<\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
     const parseRows = (slice) => {
       const rows = [];
       let match;
