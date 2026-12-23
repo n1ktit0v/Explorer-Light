@@ -9753,7 +9753,8 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-main > .richlist-scroll { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 6px 10px; }
 .richlist-main { min-width: 0; }
 .richlist-main > .richlist-scroll[hidden] { display: none; }
-.richlist-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; }
+.richlist-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 .75rem; }
+.richlist-tabs + .richlist-content { margin-top: 0; }
 .richlist-tab { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: .82rem; padding: .45rem .9rem; border-radius: 8px; cursor: pointer; transition: color .12s ease, border-color .12s ease; }
 .richlist-tab:hover { color: var(--text); border-color: var(--line-strong); }
 .richlist-tab.active { color: var(--green-hot); border-color: var(--green-hot); font-weight: 600; }
@@ -9761,14 +9762,13 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-main > .richlist-received-pane .richlist-table th:first-child,
 .richlist-main > .richlist-received-pane .richlist-table td:first-child { width: 2.6rem; }
 .richlist-main > .richlist-received-pane .richlist-table th:nth-child(2),
-.richlist-main > .richlist-received-pane .richlist-table td:nth-child(2) { width: 40ch; white-space: nowrap; padding-right: 2rem; }
+.richlist-main > .richlist-received-pane .richlist-table td:nth-child(2) { width: auto; white-space: nowrap; padding-right: 2rem; }
 .richlist-main > .richlist-received-pane .richlist-table th:nth-child(3),
 .richlist-main > .richlist-received-pane .richlist-table td:nth-child(3) { width: 11rem; white-space: nowrap; }
 .richlist-main > .richlist-received-pane .richlist-table th,
 .richlist-main > .richlist-received-pane .richlist-table td { padding: .6rem .55rem; }
 .richlist-main > .richlist-received-pane .richlist-table th { text-align: center !important; }
 .richlist-main > .richlist-received-pane .richlist-table td { text-align: center !important; }
-.richlist-main > .richlist-received-pane .richlist-table td:last-child { text-align: right !important; }
 .richlist-main > .richlist-received-pane .richlist-table td:nth-child(2) a { font-family: monospace; color: var(--muted); transition: color .12s ease; }
 .richlist-main > .richlist-received-pane .richlist-table td:nth-child(2) a:hover { color: var(--green-hot); }
 .richlist-table { width: 100%; min-width: 0; border-collapse: collapse; margin-top: 1.5rem; }
