@@ -1430,22 +1430,19 @@ function wealthDistributionHtml(data) {
   const top10 = BigInt(w ? w.top10 : sumTop(10));
   const top50 = BigInt(w ? w.top50 : sumTop(50));
   const top100 = BigInt(w ? w.top100 : sumTop(100));
-  const top1000 = BigInt(w ? w.top1000 : sumTop(1000));
   const buckets = [
     { label: 'Top 5', balance: top5, color: '#4ade80', max: 5 },
     { label: 'Ranks 6\u201310', balance: top10 - top5, color: '#a3e635', max: 10 },
     { label: 'Ranks 11\u201350', balance: top50 - top10, color: '#57d9ec', max: 50 },
     { label: 'Ranks 51\u2013100', balance: top100 - top50, color: '#818cf8', max: 100 },
-    { label: 'Ranks 101\u20131000', balance: top1000 - top100, color: '#e879f9', max: 1000 },
-    { label: 'Remaining supply', balance: total - top1000, color: '#687d91', max: Infinity }
+    { label: 'Ranks 101+', balance: total - top100, color: '#e879f9', max: Infinity }
   ].filter(bucket => bucket.balance > 0n);
   const rows = [
     ['Top 5', top5, 'w1', 5],
     ['Top 10', top10, 'w2', 10],
     ['Top 50', top50, 'w3', 50],
     ['Top 100', top100, 'w4', 100],
-    ['Top 1000', top1000, 'w6', 1000],
-    ['Total supply', total, 'w7', Infinity]
+    ['Total supply', total, 'w6', Infinity]
   ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-class="' + dot + '" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments) => {
@@ -1500,8 +1497,7 @@ function wealthDistributionHtml(data) {
     + buildRing(38, 24, innerSegments)
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
-  return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
-    + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
+  return '<section class="richlist-distribution" aria-label="Wealth distribution">'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>'
