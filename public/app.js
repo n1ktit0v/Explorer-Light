@@ -1449,7 +1449,7 @@ function wealthDistributionHtml(data) {
     ['Top 500', top500, 'w5', 500],
     ['Top 1000', top1000, 'w6', 1000],
     ['Total supply', total, 'w7', Infinity]
-  ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-class="' + dot + '" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments) => {
     const circumference = 2 * Math.PI * radius;
@@ -1507,6 +1507,7 @@ function bindWealthDonut() {
   const showPct = (v) => { if (pctLabel) { pctLabel.textContent = v + '%'; pctLabel.classList.add('visible'); } };
   const clear = () => {
     donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    [...donut.classList].filter((c) => c.startsWith('hover-w')).forEach((c) => donut.classList.remove(c));
     if (pctLabel) { pctLabel.textContent = ''; pctLabel.classList.remove('visible'); }
   };
   rows.forEach((row) => {
@@ -1520,6 +1521,7 @@ function bindWealthDonut() {
         donut.querySelectorAll('circle[data-seg-ring="inner"]').forEach((c) => {
           if (Number(c.dataset.segThreshold) <= t) c.classList.add('is-selected');
         });
+        if (row.dataset.hoverClass) donut.classList.add('hover-' + row.dataset.hoverClass);
         showPct(row.dataset.hoverPct);
       }
     });

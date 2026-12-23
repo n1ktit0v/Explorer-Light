@@ -9779,6 +9779,13 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-wealth-donut .peer-version-chart { width: 260px; max-width: 100%; }
 .richlist-wealth-donut .peer-chart-segment:hover { stroke-width: 30; }
 .richlist-wealth-donut .peer-chart-segment.is-selected { stroke-width: 30; }
+.richlist-wealth-donut.hover-w1 .peer-chart-segment.is-selected { stroke: #4ade80; }
+.richlist-wealth-donut.hover-w2 .peer-chart-segment.is-selected { stroke: #a3e635; }
+.richlist-wealth-donut.hover-w3 .peer-chart-segment.is-selected { stroke: #57d9ec; }
+.richlist-wealth-donut.hover-w4 .peer-chart-segment.is-selected { stroke: #818cf8; }
+.richlist-wealth-donut.hover-w5 .peer-chart-segment.is-selected { stroke: #a6a2ff; }
+.richlist-wealth-donut.hover-w6 .peer-chart-segment.is-selected { stroke: #e879f9; }
+.richlist-wealth-donut.hover-w7 .peer-chart-segment.is-selected { stroke: #687d91; }
 .richlist-wealth-table tbody tr:hover { background: rgba(21, 140, 186, .08); }
 .donut-hover-pct { font: 700 12px var(--mono); fill: var(--text); opacity: 0; transition: opacity .12s ease; pointer-events: none; }
 .donut-hover-pct.visible { opacity: 1; }
