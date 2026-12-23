@@ -1604,17 +1604,12 @@ function minersSectionHtml(blocks, windowSize, basePath) {
 function bindMinersChart() {
   const section = app.querySelector('.miners-section');
   if (!section) return;
-  const donut = section.querySelector('.miners-donut');
   const slices = section.querySelectorAll('[data-miner-slice]');
-  if (!donut || !slices.length) return;
-  const clear = () => {
-    donut.classList.remove('has-selection');
-    slices.forEach((el) => el.classList.remove('is-selected'));
-  };
+  if (!slices.length) return;
+  const clear = () => slices.forEach((el) => el.classList.remove('is-selected'));
   section.querySelectorAll('.miners-legend [data-miner-slice]').forEach((item) => {
     item.addEventListener('pointerenter', () => {
       const index = item.dataset.minerSlice;
-      donut.classList.add('has-selection');
       slices.forEach((el) => el.classList.toggle('is-selected', el.dataset.minerSlice === index));
     });
     item.addEventListener('pointerleave', clear);
