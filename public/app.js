@@ -1442,24 +1442,18 @@ function wealthDistributionHtml(data) {
     ['Total supply', total, 'w4']
   ].map(([label, balance, dot], i) => '<tr data-hover-ring="inner" data-hover-idx="' + i + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
-  const buildRing = (radius, width, segments, withLabels) => {
+  const buildRing = (radius, width, segments) => {
     const circumference = 2 * Math.PI * radius;
     let offset = 0;
     return segments.map((seg) => {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
-      const midAngle = (offset + share / 2) * 2 * Math.PI - Math.PI / 2;
       const arc = '<circle data-seg-ring="' + seg.ring + '" data-seg-idx="' + seg.idx + '" data-pct="' + seg.pct + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
         ' stroke-width="' + width + '"' +
         ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '"' +
         ' stroke-dashoffset="' + (-offset * circumference).toFixed(2) + '"' +
         ' transform="rotate(-90 80 80)"><title>' + esc(seg.title) + '</title></circle>';
       offset += share;
-      if (withLabels && share >= 0.045) {
-        const lx = (80 + radius * Math.cos(midAngle)).toFixed(1);
-        const ly = (80 + radius * Math.sin(midAngle)).toFixed(1);
-        return arc + '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" dominant-baseline="central" class="peer-chart-pct">' + seg.pct + '%</text>';
-      }
       return arc;
     }).join('');
   };
@@ -1480,8 +1474,8 @@ function wealthDistributionHtml(data) {
     title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
   }));
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
-    + buildRing(62, 24, outerSegments, false)
-    + buildRing(38, 24, innerSegments, true)
+    + buildRing(62, 24, outerSegments)
+    + buildRing(38, 24, innerSegments)
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'

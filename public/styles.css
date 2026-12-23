@@ -9777,7 +9777,6 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-wealth-table { margin-top: 0; }
 .richlist-wealth-donut { grid-template-columns: minmax(180px, 280px); justify-content: center; }
 .richlist-wealth-donut .peer-version-chart { width: 260px; max-width: 100%; }
-.richlist-wealth-donut .peer-chart-pct { font-size: 8.6px; }
 .richlist-wealth-donut .peer-chart-segment:hover { stroke-width: 30; }
 .richlist-wealth-donut .peer-chart-segment.is-selected { stroke-width: 30; }
 .richlist-wealth-table tbody tr:hover { background: rgba(21, 140, 186, .08); }
