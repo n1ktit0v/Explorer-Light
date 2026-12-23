@@ -2945,12 +2945,8 @@ async function renderNetworkHealth() {
       const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Peer share by client version">' + arcs +
         '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + number(peers.length) + '</text>' +
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
-      const legend = '<ul class="peer-chart-legend">' + sortedGroups.map(([version, list]) => {
-        const dotClass = versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated';
-        return '<li><i class="' + dotClass + '"></i><code>' + esc(String(version).replace(/^\/+|\/+$/g, '')) + '</code><span>' + number(Math.round((list.length / total) * 100)) + '%</span></li>';
-      }).join('') + '</ul>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
-        '<aside class="peer-chart-col">' + donut + legend + '</aside></div>' +
+        '<aside class="peer-chart-col">' + donut + '</aside></div>' +
         '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })();
