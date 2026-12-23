@@ -1433,23 +1433,23 @@ function wealthDistributionHtml(data) {
   const top500 = BigInt(w ? w.top500 : sumTop(500));
   const top1000 = BigInt(w ? w.top1000 : sumTop(1000));
   const buckets = [
-    { label: 'Top 5', balance: top5, color: '#4ade80' },
-    { label: 'Ranks 6\u201310', balance: top10 - top5, color: '#a3e635' },
-    { label: 'Ranks 11\u201350', balance: top50 - top10, color: '#57d9ec' },
-    { label: 'Ranks 51\u2013100', balance: top100 - top50, color: '#818cf8' },
-    { label: 'Ranks 101\u2013500', balance: top500 - top100, color: '#a6a2ff' },
-    { label: 'Ranks 501\u20131000', balance: top1000 - top500, color: '#e879f9' },
-    { label: 'Remaining supply', balance: total - top1000, color: '#687d91' }
+    { label: 'Top 5', balance: top5, color: '#4ade80', max: 5 },
+    { label: 'Ranks 6\u201310', balance: top10 - top5, color: '#a3e635', max: 10 },
+    { label: 'Ranks 11\u201350', balance: top50 - top10, color: '#57d9ec', max: 50 },
+    { label: 'Ranks 51\u2013100', balance: top100 - top50, color: '#818cf8', max: 100 },
+    { label: 'Ranks 101\u2013500', balance: top500 - top100, color: '#a6a2ff', max: 500 },
+    { label: 'Ranks 501\u20131000', balance: top1000 - top500, color: '#e879f9', max: 1000 },
+    { label: 'Remaining supply', balance: total - top1000, color: '#687d91', max: Infinity }
   ].filter(bucket => bucket.balance > 0n);
   const rows = [
-    ['Top 5', top5, 'w1'],
-    ['Top 10', top10, 'w2'],
-    ['Top 50', top50, 'w3'],
-    ['Top 100', top100, 'w4'],
-    ['Top 500', top500, 'w5'],
-    ['Top 1000', top1000, 'w6'],
-    ['Total supply', total, 'w7']
-  ].map(([label, balance, dot], i) => '<tr data-hover-ring="inner" data-hover-idx="' + i + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+    ['Top 5', top5, 'w1', 5],
+    ['Top 10', top10, 'w2', 10],
+    ['Top 50', top50, 'w3', 50],
+    ['Top 100', top100, 'w4', 100],
+    ['Top 500', top500, 'w5', 500],
+    ['Top 1000', top1000, 'w6', 1000],
+    ['Total supply', total, 'w7', Infinity]
+  ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments) => {
     const circumference = 2 * Math.PI * radius;
@@ -1457,7 +1457,11 @@ function wealthDistributionHtml(data) {
     return segments.map((seg) => {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
-      const arc = '<circle data-seg-ring="' + seg.ring + '" data-seg-idx="' + seg.idx + '" data-pct="' + seg.pct + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
+      const dataAttrs = 'data-seg-ring="' + seg.ring + '"'
+        + (seg.idx !== undefined ? ' data-seg-idx="' + seg.idx + '"' : '')
+        + (seg.threshold !== undefined ? ' data-seg-threshold="' + seg.threshold + '"' : '')
+        + ' data-pct="' + seg.pct + '"';
+      const arc = '<circle ' + dataAttrs + ' cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
         ' stroke-width="' + width + '"' +
         ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '"' +
         ' stroke-dashoffset="' + (-offset * circumference).toFixed(2) + '"' +
@@ -1466,9 +1470,9 @@ function wealthDistributionHtml(data) {
       return arc;
     }).join('');
   };
-  const innerSegments = buckets.map((bucket, i) => ({
+  const innerSegments = buckets.map((bucket) => ({
     ring: 'inner',
-    idx: i,
+    threshold: bucket.max,
     balance: bucket.balance,
     color: bucket.color,
     title: bucket.label + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + percent(bucket.balance) + '%)',
@@ -1500,6 +1504,7 @@ function bindWealthDonut() {
   if (!donut) return;
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
+  const showPct = (v) => { if (pctLabel) { pctLabel.textContent = v + '%'; pctLabel.classList.add('visible'); } };
   const clear = () => {
     donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
     if (pctLabel) { pctLabel.textContent = ''; pctLabel.classList.remove('visible'); }
@@ -1507,10 +1512,15 @@ function bindWealthDonut() {
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
       clear();
-      const seg = donut.querySelector('circle[data-seg-ring="' + row.dataset.hoverRing + '"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
-      if (seg) {
-        seg.classList.add('is-selected');
-        if (pctLabel) { pctLabel.textContent = seg.dataset.pct + '%'; pctLabel.classList.add('visible'); }
+      if (row.dataset.hoverRing === 'outer') {
+        const seg = donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
+        if (seg) { seg.classList.add('is-selected'); showPct(seg.dataset.pct); }
+      } else {
+        const t = Number(row.dataset.hoverThreshold);
+        donut.querySelectorAll('circle[data-seg-ring="inner"]').forEach((c) => {
+          if (Number(c.dataset.segThreshold) <= t) c.classList.add('is-selected');
+        });
+        showPct(row.dataset.hoverPct);
       }
     });
     row.addEventListener('pointerleave', clear);
