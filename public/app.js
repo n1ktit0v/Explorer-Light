@@ -1449,7 +1449,7 @@ function wealthDistributionHtml(data) {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
       const midAngle = (offset + share / 2) * 2 * Math.PI - Math.PI / 2;
-      const arc = '<circle data-seg-ring="' + seg.ring + '" data-seg-idx="' + seg.idx + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
+      const arc = '<circle data-seg-ring="' + seg.ring + '" data-seg-idx="' + seg.idx + '" data-pct="' + seg.pct + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
         ' stroke-width="' + width + '"' +
         ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '"' +
         ' stroke-dashoffset="' + (-offset * circumference).toFixed(2) + '"' +
@@ -1476,11 +1476,13 @@ function wealthDistributionHtml(data) {
     idx: index,
     balance: BigInt(item.balanceSatoshis),
     color: addressColor(index),
+    pct: percent(item.balanceSatoshis),
     title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
   }));
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
     + buildRing(62, 24, outerSegments, false)
     + buildRing(38, 24, innerSegments, true)
+    + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
     + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
@@ -1493,13 +1495,20 @@ function wealthDistributionHtml(data) {
 function bindWealthDonut() {
   const donut = app.querySelector('.richlist-wealth-donut');
   if (!donut) return;
+  const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
-  const clear = () => donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+  const clear = () => {
+    donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    if (pctLabel) { pctLabel.textContent = ''; pctLabel.classList.remove('visible'); }
+  };
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
       clear();
       const seg = donut.querySelector('circle[data-seg-ring="' + row.dataset.hoverRing + '"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
-      if (seg) seg.classList.add('is-selected');
+      if (seg) {
+        seg.classList.add('is-selected');
+        if (pctLabel) { pctLabel.textContent = seg.dataset.pct + '%'; pctLabel.classList.add('visible'); }
+      }
     });
     row.addEventListener('pointerleave', clear);
   });
