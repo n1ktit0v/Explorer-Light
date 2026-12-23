@@ -2999,25 +2999,9 @@ async function externalMovement(minimum) {
 async function externalRichlistSnapshot() {
   if (!config.externalAddressIndex.enabled) return null;
   return cached('external-richlist', 300000, async () => {
-    let html = null;
-    for (const base of externalIndexBases()) {
-      try {
-        const response = await fetch(base + '/richlist', {
-          headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' },
-          signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
-        });
-        if (!response.ok) continue;
-        html = await response.text();
-        break;
-      } catch { /* try the next base */ }
-    }
-    if (html == null) return null;
     // The page renders two rich-list tables with the same row markup: the first is
     // "Top 100 - Current Balance", the second "Top 100 - Received Coins"; a third
     // table is the wealth summary sidebar.
-    const firstTable = html.indexOf('<table');
-    const secondTable = firstTable === -1 ? -1 : html.indexOf('<table', firstTable + 1);
-    const thirdTable = secondTable === -1 ? -1 : html.indexOf('<table', secondTable + 1);
     const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a>(?:<label\b[\s\S]*?<\/label>)?<\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
     const parseRows = (slice) => {
       const rows = [];
@@ -3034,17 +3018,34 @@ async function externalRichlistSnapshot() {
       }
       return rows;
     };
-    const balanceRows = parseRows(secondTable === -1 ? html : html.slice(0, secondTable));
-    if (!balanceRows.length) return null;
-    const items = balanceRows.map((row) => ({ rank: row.rank, address: row.address, balanceSatoshis: row.amountSatoshis }));
-    items.sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1));
-    const listedSatoshis = String(items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
-    const receivedItems = (secondTable === -1 ? [] : parseRows(html.slice(secondTable, thirdTable === -1 ? undefined : thirdTable)))
-      .map((row) => ({ address: row.address, receivedSatoshis: row.amountSatoshis }))
-      .sort((a, b) => (BigInt(b.receivedSatoshis) - BigInt(a.receivedSatoshis) > 0n ? 1 : -1))
-      .slice(0, 100)
-      .map((row, index) => ({ rank: index + 1, address: row.address, receivedSatoshis: row.receivedSatoshis }));
-    return { items, listedSatoshis, receivedItems };
+    // Try each index base in order and accept the first that actually yields rich-list
+    // rows, so a primary that is down or returns a non-richlist page (HTTP 200 stub)
+    // falls through to the fallback (oldeiquidus), which serves identical data.
+    for (const base of externalIndexBases()) {
+      try {
+        const response = await fetch(base + '/richlist', {
+          headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(config.externalAddressIndex.timeoutMs)
+        });
+        if (!response.ok) continue;
+        const html = await response.text();
+        const firstTable = html.indexOf('<table');
+        const secondTable = firstTable === -1 ? -1 : html.indexOf('<table', firstTable + 1);
+        const thirdTable = secondTable === -1 ? -1 : html.indexOf('<table', secondTable + 1);
+        const balanceRows = parseRows(secondTable === -1 ? html : html.slice(0, secondTable));
+        if (!balanceRows.length) continue;
+        const items = balanceRows.map((row) => ({ rank: row.rank, address: row.address, balanceSatoshis: row.amountSatoshis }));
+        items.sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1));
+        const listedSatoshis = String(items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
+        const receivedItems = (secondTable === -1 ? [] : parseRows(html.slice(secondTable, thirdTable === -1 ? undefined : thirdTable)))
+          .map((row) => ({ address: row.address, receivedSatoshis: row.amountSatoshis }))
+          .sort((a, b) => (BigInt(b.receivedSatoshis) - BigInt(a.receivedSatoshis) > 0n ? 1 : -1))
+          .slice(0, 100)
+          .map((row, index) => ({ rank: index + 1, address: row.address, receivedSatoshis: row.receivedSatoshis }));
+        return { items, listedSatoshis, receivedItems };
+      } catch { /* try the next base */ }
+    }
+    return null;
   }).catch(() => null);
 }
 
