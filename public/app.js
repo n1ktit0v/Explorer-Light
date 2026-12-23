@@ -1486,6 +1486,18 @@ function wealthDistributionHtml(data) {
     pct: percent(item.balanceSatoshis),
     title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
   }));
+  const outerListed = items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n);
+  if (total > outerListed) {
+    const rest = total - outerListed;
+    outerSegments.push({
+      ring: 'outer',
+      idx: items.length,
+      balance: rest,
+      color: '#8fa3b8',
+      pct: percent(rest),
+      title: 'Outside top 100 \u2014 ' + richlistAmount(rest) + ' 42 (' + percent(rest) + '%)'
+    });
+  }
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
     + buildRing(62, 24, outerSegments)
     + buildRing(38, 24, innerSegments)
