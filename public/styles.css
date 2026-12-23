@@ -9832,7 +9832,6 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-content > .richlist-scroll .richlist-table th:nth-child(2),
 .richlist-content > .richlist-scroll .richlist-table td:nth-child(2) { padding-right: 2rem; }
 .richlist-content > .richlist-scroll .richlist-table td:nth-child(2) a { font-family: monospace; color: var(--muted); transition: color .12s ease; }
-.richlist-content > .richlist-scroll .richlist-table tr:hover td:nth-child(2) a,
 .richlist-content > .richlist-scroll .richlist-table td:nth-child(2) a:hover { color: var(--green-hot); }
 @media (max-width: 640px) {
   .richlist-content > .richlist-scroll .richlist-table { font-size: .72rem; }
