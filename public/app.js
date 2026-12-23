@@ -1427,19 +1427,28 @@ function wealthDistributionHtml(data) {
   const sumTop = (n) => String(items.slice(0, n).reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
   const w = data.wealth || null;
   const top5 = BigInt(w ? w.top5 : sumTop(5));
+  const top10 = BigInt(w ? w.top10 : sumTop(10));
   const top50 = BigInt(w ? w.top50 : sumTop(50));
+  const top100 = BigInt(w ? w.top100 : sumTop(100));
   const top500 = BigInt(w ? w.top500 : sumTop(500));
+  const top1000 = BigInt(w ? w.top1000 : sumTop(1000));
   const buckets = [
     { label: 'Top 5', balance: top5, color: '#4ade80' },
-    { label: 'Ranks 6\u201350', balance: top50 - top5, color: '#57d9ec' },
-    { label: 'Ranks 51\u2013500', balance: top500 - top50, color: '#a6a2ff' },
-    { label: 'Remaining supply', balance: total - top500, color: '#687d91' }
+    { label: 'Ranks 6\u201310', balance: top10 - top5, color: '#a3e635' },
+    { label: 'Ranks 11\u201350', balance: top50 - top10, color: '#57d9ec' },
+    { label: 'Ranks 51\u2013100', balance: top100 - top50, color: '#818cf8' },
+    { label: 'Ranks 101\u2013500', balance: top500 - top100, color: '#a6a2ff' },
+    { label: 'Ranks 501\u20131000', balance: top1000 - top500, color: '#e879f9' },
+    { label: 'Remaining supply', balance: total - top1000, color: '#687d91' }
   ].filter(bucket => bucket.balance > 0n);
   const rows = [
     ['Top 5', top5, 'w1'],
-    ['Top 50', top50, 'w2'],
-    ['Top 500', top500, 'w3'],
-    ['Total supply', total, 'w4']
+    ['Top 10', top10, 'w2'],
+    ['Top 50', top50, 'w3'],
+    ['Top 100', top100, 'w4'],
+    ['Top 500', top500, 'w5'],
+    ['Top 1000', top1000, 'w6'],
+    ['Total supply', total, 'w7']
   ].map(([label, balance, dot], i) => '<tr data-hover-ring="inner" data-hover-idx="' + i + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments) => {

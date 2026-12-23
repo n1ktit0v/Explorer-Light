@@ -9790,9 +9790,12 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-wealth-table th, .richlist-wealth-table td { padding-left: .3rem; padding-right: .3rem; }
 .richlist-wealth-table .peer-count-dot { margin: 0 4px; }
 .richlist-wealth-table .peer-count-dot.w1 { background: #4ade80; color: #4ade80; }
-.richlist-wealth-table .peer-count-dot.w2 { background: #57d9ec; color: #57d9ec; }
-.richlist-wealth-table .peer-count-dot.w3 { background: #a6a2ff; color: #a6a2ff; }
-.richlist-wealth-table .peer-count-dot.w4 { background: #687d91; color: #687d91; }
+.richlist-wealth-table .peer-count-dot.w2 { background: #a3e635; color: #a3e635; }
+.richlist-wealth-table .peer-count-dot.w3 { background: #57d9ec; color: #57d9ec; }
+.richlist-wealth-table .peer-count-dot.w4 { background: #818cf8; color: #818cf8; }
+.richlist-wealth-table .peer-count-dot.w5 { background: #a6a2ff; color: #a6a2ff; }
+.richlist-wealth-table .peer-count-dot.w6 { background: #e879f9; color: #e879f9; }
+.richlist-wealth-table .peer-count-dot.w7 { background: #687d91; color: #687d91; }
 .richlist-wealth-table th:first-child { white-space: normal; }
 .richlist-wealth-table td:nth-child(2), .richlist-wealth-table th:nth-child(2) { text-align: right; white-space: nowrap; }
 .richlist-wealth-table td:last-child, .richlist-wealth-table th:last-child { text-align: right; }
