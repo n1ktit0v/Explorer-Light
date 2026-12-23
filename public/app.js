@@ -1500,8 +1500,7 @@ function wealthDistributionHtml(data) {
   return '<section class="richlist-distribution" aria-label="Wealth distribution">'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
-    + rows + '</tbody></table></div>'
-    + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';
+    + rows + '</tbody></table></div></section>';
 }
 
 function bindWealthDonut() {
@@ -1724,11 +1723,10 @@ async function renderRichlist() {
     + receivedPane
     + '</div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
-    + '<p class="network-note">' + data.policy + '</p>'
-    + '<p class="network-note">Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
-    + esc(new Date(data.generatedAt).toLocaleString()) + '</p>'
-    + '<p class="network-note">Addresses with a positive balance: ' + number(data.addresses)
-    + ' · In all other addresses (outside the top 100): ' + '<b>' + richlistAmount(data.unattributedSatoshis) + ' 42</b></p>'
+    + '<p class="network-note">' + data.policy
+    + ' Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
+    + esc(new Date(data.generatedAt).toLocaleString())
+    + '; percentage is the share of total supply. Balance of addresses outside the top 100: <b>' + richlistAmount(data.unattributedSatoshis) + '</b>.</p>'
     + '</section></div>';
   bindWealthDonut();
   bindRichlistTabs();
