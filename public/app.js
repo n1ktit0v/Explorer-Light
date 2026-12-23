@@ -1436,7 +1436,7 @@ function wealthDistributionHtml(data) {
     ['Top 100', top100, 'w2'],
     ['Top 1000', top1000, 'w3'],
     ['Total supply', total, 'w4']
-  ].map(([label, balance, dot]) => '<tr><td>' + esc(label) + '</td><td><i class="peer-count-dot ' + dot + '"></i> ' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  ].map(([label, balance, dot]) => '<tr><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Donut in the Network peer-chart style.
   const radius = 60;
   const circumference = 2 * Math.PI * radius;
