@@ -1418,13 +1418,6 @@ function addressColor(index) {
   return 'hsl(' + Math.round((index * 137.508) % 360) + ', 70%, 60%)';
 }
 
-function addressDot(index) {
-  const c = addressColor(index);
-  return '<svg class="addr-dot" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">'
-    + '<circle cx="7" cy="7" r="7" fill="' + c + '" opacity="0.25"/>'
-    + '<circle cx="7" cy="7" r="4.5" fill="' + c + '"/></svg>';
-}
-
 function wealthDistributionHtml(data) {
   const total = BigInt(data.totalSatoshis || 0);
   const percent = (balance) => total > 0n
@@ -1447,7 +1440,7 @@ function wealthDistributionHtml(data) {
     ['Top 100', top100, 'w2'],
     ['Top 1000', top1000, 'w3'],
     ['Total supply', total, 'w4']
-  ].map(([label, balance, dot]) => '<tr><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  ].map(([label, balance, dot], i) => '<tr data-hover-ring="inner" data-hover-idx="' + i + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments, withLabels) => {
     const circumference = 2 * Math.PI * radius;
@@ -1456,7 +1449,7 @@ function wealthDistributionHtml(data) {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
       const midAngle = (offset + share / 2) * 2 * Math.PI - Math.PI / 2;
-      const arc = '<circle cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
+      const arc = '<circle data-seg-ring="' + seg.ring + '" data-seg-idx="' + seg.idx + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + seg.color + '" class="peer-chart-segment"' +
         ' stroke-width="' + width + '"' +
         ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '"' +
         ' stroke-dashoffset="' + (-offset * circumference).toFixed(2) + '"' +
@@ -1470,13 +1463,17 @@ function wealthDistributionHtml(data) {
       return arc;
     }).join('');
   };
-  const innerSegments = buckets.map((bucket) => ({
+  const innerSegments = buckets.map((bucket, i) => ({
+    ring: 'inner',
+    idx: i,
     balance: bucket.balance,
     color: bucket.color,
     title: bucket.label + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + percent(bucket.balance) + '%)',
     pct: percent(bucket.balance)
   }));
   const outerSegments = items.map((item, index) => ({
+    ring: 'outer',
+    idx: index,
     balance: BigInt(item.balanceSatoshis),
     color: addressColor(index),
     title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
@@ -1491,6 +1488,21 @@ function wealthDistributionHtml(data) {
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>'
     + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';
+}
+
+function bindWealthDonut() {
+  const donut = app.querySelector('.richlist-wealth-donut');
+  if (!donut) return;
+  const rows = app.querySelectorAll('tr[data-hover-ring]');
+  const clear = () => donut.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+  rows.forEach((row) => {
+    row.addEventListener('pointerenter', () => {
+      clear();
+      const seg = donut.querySelector('circle[data-seg-ring="' + row.dataset.hoverRing + '"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
+      if (seg) seg.classList.add('is-selected');
+    });
+    row.addEventListener('pointerleave', clear);
+  });
 }
 
 function richlistPercent(balanceSatoshis, totalSatoshis) {
@@ -1647,12 +1659,12 @@ async function renderRichlist() {
   renderLoading('Loading richest addresses');
   const data = await api('/api/v1/richlist');
   setRpcState('online', 'Core online');
-  const rows = data.items.map((item, index) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
+  const rows = data.items.map((item, index) => '<tr data-hover-ring="outer" data-hover-idx="' + index + '"><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + ' %</td><td>'
     + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td><td>'
-    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + ' ' + addressDot(index) + '</td></tr>').join('');
+    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
@@ -1665,6 +1677,7 @@ async function renderRichlist() {
     + '<p class="network-note">Addresses with a positive balance: ' + number(data.addresses)
     + ' · In all other addresses (outside the top 100): ' + '<b>' + richlistAmount(data.unattributedSatoshis) + ' 42</b></p>'
     + '</section></div>';
+  bindWealthDonut();
   void updateWatchedAddressNote();
   if (location.hash === '#activity') document.getElementById('activity')?.scrollIntoView();
 }
