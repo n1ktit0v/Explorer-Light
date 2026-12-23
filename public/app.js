@@ -1425,7 +1425,6 @@ function wealthDistributionHtml(data) {
   const top10 = BigInt(w ? w.top10 : sumTop(10));
   const top100 = BigInt(w ? w.top100 : sumTop(100));
   const top1000 = BigInt(w ? w.top1000 : sumTop(100));
-  const allCount = w ? w.addresses : (data.addresses || items.length);
   const buckets = [
     { label: 'Top 10', balance: top10, color: '#4ade80' },
     { label: 'Ranks 11\u2013100', balance: top100 - top10, color: '#57d9ec' },
@@ -1436,7 +1435,7 @@ function wealthDistributionHtml(data) {
     ['Top 10', top10],
     ['Top 100', top100],
     ['Top 1000', top1000],
-    ['All ' + number(allCount) + ' addresses', total]
+    ['Total supply', total]
   ].map(([label, balance]) => '<tr><td>' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Donut in the Network peer-chart style.
   const radius = 60;
