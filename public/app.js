@@ -1559,9 +1559,9 @@ function minersSectionHtml(blocks, windowSize, basePath) {
   let acc = 0;
   const sliceEls = [];
   const legend = [];
-  const pushSlice = (pct, color, title) => {
+  const pushSlice = (pct, color, title, index) => {
     const len = mc * pct + 0.8;
-    sliceEls.push('<circle cx="80" cy="80" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
+    sliceEls.push('<circle data-miner-slice="' + index + '" cx="80" cy="80" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
       ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 80 80)">' +
       '<title>' + title + '</title></circle>');
     if (pct >= 0.04) {
@@ -1569,24 +1569,24 @@ function minersSectionHtml(blocks, windowSize, basePath) {
       const rad = (mid * Math.PI) / 180;
       const lx = 80 + mr * Math.cos(rad);
       const ly = 80 + mr * Math.sin(rad);
-      sliceEls.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" class="miners-slice-label">' + (pct * 100).toFixed(1) + '%</text>');
+      sliceEls.push('<text data-miner-slice="' + index + '" x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" class="miners-slice-label">' + (pct * 100).toFixed(1) + '%</text>');
     }
     acc += pct;
   };
   const slices = [];
-  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li><span class="miners-dot mdot-pos"></span><span>PoS</span><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
+  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-pos"></span><span>PoS</span><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
     slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-      legend: '<li><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
+      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
   });
   if (otherPow > 0) slices.push({ pct: otherPow / total, stroke: '#6b7f76', dot: 'mdot-other', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
-    legend: '<li><span class="miners-dot mdot-other"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b><span class="miners-count">' + otherPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((otherPow / total) * 100).toFixed(1) + '%</span></b></li>' });
+    legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-other"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b><span class="miners-count">' + otherPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((otherPow / total) * 100).toFixed(1) + '%</span></b></li>' });
   const unknownPow = pow.length - minerSlices.reduce((sum, e) => sum + e[1], 0);
   if (unknownPow > 0) slices.push({ pct: unknownPow / total, stroke: '#4a5a52', dot: 'mdot-unknown', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
-    legend: '<li><span class="miners-dot mdot-unknown"></span><span>Unknown miner</span><b><span class="miners-count">' + unknownPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((unknownPow / total) * 100).toFixed(1) + '%</span></b></li>' });
-  slices.forEach((sl) => { pushSlice(sl.pct, sl.stroke, sl.title); legend.push(sl.legend); });
+    legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-unknown"></span><span>Unknown miner</span><b><span class="miners-count">' + unknownPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((unknownPow / total) * 100).toFixed(1) + '%</span></b></li>' });
+  slices.forEach((sl, i) => { pushSlice(sl.pct, sl.stroke, sl.title, i); legend.push(sl.legend); });
   const combined = '<div class="miners-block"><div class="miners-flex">' +
     '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + blocks.length + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">blocks</text></svg>' +
@@ -1599,6 +1599,26 @@ function minersSectionHtml(blocks, windowSize, basePath) {
     '<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>' +
     '<div class="miners-top">' + telemetry + combined + '</div>' +
     '</section>';
+}
+
+function bindMinersChart() {
+  const section = app.querySelector('.miners-section');
+  if (!section) return;
+  const donut = section.querySelector('.miners-donut');
+  const slices = section.querySelectorAll('[data-miner-slice]');
+  if (!donut || !slices.length) return;
+  const clear = () => {
+    donut.classList.remove('has-selection');
+    slices.forEach((el) => el.classList.remove('is-selected'));
+  };
+  section.querySelectorAll('.miners-legend [data-miner-slice]').forEach((item) => {
+    item.addEventListener('pointerenter', () => {
+      const index = item.dataset.minerSlice;
+      donut.classList.add('has-selection');
+      slices.forEach((el) => el.classList.toggle('is-selected', el.dataset.minerSlice === index));
+    });
+    item.addEventListener('pointerleave', clear);
+  });
 }
 
 async function renderRichlist() {
@@ -2951,6 +2971,7 @@ async function renderNetworkHealth() {
         '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
+  bindMinersChart();
   if (new URLSearchParams(location.search).has('window')) {
     document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
