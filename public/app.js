@@ -1436,7 +1436,7 @@ function wealthDistributionHtml(data) {
     ['Top 100', top100, 'w2'],
     ['Top 1000', top1000, 'w3'],
     ['Total supply', total, 'w4']
-  ].map(([label, balance, dot]) => '<tr><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  ].map(([label, balance, dot]) => '<tr><td>' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' % <i class="peer-count-dot ' + dot + '"></i></td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments, withLabels) => {
     const circumference = 2 * Math.PI * radius;
@@ -1465,17 +1465,14 @@ function wealthDistributionHtml(data) {
     title: bucket.label + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + percent(bucket.balance) + '%)',
     pct: percent(bucket.balance)
   }));
-  const outerSegments = items.map((item) => {
-    const even = item.rank % 2 === 0;
-    return {
-      balance: BigInt(item.balanceSatoshis),
-      color: item.rank <= 10 ? (even ? '#86efac' : '#4ade80') : (even ? '#a5f3fc' : '#57d9ec'),
-      title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
-    };
-  });
+  const outerSegments = items.map((item, index) => ({
+    balance: BigInt(item.balanceSatoshis),
+    color: 'hsl(' + Math.round((index * 137.508) % 360) + ', 70%, 60%)',
+    title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
+  }));
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
-    + buildRing(62, 20, outerSegments, false)
-    + buildRing(36, 20, innerSegments, true)
+    + buildRing(62, 24, outerSegments, false)
+    + buildRing(38, 24, innerSegments, true)
     + '</svg>';
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
     + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
