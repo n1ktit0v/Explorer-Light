@@ -1414,6 +1414,17 @@ function richlistDistribution(items, totalSatoshis) {
   })) };
 }
 
+function addressColor(index) {
+  return 'hsl(' + Math.round((index * 137.508) % 360) + ', 70%, 60%)';
+}
+
+function addressDot(index) {
+  const c = addressColor(index);
+  return '<svg class="addr-dot" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">'
+    + '<circle cx="7" cy="7" r="7" fill="' + c + '" opacity="0.25"/>'
+    + '<circle cx="7" cy="7" r="4.5" fill="' + c + '"/></svg>';
+}
+
 function wealthDistributionHtml(data) {
   const total = BigInt(data.totalSatoshis || 0);
   const percent = (balance) => total > 0n
@@ -1436,7 +1447,7 @@ function wealthDistributionHtml(data) {
     ['Top 100', top100, 'w2'],
     ['Top 1000', top1000, 'w3'],
     ['Total supply', total, 'w4']
-  ].map(([label, balance, dot]) => '<tr><td>' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' % <i class="peer-count-dot ' + dot + '"></i></td></tr>').join('');
+  ].map(([label, balance, dot]) => '<tr><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments, withLabels) => {
     const circumference = 2 * Math.PI * radius;
@@ -1467,7 +1478,7 @@ function wealthDistributionHtml(data) {
   }));
   const outerSegments = items.map((item, index) => ({
     balance: BigInt(item.balanceSatoshis),
-    color: 'hsl(' + Math.round((index * 137.508) % 360) + ', 70%, 60%)',
+    color: addressColor(index),
     title: '#' + item.rank + ' ' + item.address + ' \u2014 ' + richlistAmount(item.balanceSatoshis) + ' 42 (' + percent(item.balanceSatoshis) + '%)'
   }));
   const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Top 100 addresses and wealth distribution">'
@@ -1636,12 +1647,12 @@ async function renderRichlist() {
   renderLoading('Loading richest addresses');
   const data = await api('/api/v1/richlist');
   setRpcState('online', 'Core online');
-  const rows = data.items.map((item) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
+  const rows = data.items.map((item, index) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
     + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + ' %</td><td>'
     + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td><td>'
-    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + '</td></tr>').join('');
+    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + ' ' + addressDot(index) + '</td></tr>').join('');
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
