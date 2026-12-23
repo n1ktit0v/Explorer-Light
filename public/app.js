@@ -1615,7 +1615,7 @@ async function renderRichlist() {
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>balance</th><th>Percent of coins</th><th>Last Active</th><th>Time Ago</th></tr></thead><tbody>'
+    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>balance</th><th>Percent</th><th>Last Active</th><th>Time Ago</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p class="network-note">' + esc(data.policy) + '</p>'

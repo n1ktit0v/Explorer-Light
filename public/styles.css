@@ -9796,7 +9796,7 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-content .richlist-table { margin-top: 0; font-size: .8rem; table-layout: fixed; }
 .richlist-content .richlist-table th:first-child, .richlist-content .richlist-table td:first-child { width: 2.6rem; }
 .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 8.5rem; text-align: right; white-space: nowrap; }
-.richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 7.5rem; }
+.richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 4.5rem; }
 .richlist-content .richlist-table th:last-child, .richlist-content .richlist-table td:last-child { text-align: left; }
 .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .6rem .55rem; }
 .richlist-content .richlist-table th { text-align: center; }
@@ -9805,7 +9805,7 @@ html[data-layout-theme="original"] .original-page-status {
 @media (max-width: 640px) {
   .richlist-content .richlist-table { font-size: .72rem; }
   .richlist-content .richlist-table th:nth-child(3), .richlist-content .richlist-table td:nth-child(3) { width: 7rem; }
-  .richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 6.5rem; }
+  .richlist-content .richlist-table th:nth-child(4), .richlist-content .richlist-table td:nth-child(4) { width: 4rem; }
   .richlist-content .richlist-table th, .richlist-content .richlist-table td { padding: .5rem .4rem; }
 }
 @media (max-width: 520px) {
