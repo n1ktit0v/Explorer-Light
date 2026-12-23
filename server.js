@@ -3012,26 +3012,39 @@ async function externalRichlistSnapshot() {
       } catch { /* try the next base */ }
     }
     if (html == null) return null;
-    // The page also renders a "Received" table with the same row markup;
-    // only the first table (Balance) is the rich list.
-    const secondTable = html.indexOf('<table', html.indexOf('<table') + 1);
-    const tableHtml = secondTable === -1 ? html : html.slice(0, secondTable);
+    // The page renders two rich-list tables with the same row markup: the first is
+    // "Top 100 - Current Balance", the second "Top 100 - Received Coins"; a third
+    // table is the wealth summary sidebar.
+    const firstTable = html.indexOf('<table');
+    const secondTable = firstTable === -1 ? -1 : html.indexOf('<table', firstTable + 1);
+    const thirdTable = secondTable === -1 ? -1 : html.indexOf('<table', secondTable + 1);
     const rowPattern = /<tr><td class="text-center">(\d+)<\/td><td><a class="breakWord" href="\/address\/([^"]+)">[^<]*<\/a><\/td><td class="text-center">(\d+)\.<span class="decimal">(\d+)<\/span><\/td>/g;
-    const items = [];
-    let match;
-    while ((match = rowPattern.exec(tableHtml)) !== null) {
-      let balanceSatoshis;
-      try {
-        balanceSatoshis = String(toDuffs(Number(match[3] + '.' + match[4])));
-      } catch {
-        continue;
+    const parseRows = (slice) => {
+      const rows = [];
+      let match;
+      rowPattern.lastIndex = 0;
+      while ((match = rowPattern.exec(slice)) !== null) {
+        let amountSatoshis;
+        try {
+          amountSatoshis = String(toDuffs(Number(match[3] + '.' + match[4])));
+        } catch {
+          continue;
+        }
+        rows.push({ rank: Number(match[1]), address: match[2], amountSatoshis });
       }
-      items.push({ rank: Number(match[1]), address: match[2], balanceSatoshis });
-    }
-    if (!items.length) return null;
+      return rows;
+    };
+    const balanceRows = parseRows(secondTable === -1 ? html : html.slice(0, secondTable));
+    if (!balanceRows.length) return null;
+    const items = balanceRows.map((row) => ({ rank: row.rank, address: row.address, balanceSatoshis: row.amountSatoshis }));
     items.sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1));
     const listedSatoshis = String(items.reduce((sum, item) => sum + BigInt(item.balanceSatoshis), 0n));
-    return { items, listedSatoshis };
+    const receivedItems = (secondTable === -1 ? [] : parseRows(html.slice(secondTable, thirdTable === -1 ? undefined : thirdTable)))
+      .map((row) => ({ address: row.address, receivedSatoshis: row.amountSatoshis }))
+      .sort((a, b) => (BigInt(b.receivedSatoshis) - BigInt(a.receivedSatoshis) > 0n ? 1 : -1))
+      .slice(0, 100)
+      .map((row, index) => ({ rank: index + 1, address: row.address, receivedSatoshis: row.receivedSatoshis }));
+    return { items, listedSatoshis, receivedItems };
   }).catch(() => null);
 }
 
@@ -3559,6 +3572,7 @@ async function handleApi(req, res, url) {
           unattributedSatoshis: String(total > listed ? total - listed : 0n),
           wealth: await wealthDistribution(),
           items,
+          receivedItems: external.receivedItems || [],
           stale: false,
           generatedAt: new Date().toISOString(),
           schemaVersion: 1,

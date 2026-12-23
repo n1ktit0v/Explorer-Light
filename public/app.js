@@ -1705,11 +1705,31 @@ async function renderRichlist() {
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + ' %</td><td>'
     + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td><td>'
     + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + '</td></tr>').join('');
+  const receivedItems = Array.isArray(data.receivedItems) ? data.receivedItems : [];
+  const hasReceived = receivedItems.length > 0;
+  const receivedRows = receivedItems.map((item) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
+    + encodeURIComponent(item.address) + '">' + esc(item.address) + '</a>'
+    + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
+    + richlistAmount(item.receivedSatoshis) + '</td></tr>').join('');
+  const richlistTabs = hasReceived
+    ? '<div class="richlist-tabs" role="tablist">'
+      + '<button type="button" class="richlist-tab active" role="tab" data-richlist-tab="balance" aria-selected="true">Top 100 - Current Balance</button>'
+      + '<button type="button" class="richlist-tab" role="tab" data-richlist-tab="received" aria-selected="false">Top 100 - Received Coins</button>'
+      + '</div>'
+    : '';
+  const receivedPane = hasReceived
+    ? '<div class="richlist-scroll richlist-received-pane" data-richlist-pane="received" hidden><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>Received</th></tr></thead><tbody>'
+      + receivedRows + '</tbody></table></div>'
+    : '';
   app.innerHTML = '<div class="addresses-page">'
     + ledgerHeader('RICH LIST', '42-coin distribution', 'Top 100 · confirmed unspent 42')
     + (data.stale ? '<p class="ledger-warning">This snapshot is older than the configured refresh window.</p>' : '')
-    + '<div class="richlist-content"><div class="richlist-scroll"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>Balance</th><th>Percent</th><th>Last Active</th><th>Time Ago</th></tr></thead><tbody>'
-    + rows + '</tbody></table></div>' + wealthDistributionHtml(data) + '</div>'
+    + '<div class="richlist-content"><div class="richlist-main">'
+    + richlistTabs
+    + '<div class="richlist-scroll richlist-balance-pane" data-richlist-pane="balance"><table class="richlist-table"><thead><tr><th>Rank</th><th>Address</th><th>Balance</th><th>Percent</th><th>Last Active</th><th>Time Ago</th></tr></thead><tbody>'
+    + rows + '</tbody></table></div>'
+    + receivedPane
+    + '</div>' + wealthDistributionHtml(data) + '</div>'
     + '<section class="ledger-section" aria-label="Snapshot details">'
     + '<p class="network-note">' + data.policy + '</p>'
     + '<p class="network-note">Snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a> · Updated '
@@ -1718,8 +1738,29 @@ async function renderRichlist() {
     + ' · In all other addresses (outside the top 100): ' + '<b>' + richlistAmount(data.unattributedSatoshis) + ' 42</b></p>'
     + '</section></div>';
   bindWealthDonut();
+  bindRichlistTabs();
   void updateWatchedAddressNote();
   if (location.hash === '#activity') document.getElementById('activity')?.scrollIntoView();
+}
+
+function bindRichlistTabs() {
+  const tabs = app.querySelectorAll('[data-richlist-tab]');
+  if (!tabs.length) return;
+  const panes = app.querySelectorAll('[data-richlist-pane]');
+  const activate = (name) => {
+    tabs.forEach((tab) => {
+      const on = tab.dataset.richlistTab === name;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panes.forEach((pane) => { pane.hidden = pane.dataset.richlistPane !== name; });
+  };
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    const name = tab.dataset.richlistTab;
+    activate(name);
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  }));
+  activate(location.hash === '#received' ? 'received' : 'balance');
 }
 
 async function renderAddresses() {
