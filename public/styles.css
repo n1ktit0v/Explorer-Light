@@ -10031,7 +10031,7 @@ html[data-color-theme="light"] .peer-version-head {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.peer-count-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; box-shadow: 0 0 10px currentColor; }
+.peer-count-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin: 0 10px; box-shadow: 0 0 10px currentColor; }
 .peer-count-dot.dot-current { background: #4ade80; color: #4ade80; }
 .peer-count-dot.dot-outdated { background: #ff7a59; color: #ff7a59; }
 .peer-version-title code {
