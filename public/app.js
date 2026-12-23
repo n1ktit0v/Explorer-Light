@@ -1461,7 +1461,7 @@ function wealthDistributionHtml(data) {
   return '<section class="richlist-distribution" aria-labelledby="richlist-wealth-title">'
     + '<h3 id="richlist-wealth-title">Wealth Distribution</h3>'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
-    + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percentage</th></tr></thead><tbody>'
+    + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div>'
     + '<p class="network-note">Holdings are confirmed unspent 42 at snapshot block <a href="/block/' + data.height + '">' + number(data.height) + '</a>; percentage is the share of total supply.</p></section>';
 }
