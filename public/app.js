@@ -2889,6 +2889,7 @@ async function renderNetworkHealth() {
     '<div class="network-chart-grid">' + networkTrendChart(history.items, 'hashrate', 'Estimated network hashrate', hashRate) + networkTrendChart(history.items, 'difficulty', 'Difficulty (PoW / PoS)', value => number(value, 8), 'posDifficulty') + '</div>' +
     '<p class="network-note">' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
+    '<section class="peer-panel">' +
     '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
     '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
     (() => {
@@ -2949,7 +2950,7 @@ async function renderNetworkHealth() {
         '<aside class="peer-chart-col">' + donut + '</aside></div>' +
         '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
-    })();
+    })() + '</section>';
   if (new URLSearchParams(location.search).has('window')) {
     document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
