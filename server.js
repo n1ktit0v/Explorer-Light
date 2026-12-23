@@ -3560,7 +3560,7 @@ async function handleApi(req, res, url) {
           generatedAt: new Date().toISOString(),
           schemaVersion: 1,
           source: 'external index ' + config.externalAddressIndex.apiBase + ' + Core getrichlist',
-          policy: 'Top addresses from the public eIquidus (<a href="https://eiquidus.42-coin.org/address/fLGRRTFCs5XWum7K3uoLiBeT7ADSjTVh2B" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>) index merged with Core getrichlist (P2SH holders included); total supply from the Core UTXO set. Addresses are not individual owners.'
+          policy: 'Top addresses from the public eIquidus (<a href="https://eiquidus.42-coin.org/richlist" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>) index merged with Core getrichlist (P2SH holders included); total supply from the Core UTXO set. Addresses are not individual owners.'
         });
       } catch {
         // Fall through to the local snapshot below.
