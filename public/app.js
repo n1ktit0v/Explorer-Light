@@ -2928,7 +2928,8 @@ async function renderTransaction(txid) {
       const addresses = incoming ? (row.addresses || []) : (row.scriptPubKey?.addresses || (row.scriptPubKey?.address ? [row.scriptPubKey.address] : []));
       const amount = incoming ? (row.available ? number(row.amountYerb, 8) : 'Amount unavailable') : number(row.value, 8);
       const link = incoming ? '<a href="/tx/' + encodeURIComponent(row.txid) + '#output-' + row.vout + '">← Source · output ' + esc(row.vout) + '</a>' :
-        (row.spentTxId ? '<a href="/tx/' + encodeURIComponent(row.spentTxId) + '#input-' + row.spentIndex + '">Follow spend →</a>' : '<span>Spend status unavailable</span>');
+        (row.spentTxId ? '<a href="/tx/' + encodeURIComponent(row.spentTxId) + '#input-' + row.spentIndex + '">Follow spend →</a>' :
+          (row.spendStatus === 'unspent' ? '<span>Unspent</span>' : '<span>Spend status unavailable</span>'));
       return '<article class="tx-flow-card" id="' + (incoming ? 'input-' + (start + index) : 'output-' + row.n) + '" tabindex="-1"><strong>' + esc(amount) + '</strong><small>' + (incoming ? 'INPUT ' + (start + index) : 'OUTPUT ' + row.n) + '</small>' +
         '<div class="tx-flow-address">' + (addresses.length ? addresses.map(address => '<a href="/address/' + encodeURIComponent(address) + '">' + esc(address) + '</a>').join('<br>') : '<span>Script / address unavailable</span>') + '</div><div class="tx-follow">' + link + '</div></article>';
     }).join('');

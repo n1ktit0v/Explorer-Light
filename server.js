@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 import { AddressReceived } from './src/address-received.js';
 import { createTimedCache } from './src/timed-cache.js';
 import QRCode from 'qrcode';
-import { decodeBlockTransactions, enrichTransaction, fromDuffs, outputDestinations, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
+import { decodeBlockTransactions, enrichTransaction, enrichTransactionSpendStatus, fromDuffs, outputDestinations, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
 import { base58CheckDecode, falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
 import http from 'node:http';
@@ -3806,6 +3806,7 @@ function enrichMarketRow(market, reference, rates) {
       return tx;
     };
 
+    const withSpendStatus = async (tx) => enrichTransactionSpendStatus(rpc, await withSize(tx));
     const txid = decodeURIComponent(url.pathname.slice('/api/tx/'.length)).toLowerCase();
     // Attach the block consensus (PoW/PoS) so PoS stake transactions are not labeled as plain transfers.
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
@@ -3833,7 +3834,7 @@ function enrichMarketRow(market, reference, rates) {
           blocktime: tx.blocktime || block.time,
           pos: String(block.flags || '').includes('proof-of-stake')
         }, cachedPreviousOutput);
-        return sendJson(res, 200, normalizeTransactionAddresses(await withSize(enriched), config.falcon));
+        return sendJson(res, 200, normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon));
       }
       // Older Core builds may list block transactions as bare txid strings.
       const listed = block && Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
@@ -3843,7 +3844,7 @@ function enrichMarketRow(market, reference, rates) {
     try {
       const tx = await callVerbose(rpc, 'getrawtransaction', txid, true);
       const enriched = await enrichTransaction(rpc, await withBlockConsensus(rpc, tx), cachedPreviousOutput);
-      return sendJson(res, 200, normalizeTransactionAddresses(await withSize(enriched), config.falcon));
+      return sendJson(res, 200, normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
         error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';

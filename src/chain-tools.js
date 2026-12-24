@@ -74,6 +74,34 @@ export async function enrichTransaction(rpc, tx, cached) {
   return { ...tx, inputDetails: details, feeYerb: fee,
     feeReason: fee === null ? 'Fee unavailable: previous outputs could not all be resolved, or this transaction creates additional coins.' : null };
 }
+
+export async function enrichTransactionSpendStatus(rpc, tx) {
+  if (!tx?.txid || !Array.isArray(tx.vout)) return tx;
+  const vout = [];
+  for (let i = 0; i < tx.vout.length; i += 25) {
+    vout.push(...await Promise.all(tx.vout.slice(i, i + 25).map(async (output, offset) => {
+      const n = Number.isInteger(output?.n) ? output.n : i + offset;
+      if (output?.spentTxId) return { ...output, spendStatus: 'spent' };
+      let spent = null;
+      try {
+        spent = await rpc.call('getspentindex', [tx.txid, n]);
+      } catch (error) {
+        if (error?.code !== -1) return { ...output, spendStatus: 'unknown' };
+      }
+      if (spent && typeof spent === 'object' && typeof spent.txid === 'string' && Number.isInteger(spent.index)) {
+        return { ...output, spentTxId: spent.txid, spentIndex: spent.index, spentHeight: spent.height ?? null, spendStatus: 'spent' };
+      }
+      try {
+        const unspent = await rpc.call('gettxout', [tx.txid, n]);
+        return { ...output, spendStatus: unspent && typeof unspent === 'object' ? 'unspent' : 'unknown' };
+      } catch {
+        return { ...output, spendStatus: 'unknown' };
+      }
+    })));
+  }
+  return { ...tx, vout };
+}
+
 export async function recentMovementBlocks(rpc, count = 100) {
   const tip = await rpc.call('getblockcount');
   const blocks = [];
