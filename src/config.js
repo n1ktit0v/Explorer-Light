@@ -110,6 +110,7 @@ export const config = Object.freeze({
     nestexApiBase: process.env.NESTEX_API_BASE || 'https://api.nestex.one',
     gateviaApiBase: process.env.GATEVIA_API_BASE || 'https://api.gatevia.io',
     nofinexApiBase: process.env.NOFINEX_API_BASE || 'https://www.nofinex.com',
+    nofinexEnabled: boolEnv('NOFINEX_ENABLED', false),
     altquickApiBase: process.env.ALTQUICK_API_BASE || 'https://altquick.com',
     dexscreenerApiBase: process.env.DEXSCREENER_API_BASE || 'https://api.dexscreener.com',
     raydiumApiBase: process.env.RAYDIUM_API_BASE || 'https://api-v3.raydium.io',

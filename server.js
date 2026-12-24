@@ -1654,6 +1654,7 @@ function nofinexMarketListing(pair) {
 }
 
 async function nofinexPost(path, params) {
+  if (!config.markets.nofinexEnabled) return null;
   const base = config.markets.nofinexApiBase.endsWith('/')
     ? config.markets.nofinexApiBase.slice(0, -1)
     : config.markets.nofinexApiBase;
@@ -2581,7 +2582,7 @@ async function xbtsMarketDetail(pair) {
 }
 
 const MARKET_FEEDS = [
-  ...NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })),
+  ...(config.markets.nofinexEnabled ? NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })) : []),
   ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
   ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })),
   ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair })),
@@ -2659,7 +2660,7 @@ function marketDetailFor(exchangeId, base, quote) {
   }
   const pair = NOFINEX_PAIRS.find(candidate =>
     candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
-  return pair ? nofinexMarketDetail(pair) : null;
+  return pair && config.markets.nofinexEnabled ? nofinexMarketDetail(pair) : null;
 }
 
 // BTC-quoted markets (BTC, BTCB) are converted to USDT through the BTC/USDT
@@ -3462,7 +3463,7 @@ async function handlePublicApi(req, res, url) {
       rpcOptional('getnetworkinfo'),
       supplyData(),
       rpc.call('getnetworkhashps').catch(() => null),
-      nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null)
+      config.markets.nofinexEnabled ? nofinexMarketSummary(NOFINEX_PAIRS[0]).catch(() => null) : null
     ]);
     return sendJson(res, 200, {
       difficulty: chain?.difficulty ?? null,
