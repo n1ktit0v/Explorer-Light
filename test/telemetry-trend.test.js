@@ -68,3 +68,14 @@ test('market matrix price columns and RANGE stay free of trend indicators', asyn
   assert.ok(segment.includes('telemetryChange(reference.marketCapUsdt, baselines?.reference?.marketCapUsdt)'));
   assert.ok(segment.includes('marketValuationCell(market, hasLiveData, marketCapChange)'));
 });
+
+test('market detail removes 24H CHANGE trend but keeps pooled reserve baselines', async () => {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function renderMarketDetail');
+  const end = source.indexOf('async function renderOriginalHome', start);
+  const segment = source.slice(start, end);
+  const changeCell = segment.match(/\{ label: '24H CHANGE'[^\n]+/)?.[0] || '';
+  assert.ok(!changeCell.includes('change24hPct'));
+  assert.ok(segment.includes('change24hPct: poolBaseChange'));
+  assert.ok(segment.includes('change24hPct: poolQuoteChange'));
+});

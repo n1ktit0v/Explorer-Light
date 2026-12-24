@@ -998,7 +998,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     ) +
     telemetryRail([
       { label: 'LAST', value: marketPrice(ticker.last) + ' ' + quote, change24hPct: priceChange, note: 'last trade' + usdtMirror },
-      { label: '24H CHANGE', value: marketPercent(displayedPriceChange), change24hPct: priceChange, note: 'rolling 24h' },
+      { label: '24H CHANGE', value: marketPercent(displayedPriceChange), note: 'rolling 24h' },
       (isDex
         ? { label: 'Pooled ' + (market.base || '42'), value: ticker.poolBase != null ? number(ticker.poolBase, 8) : marketPrice(ticker.bid), change24hPct: poolBaseChange, note: 'liquidity pool reserve · ' + (market.base || '42') }
         : { label: 'BID', value: marketPrice(ticker.bid), change24hPct: bidChange, note: 'highest bid · ' + quote }),
