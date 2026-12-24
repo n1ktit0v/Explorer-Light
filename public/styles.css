@@ -10174,7 +10174,8 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .tx-flow-card { grid-template-columns: minmax(0, 1fr) auto; }
 .tx-flow-card > strong { text-align: left; font-size: 16px; }
 .tx-flow-card > small { text-align: right; }
-.tx-follow { justify-self: end; }
+.tx-flow-address { grid-column: 1; grid-row: 2; }
+.tx-follow { grid-column: 2; grid-row: 2; align-self: center; justify-self: end; white-space: nowrap; }
 .tx-follow a { display: inline-block; }
 .tx-flow-card:target, .tx-flow-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
