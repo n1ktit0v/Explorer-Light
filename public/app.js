@@ -1116,7 +1116,6 @@ async function renderHome() {
       '<code class="tape-hash">' + esc(block.hash) + '</code>' +
       (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
-      '<span class="tape-open">↗</span>' +
     '</div>';
   }).join('');
 
@@ -1333,7 +1332,6 @@ async function renderTransactions() {
           '<span><small>AGE</small><b>' + esc(timeAgo(tx.blockTime)) + '</b></span>' +
           '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
           '<span><small>TOTAL OUT</small><b>' + yerb(tx.totalOutput) + '</b></span>' +
-          '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
         '</div>'
       ).join('')
     : '<div class="ledger-empty">No recent confirmed transactions returned.</div>';
@@ -3117,7 +3115,6 @@ async function renderMovements() {
       '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b><span class="' + movementAmountClass(tx.outputYerb) + '">' + esc(tx.outputYerb) + '</span> 42</b></span>' +
-      '<a class="ledger-open" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '">\u2197</a>' +
     '</div>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
     '<p class="network-note">' + (extBase ? 'Movement index by eIquidus (<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>)' : (data.source ? esc(data.source) : '')) + (data.source || extBase ? '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '</div>';
