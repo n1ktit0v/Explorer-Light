@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import vm from 'node:vm';
+
+async function trendContext() {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function telemetryNumber');
+  const end = source.indexOf('function telemetryRail', start);
+  const context = vm.createContext({
+    esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  });
+  vm.runInContext(source.slice(start, end), context);
+  return context;
+}
+
+test('telemetry change uses a real baseline and preserves exact zero', async () => {
+  const context = await trendContext();
+  const change = (current, baseline) => vm.runInContext(`telemetryChange(${JSON.stringify(current)}, ${JSON.stringify(baseline)})`, context);
+  assert.equal(change(110, { value: 100 }), 10);
+  assert.equal(change(90, { value: 100 }), -10);
+  assert.equal(change(100, { value: 100 }), 0);
+  assert.equal(vm.runInContext('telemetryChange(-0, { value: 0 })', context), 0);
+  assert.equal(change(0, { value: 100 }), -100);
+  assert.equal(change(1, { value: 0 }), null);
+  assert.equal(change(null, { value: 100 }), null);
+  assert.equal(change(100, null), null);
+});
+
+test('telemetry indicator scales arrows and renders zero as a dot', async () => {
+  const context = await trendContext();
+  const indicator = value => vm.runInContext(`telemetryIndicator(${JSON.stringify(value)})`, context);
+  assert.equal(indicator(null), '');
+  assert.equal(vm.runInContext('telemetryIndicator(NaN)', context), '');
+  const flat = vm.runInContext('telemetryIndicator(-0)', context);
+  assert.ok(flat.includes('telemetry-trend-flat'));
+  assert.ok(flat.includes('<circle'));
+  assert.ok(flat.includes('0.00%'));
+  const up = indicator(100);
+  assert.ok(up.includes('telemetry-trend-up'));
+  assert.ok(up.includes('width="20"'));
+  assert.ok(up.includes('+100.00%'));
+  const half = indicator(50);
+  assert.ok(half.includes('width="15"'));
+  const down = indicator(-100);
+  assert.ok(down.includes('telemetry-trend-down'));
+  assert.ok(down.includes('width="20"'));
+  assert.ok(!up.includes('style='));
+});
+
+test('exchange zero is not trusted without an old 24h value', async () => {
+  const context = await trendContext();
+  const change = ticker => vm.runInContext(`exchangeTelemetryChange(${JSON.stringify(ticker)})`, context);
+  assert.equal(change({ change24hPct: 0, old24h: null }), null);
+  assert.equal(change({ change24hPct: 0, old24h: 100 }), 0);
+  assert.equal(change({ change24hPct: 2.5, old24h: null }), 2.5);
+  assert.equal(change({ change24hPct: null }), null);
+});

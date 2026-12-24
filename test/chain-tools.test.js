@@ -78,6 +78,18 @@ test('network samples persist, deduplicate buckets and prune old observations', 
     assert.equal((await store.read()).length, 1);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
+test('network samples retain valid optional telemetry and discard invalid optional values', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'network-history-'));
+  try {
+    const file = path.join(directory, 'history.json');
+    const store = new NetworkHistory(file);
+    await store.record({ time: 1, difficulty: 1, hashrate: 2, connections: 0, moneySupply: 42, posDifficulty: NaN });
+    const rows = await new NetworkHistory(file).read();
+    assert.equal(rows[0].connections, 0);
+    assert.equal(rows[0].moneySupply, 42);
+    assert.equal(rows[0].posDifficulty, undefined);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
 test('large indexed transactions resolve inputs without previous transaction calls', async () => {
   const vin = Array.from({ length: 314 }, (_, i) => ({ txid: 'previous' + i, vout: 0, valueSat: 100000000, address: 'sender' }));
   const result = await enrichTransaction({ call: async () => { throw new Error('Unexpected lookup'); } }, { vin, vout: [{ value: 313.99999, spentTxId: 'next', spentIndex: 2 }] }, cached);

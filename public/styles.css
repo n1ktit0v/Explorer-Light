@@ -4523,6 +4523,36 @@ tbody tr:hover {
   letter-spacing: -.025em;
 }
 
+.telemetry-inline-value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.telemetry-trend {
+  display: inline-block;
+  flex: none;
+  margin-left: 5px;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.telemetry-trend-up { color: #00bc8c; }
+.telemetry-trend-down { color: #ff8f9b; }
+.telemetry-trend-flat { color: var(--muted); }
+
+.telemetry-cell > strong.has-telemetry-trend,
+.market-value-rail b:has(.telemetry-trend),
+.market-value-rail em:has(.telemetry-trend),
+.market-liquidity-rail b:has(.telemetry-trend),
+.original-panel-card strong:has(.telemetry-trend),
+.original-market-strip strong:has(.telemetry-trend) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .observatory-strip {
   min-height: 66px;
   display: grid;

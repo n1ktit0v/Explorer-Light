@@ -8,6 +8,13 @@ import QRCode from 'qrcode';
 import { decodeBlockTransactions, enrichTransaction, enrichTransactionSpendStatus, fromDuffs, outputDestinations, recentMovementBlocks, toDuffs } from './src/chain-tools.js';
 import { base58CheckDecode, falconAddressFromP2sh, normalizeTransactionAddresses, scriptAddresses } from './src/falcon.js';
 import { NetworkHistory } from './src/network-history.js';
+import {
+  BASELINE_WINDOW_SECONDS,
+  buildMarketBaseline,
+  buildNetworkBaseline,
+  buildReferenceBaseline,
+  metricNumber as telemetryMetricNumber
+} from './src/telemetry-baseline.js';
 import http from 'node:http';
 import { isIP } from 'node:net';
 import path from 'node:path';
@@ -1354,15 +1361,67 @@ async function persistedMarketHistoryEntries(exchange) {
 
   return rows
     .map((row) => ({
+      ...row,
       timestamp: marketEpochSeconds(row?.timestamp),
-      price: marketNumber(row?.price),
-      ...(Array.isArray(row?.sources) ? { sources: row.sources } : {})
+      price: marketNumber(row?.price)
     }))
     .filter((row) =>
       row.timestamp !== null
       && row.price !== null
       && row.price > 0
     );
+}
+
+function marketHistoryMetricFields(market) {
+  const ticker = market?.ticker || {};
+  const valuation = market?.valuation || {};
+  const liquidity = market?.liquidity || {};
+  const fields = {
+    baseVolume: ticker.baseVolume,
+    quoteVolume: ticker.quoteVolume,
+    liquidityUsdt: ticker.liquidityUsdt,
+    marketCapUsdt: valuation.marketCapUsdt ?? market?.marketCapUsdt,
+    supplyYerb: valuation.supplyYerb ?? market?.supplyYerb,
+    high: ticker.high,
+    low: ticker.low,
+    bid: ticker.bid,
+    ask: ticker.ask,
+    poolBase: ticker.poolBase,
+    poolQuote: ticker.poolQuote,
+    trades24h: ticker.trades24h,
+    spread: ticker.spread,
+    spreadPct: ticker.spreadPct,
+    volume24hUsdt: market?.volume24hUsdt,
+    low24hUsdt: market?.low24hUsdt,
+    high24hUsdt: market?.high24hUsdt,
+    rangePct: market?.rangePct,
+    liquidityTotalUsdt: liquidity.totalUsdt,
+    pooledYerb: liquidity.pooledYerb,
+    pooledUsdt: liquidity.pooledUsdt,
+    poolGrowthPct: liquidity.growthPct
+  };
+  return Object.fromEntries(Object.entries(fields)
+    .map(([key, value]) => [key, telemetryMetricNumber(value)])
+    .filter(([, value]) => value !== null));
+}
+
+async function telemetryBaselinePayload() {
+  const now = Math.floor(Date.now() / 1000);
+  const state = await loadMarketHistoryState();
+  const marketKeys = Object.keys(state.markets || {})
+    .filter(key => key !== 'reference-avg-usdt');
+  const [networkRows, referenceRows, marketRows] = await Promise.all([
+    networkHistory.read(),
+    persistedMarketHistoryEntries('reference-avg-usdt'),
+    Promise.all(marketKeys.map(async key => [key, await persistedMarketHistoryEntries(key)]))
+  ]);
+  return {
+    windowSeconds: BASELINE_WINDOW_SECONDS,
+    generatedAt: new Date(now * 1000).toISOString(),
+    network: buildNetworkBaseline(networkRows, now),
+    reference: buildReferenceBaseline(referenceRows, now),
+    markets: Object.fromEntries(marketRows.map(([key, rows]) => [key, buildMarketBaseline(rows, now)]))
+  };
 }
 
 async function writeMarketHistoryState(state) {
@@ -1398,7 +1457,13 @@ function recordMarketHistorySnapshot(markets, referenceSummary = null, now = Mat
         ? referenceSummary
         : marketReferenceSummary(observations, await resolveQuoteRates(observations));
       if (reference.priceUsdt > 0) {
-        observations.push({ exchange: 'reference-avg-usdt', quote: 'USDT', ticker: { last: reference.priceUsdt }, sources: reference.sources });
+        observations.push({
+          exchange: 'reference-avg-usdt',
+          quote: 'USDT',
+          ticker: { last: reference.priceUsdt },
+          sources: reference.sources,
+          ...marketHistoryMetricFields(reference)
+        });
       }
 
       for (const market of observations) {
@@ -1423,13 +1488,25 @@ function recordMarketHistorySnapshot(markets, referenceSummary = null, now = Mat
 
         const lastTimestamp = marketEpochSeconds(last?.timestamp);
         const sameBucket = lastTimestamp !== null && Math.floor(lastTimestamp / bucketSeconds) * bucketSeconds === bucket;
-        // Capture the first detailed observation after upgrading a legacy snapshot.
-        const addDetailedPoint = sameBucket && market.sources && !last.sources && now > lastTimestamp;
-        if (!sameBucket || addDetailedPoint) {
+        const metricFields = marketHistoryMetricFields(market);
+        if (sameBucket) {
+          const additions = Object.fromEntries(Object.entries(metricFields)
+            .filter(([key]) => last?.[key] === undefined || last?.[key] === null));
+          const needsSources = market.sources && (!Array.isArray(last?.sources) || last.sources.length === 0);
+          if (Object.keys(additions).length || needsSources) {
+            retained[retained.length - 1] = {
+              ...last,
+              ...additions,
+              ...(needsSources ? { sources: market.sources } : {})
+            };
+            changed = true;
+          }
+        } else {
           retained.push({
-            timestamp: addDetailedPoint ? now : bucket,
+            timestamp: bucket,
             price,
             quote: market.quote || null,
+            ...metricFields,
             ...(market.sources ? { sources: market.sources } : {})
           });
           changed = true;
@@ -2865,6 +2942,30 @@ function marketReferenceSummary(markets, rates = {}) {
   };
 }
 
+function enrichMarketRow(market, reference, rates) {
+  if (!market || !market.available) return market;
+  const last = marketNumber(market.ticker?.last);
+  if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
+  const quote = String(market.quote || '').toUpperCase();
+  const { rate: quoteRate, source: quoteRateSource } = quoteUsdtRate(quote, rates);
+  const lastUsdt = quote === 'USDT' ? last : quoteRate > 0 ? last * quoteRate : null;
+  const ticker = { ...(market.ticker || {}), last };
+  if (lastUsdt !== null && lastUsdt !== last) {
+    ticker.lastUsdt = lastUsdt;
+    ticker.quoteUsdt = quoteRate;
+    ticker.quoteUsdtSource = quoteRateSource;
+  }
+  return {
+    ...market,
+    ticker,
+    valuation: {
+      supplyYerb: reference.supplyYerb,
+      marketCapUsdt: lastUsdt !== null ? reference.supplyYerb * lastUsdt : null,
+      basis: '42-coin Core UTXO-set total amount × ' + market.exchangeName + (lastUsdt !== null && lastUsdt !== last ? ' USDT-converted' : '') + ' last price'
+    }
+  };
+}
+
 async function currentMarketSummaries(includeDetails) {
   const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryForCached(feed)));
   return results.map((result, index) =>
@@ -2875,12 +2976,20 @@ async function snapshotMarketHistoryFromFeeds() {
   if (!config.markets.enabled) return;
 
   const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryForCached(feed)));
-  const markets = results
+  const summaries = results
     .filter((result) => result.status === 'fulfilled')
     .map((result) => result.value);
 
-  if (markets.length) {
-    await recordMarketHistorySnapshot(markets);
+  if (summaries.length) {
+    const supplyYerb = await coreSupplyYerb();
+    const rates = await resolveQuoteRates(summaries);
+    const rows = summaries.map(market => ({
+      ...market,
+      valuation: { ...(market.valuation || {}), supplyYerb }
+    }));
+    const reference = marketReferenceSummary(rows, rates);
+    const markets = rows.map(market => enrichMarketRow(market, reference, rates));
+    await recordMarketHistorySnapshot(markets, reference);
   }
 }
 
@@ -3618,6 +3727,10 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, data);
   }
 
+  if (url.pathname === '/api/telemetry-baseline') {
+    return sendJson(res, 200, await telemetryBaselinePayload());
+  }
+
   if (url.pathname === '/api/market-reference') {
     const summaries = await currentMarketSummaries(false);
     const supplyYerb = await coreSupplyYerb();
@@ -3627,30 +3740,6 @@ async function handleApi(req, res, url) {
     }));
     return sendJson(res, 200, marketReferenceSummary(rows, await resolveQuoteRates(summaries)));
   }
-
-function enrichMarketRow(market, reference, rates) {
-  if (!market || !market.available) return market;
-  const last = marketNumber(market.ticker?.last);
-  if (!(reference.supplyYerb > 0) || !(last > 0)) return market;
-  const quote = String(market.quote || '').toUpperCase();
-  const { rate: quoteRate, source: quoteRateSource } = quoteUsdtRate(quote, rates);
-  const lastUsdt = quote === 'USDT' ? last : quoteRate > 0 ? last * quoteRate : null;
-  const ticker = { ...(market.ticker || {}), last };
-  if (lastUsdt !== null && lastUsdt !== last) {
-    ticker.lastUsdt = lastUsdt;
-    ticker.quoteUsdt = quoteRate;
-    ticker.quoteUsdtSource = quoteRateSource;
-  }
-  return {
-    ...market,
-    ticker,
-    valuation: {
-      supplyYerb: reference.supplyYerb,
-      marketCapUsdt: lastUsdt !== null ? reference.supplyYerb * lastUsdt : null,
-      basis: '42-coin Core UTXO-set total amount × ' + market.exchangeName + (lastUsdt !== null && lastUsdt !== last ? ' USDT-converted' : '') + ' last price'
-    }
-  };
-}
 
   if (url.pathname === '/api/markets') {
     const summaries = await currentMarketSummaries(true);
@@ -4185,8 +4274,31 @@ server.listen(config.port, config.host, () => {
     if (historyRunning) return;
     historyRunning = true;
     try {
-      const [chain, hashrate, mining] = await Promise.all([rpcOptional('getblockchaininfo'), rpc.call('getnetworkhashps').catch(() => null), rpc.call('getmininginfo').catch(() => null)]);
-      if (chain && !chain.initialblockdownload && hashrate != null) await networkHistory.record({ time: Math.floor(Date.now() / 1000), height: chain.blocks, difficulty: Number(chain.difficulty), hashrate: Number(hashrate), posDifficulty: Number(mining?.difficulty?.['proof-of-stake']) });
+      const [chain, hashrate, mining, network, supply] = await Promise.all([
+        rpcOptional('getblockchaininfo').catch(() => null),
+        rpc.call('getnetworkhashps').catch(() => null),
+        rpc.call('getmininginfo').catch(() => null),
+        rpcOptional('getnetworkinfo').catch(() => null),
+        coreSupplyYerb()
+      ]);
+      const difficulty = telemetryMetricNumber(chain?.difficulty);
+      const hashRate = telemetryMetricNumber(hashrate);
+      const height = telemetryMetricNumber(chain?.blocks);
+      if (chain && !chain.initialblockdownload && difficulty !== null && hashRate !== null && height !== null && difficulty >= 0 && hashRate >= 0) {
+        const sample = {
+          time: Math.floor(Date.now() / 1000),
+          height,
+          difficulty,
+          hashrate: hashRate
+        };
+        const posDifficulty = telemetryMetricNumber(mining?.difficulty?.['proof-of-stake']);
+        const connections = telemetryMetricNumber(network?.connections);
+        const moneySupply = telemetryMetricNumber(supply);
+        if (posDifficulty !== null && posDifficulty >= 0) sample.posDifficulty = posDifficulty;
+        if (connections !== null && connections >= 0) sample.connections = connections;
+        if (moneySupply !== null && moneySupply >= 0) sample.moneySupply = moneySupply;
+        await networkHistory.record(sample);
+      }
     } catch (error) { console.warn('Network history sample unavailable:', error.message); }
     finally { historyRunning = false; }
   };

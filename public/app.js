@@ -322,14 +322,79 @@ function addressIdentity(address, label = '42-COIN ADDRESS') {
   '</section>';
 }
 
+function telemetryNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function telemetryChange(current, baseline) {
+  const currentValue = telemetryNumber(current);
+  const baselineValue = telemetryNumber(baseline && typeof baseline === 'object' ? baseline.value : baseline);
+  if (currentValue === null || baselineValue === null) return null;
+  if (currentValue === baselineValue) return 0;
+  if (baselineValue === 0) return null;
+  const change = ((currentValue - baselineValue) / Math.abs(baselineValue)) * 100;
+  return Number.isFinite(change) ? change : null;
+}
+
+function exchangeTelemetryChange(ticker) {
+  const change = telemetryNumber(ticker?.change24hPct);
+  if (change === null) return null;
+  if (change === 0 && telemetryNumber(ticker?.old24h) === null) return null;
+  return change;
+}
+
+function telemetryIndicator(change) {
+  const numeric = telemetryNumber(change);
+  if (numeric === null) return '';
+  const percent = (numeric > 0 ? '+' : '') + numeric.toFixed(2) + '%';
+  const label = numeric === 0
+    ? 'No change over 24 hours'
+    : (numeric > 0 ? 'Up ' : 'Down ') + Math.abs(numeric).toFixed(2) + '% over 24 hours';
+  if (numeric === 0) {
+    return '<svg class="telemetry-trend telemetry-trend-flat" width="8" height="12" viewBox="0 0 8 12" role="img" aria-label="' + esc(label) + '">' +
+      '<title>' + esc(percent + ' · 24h') + '</title><circle cx="4" cy="6" r="2.5" fill="currentColor"/></svg>';
+  }
+  const up = numeric > 0;
+  const length = Math.min(72, 10 * (1 + Math.abs(numeric) / 100));
+  const width = Math.max(10, Math.round(length * 100) / 100);
+  const endX = width - 1;
+  const endY = up ? 1 : 11;
+  const startY = up ? 11 : 1;
+  const wingX = Math.max(1, endX - 5);
+  const wingY = up ? endY + 5 : endY - 5;
+  const direction = up ? 'up' : 'down';
+  return '<svg class="telemetry-trend telemetry-trend-' + direction + '" width="' + width + '" height="12" viewBox="0 0 ' + width + ' 12" role="img" aria-label="' + esc(label) + '">' +
+    '<title>' + esc(percent + ' · 24h') + '</title>' +
+    '<path d="M1 ' + startY + 'L' + endX + ' ' + endY + 'M' + wingX + ' ' + endY + 'H' + endX + 'V' + wingY + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function withTelemetryTrend(value, change) {
+  return String(value ?? '') + telemetryIndicator(change);
+}
+
+function telemetryInlineValue(value, change) {
+  return '<span class="telemetry-inline-value">' + withTelemetryTrend(value, change) + '</span>';
+}
+
+function marketHistoryKey(market) {
+  return String(market?.exchange || 'market') + '-' + String(market?.tickerId || market?.pair || 'unknown');
+}
+
+function marketBaselineFor(baselines, market) {
+  return baselines?.markets?.[marketHistoryKey(market)] || {};
+}
+
 function telemetryRail(items) {
-  return '<section class="telemetry-rail">' + items.map((item) =>
-    '<div class="telemetry-cell">' +
+  return '<section class="telemetry-rail">' + items.map((item) => {
+    const trend = telemetryIndicator(item.change24hPct);
+    return '<div class="telemetry-cell">' +
       '<span>' + esc(item.label) + '</span>' +
-      '<strong>' + (item.renderValue ? item.renderValue() : esc(item.value)) + '</strong>' +
+      '<strong' + (trend ? ' class="has-telemetry-trend"' : '') + '>' + (item.renderValue ? item.renderValue() : esc(item.value)) + trend + '</strong>' +
       (item.noteHtml ? '<small>' + item.noteHtml + '</small>' : item.note ? '<small>' + esc(item.note) + '</small>' : '') +
-    '</div>'
-  ).join('') + '</section>';
+    '</div>';
+  }).join('') + '</section>';
 }
 
 function ledgerHeader(kind, title, identity, actions = '', note = '') {
@@ -458,7 +523,7 @@ function quoteRateLine(label, rate, source) {
     : '';
 }
 
-function marketValuationCell(market, hasLiveData) {
+function marketValuationCell(market, hasLiveData, change24hPct = null) {
   const { marketCapUsdt, supplyYerb } = market.valuation || {};
   if (marketCapUsdt == null) {
     return '<span><small>MARKET CAP</small>' + (hasLiveData ? '—' : 'EXTERNAL') + '</span>';
@@ -475,9 +540,9 @@ function marketValuationCell(market, hasLiveData) {
       '<span>Converted price: ' + esc(formatRate(ticker.lastUsdt)) + ' USDT / 42</span>';
   }
   return '<span class="market-valuation"><small>MARKET CAP</small>' +
-    '<button type="button" class="market-valuation-trigger" aria-label="' +
+    '<span class="telemetry-inline-value"><button type="button" class="market-valuation-trigger" aria-label="' +
     esc(market.exchangeName + ' market cap: ' + marketMoney(marketCapUsdt) + ' USDT') +
-    '" aria-describedby="' + id + '">' + esc(marketMoney(marketCapUsdt)) + '</button>' +
+    '" aria-describedby="' + id + '">' + esc(marketMoney(marketCapUsdt)) + '</button>' + telemetryIndicator(change24hPct) + '</span>' +
     '<span class="reference-tooltip market-valuation-tooltip" id="' + id + '" role="tooltip" hidden>' +
     '<strong>' + esc(market.exchangeName) + ' market cap</strong>' +
     '<span>Core supply: ' + esc(number(supplyYerb, 8)) + ' 42</span>' + priceLines +
@@ -562,19 +627,31 @@ async function renderMarkets() {
   document.title = 'Markets · 42-coin Explorer';
   renderLoading('Reading live market feeds');
 
-  const data = await api('/api/markets');
+  const [data, baselines] = await Promise.all([
+    api('/api/markets'),
+    api('/api/telemetry-baseline').catch(() => null)
+  ]);
   setRpcState('online', 'Core online');
 
   const reference = data.reference || {};
+  const referenceItems = [
+    { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
+    { label: 'MARKET CAP', renderValue: () => marketCapValue(reference, false), note: 'reference price × Core supply' },
+    { label: 'VOL 24H', value: marketMoney(reference.volume24hUsdt) + ' USD', note: 'rolling 24h \u00b7 at avg rate' },
+    { label: 'LOW 24H', value: marketPrice(reference.low24hUsdt ?? reference.lowUsdt), note: 'cross-exchange' },
+    { label: 'HIGH 24H', value: marketPrice(reference.high24hUsdt ?? reference.highUsdt), note: 'cross-exchange' },
+    { label: 'RANGE', value: marketPercent(reference.rangePct), note: 'high vs low around mean' }
+  ];
+  const referenceChanges = [
+    telemetryChange(reference.priceUsdt, baselines?.reference?.priceUsdt),
+    telemetryChange(reference.marketCapUsdt, baselines?.reference?.marketCapUsdt),
+    telemetryChange(reference.volume24hUsdt, baselines?.reference?.volume24hUsdt),
+    telemetryChange(reference.low24hUsdt ?? reference.lowUsdt, baselines?.reference?.low24hUsdt),
+    telemetryChange(reference.high24hUsdt ?? reference.highUsdt, baselines?.reference?.high24hUsdt),
+    telemetryChange(reference.rangePct, baselines?.reference?.rangePct)
+  ];
   const referenceRail = reference.sourceCount
-    ? telemetryRail([
-        { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(reference), note: reference.method || 'live mean' },
-        { label: 'MARKET CAP', renderValue: () => marketCapValue(reference, false), note: 'reference price × Core supply' },
-        { label: 'VOL 24H', value: marketMoney(reference.volume24hUsdt) + ' USD', note: 'rolling 24h \u00b7 at avg rate' },
-        { label: 'LOW 24H', value: marketPrice(reference.low24hUsdt ?? reference.lowUsdt), note: 'cross-exchange' },
-        { label: 'HIGH 24H', value: marketPrice(reference.high24hUsdt ?? reference.highUsdt), note: 'cross-exchange' },
-        { label: 'RANGE', value: marketPercent(reference.rangePct), note: 'high vs low around mean' }
-      ])
+    ? telemetryRail(referenceItems.map((item, index) => ({ ...item, change24hPct: referenceChanges[index] })))
     : '';
 
   const allMarkets = data.markets || [];
@@ -583,9 +660,17 @@ async function renderMarkets() {
   const rows = liveMarkets.map((market) => {
     const ticker = market.ticker || {};
     const hasLiveData = market.available !== false;
-    const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
+    const baseline = marketBaselineFor(baselines, market);
+    const ownPriceChange = telemetryChange(ticker.last, baseline.price);
+    const priceChange = ownPriceChange ?? exchangeTelemetryChange(ticker);
+    const displayedPriceChange = ownPriceChange ?? telemetryNumber(ticker.change24hPct);
+    const changeClass = displayedPriceChange === null
       ? ''
-      : (Number(ticker.change24hPct) === 0 ? 'market-flat' : Number(ticker.change24hPct) > 0 ? 'market-up' : 'market-down');
+      : (displayedPriceChange === 0 ? 'market-flat' : displayedPriceChange > 0 ? 'market-up' : 'market-down');
+    const baseVolumeChange = telemetryChange(ticker.baseVolume, baseline.baseVolume);
+    const quoteVolumeChange = telemetryChange(ticker.quoteVolume, baseline.quoteVolume);
+    const liquidityChange = telemetryChange(ticker.liquidityUsdt, baseline.liquidityUsdt);
+    const marketCapChange = telemetryChange(market.valuation?.marketCapUsdt, baseline.marketCapUsdt);
     const detailHref = '/markets/' + encodeURIComponent(market.exchange) + '/' + encodeURIComponent(market.base || '42') + '/' + encodeURIComponent(market.quote || 'USDT');
     const detailExternal = '';
     const quoteLabel = 'VOL ' + esc(market.quote || 'QUOTE');
@@ -596,12 +681,12 @@ async function renderMarkets() {
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
       '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + esc(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
-      '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
-      '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(ticker.change24hPct) + '</span>' +
-      '<span><small>VOL 42</small>' + yerbAuto(ticker.baseVolume) + '</span>' +
-      '<span><small>' + quoteLabel + '</small>' + yerbAuto(ticker.quoteVolume) + '</span>' +
-      '<span><small>LIQUIDITY</small>' + marketMoney(ticker.liquidityUsdt) + ' USDT</span>' +
-      marketValuationCell(market, hasLiveData) +
+      '<span><small>LAST ' + esc(market.quote || '') + '</small>' + telemetryInlineValue(marketPrice(ticker.last), priceChange) + '</span>' +
+      '<span class="' + changeClass + '"><small>24H</small>' + telemetryInlineValue(marketPercent(displayedPriceChange), priceChange) + '</span>' +
+      '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), baseVolumeChange) + '</span>' +
+      '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), quoteVolumeChange) + '</span>' +
+      '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', liquidityChange) + '</span>' +
+      marketValuationCell(market, hasLiveData, marketCapChange) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +
     '</div>';
@@ -817,18 +902,41 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   document.title = exchangeName + ' ' + pair + ' \u00b7 42-coin Explorer';
   renderLoading('Reading ' + exchangeName + ' ' + pair + ' market');
 
-  const market = await api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol) + '/' + encodeURIComponent(quoteSymbol));
+  const [market, baselines] = await Promise.all([
+    api('/api/market/' + exchangeId + '/' + encodeURIComponent(baseSymbol) + '/' + encodeURIComponent(quoteSymbol)),
+    api('/api/telemetry-baseline').catch(() => null)
+  ]);
   setRpcState('online', 'Core online');
 
   const ticker = market.ticker || {};
+  const baseline = marketBaselineFor(baselines, market);
+  const ownPriceChange = telemetryChange(ticker.last, baseline.price);
+  const priceChange = ownPriceChange ?? exchangeTelemetryChange(ticker);
+  const displayedPriceChange = ownPriceChange ?? telemetryNumber(ticker.change24hPct);
+  const bidChange = telemetryChange(ticker.bid, baseline.bid);
+  const askChange = telemetryChange(ticker.ask, baseline.ask);
+  const poolBaseChange = telemetryChange(ticker.poolBase, baseline.poolBase);
+  const poolQuoteChange = telemetryChange(ticker.poolQuote, baseline.poolQuote);
+  const highChange = telemetryChange(ticker.high, baseline.high);
+  const lowChange = telemetryChange(ticker.low, baseline.low);
+  const baseVolumeChange = telemetryChange(ticker.baseVolume, baseline.baseVolume);
+  const quoteVolumeChange = telemetryChange(ticker.quoteVolume, baseline.quoteVolume);
+  const marketCapChange = telemetryChange(market.valuation?.marketCapUsdt, baseline.marketCapUsdt);
+  const tradesChange = telemetryChange(ticker.trades24h, baseline.trades24h);
+  const spreadChange = telemetryChange(ticker.spread, baseline.spread);
+  const spreadPctChange = telemetryChange(ticker.spreadPct, baseline.spreadPct);
+  const liquidityTotalChange = telemetryChange(market.liquidity?.totalUsdt, baseline.liquidityTotalUsdt);
+  const pooledYerbChange = telemetryChange(market.liquidity?.pooledYerb, baseline.pooledYerb);
+  const pooledUsdtChange = telemetryChange(market.liquidity?.pooledUsdt, baseline.pooledUsdt);
+  const poolGrowthChange = telemetryChange(market.liquidity?.growthPct, baseline.poolGrowthPct);
   const bids = market.orderbook?.bids || [];
   const asks = market.orderbook?.asks || [];
   const trades = market.trades?.items || [];
   const maxBidTotal = Math.max(0.00000001, ...bids.map((order) => Number(order.total || 0)));
   const maxAskTotal = Math.max(0.00000001, ...asks.map((order) => Number(order.total || 0)));
-  const changeClass = ticker.change24hPct === null || ticker.change24hPct === undefined
+  const changeClass = displayedPriceChange === null
     ? ''
-    : (Number(ticker.change24hPct) === 0 ? 'market-flat' : Number(ticker.change24hPct) > 0 ? 'market-up' : 'market-down');
+    : (displayedPriceChange === 0 ? 'market-flat' : displayedPriceChange > 0 ? 'market-up' : 'market-down');
 
   const bidRows = bids.slice(0, 24).map((order) =>
     '<div class="orderbook-row bid">' +
@@ -869,11 +977,11 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const liquidity = market.liquidity;
   const liquidityRail = liquidity
     ? '<section class="market-liquidity-rail">' +
-        '<span><small>LIQUIDITY</small><b>' + marketMoney(liquidity.totalUsdt) + ' USDT</b></span>' +
+        '<span><small>LIQUIDITY</small><b>' + withTelemetryTrend(marketMoney(liquidity.totalUsdt) + ' USDT', liquidityTotalChange) + '</b></span>' +
         '<span><small>SCORE</small><b>' + number(liquidity.score) + '</b></span>' +
-        '<span><small>POOLED 42</small><b>' + number(liquidity.pooledYerb, 8) + '</b></span>' +
-        '<span><small>POOLED USDT</small><b>' + marketMoney(liquidity.pooledUsdt) + '</b></span>' +
-        '<span><small>POOL GROWTH</small><b>' + marketPercent(liquidity.growthPct) + '</b></span>' +
+        '<span><small>POOLED 42</small><b>' + withTelemetryTrend(number(liquidity.pooledYerb, 8), pooledYerbChange) + '</b></span>' +
+        '<span><small>POOLED USDT</small><b>' + withTelemetryTrend(marketMoney(liquidity.pooledUsdt), pooledUsdtChange) + '</b></span>' +
+        '<span><small>POOL GROWTH</small><b>' + withTelemetryTrend(marketPercent(liquidity.growthPct), poolGrowthChange) + '</b></span>' +
       '</section>'
     : '';
 
@@ -891,23 +999,23 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<a href="/markets">ALL MARKETS</a><a href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ON ' + esc(exchangeName.toUpperCase()) + ' ↗</a>'
     ) +
     telemetryRail([
-      { label: 'LAST', value: marketPrice(ticker.last) + ' ' + quote, note: 'last trade' + usdtMirror },
-      { label: '24H CHANGE', value: marketPercent(ticker.change24hPct), note: 'rolling 24h' },
+      { label: 'LAST', value: marketPrice(ticker.last) + ' ' + quote, change24hPct: priceChange, note: 'last trade' + usdtMirror },
+      { label: '24H CHANGE', value: marketPercent(displayedPriceChange), change24hPct: priceChange, note: 'rolling 24h' },
       (isDex
-        ? { label: 'Pooled ' + (market.base || '42'), value: ticker.poolBase != null ? number(ticker.poolBase, 8) : marketPrice(ticker.bid), note: 'liquidity pool reserve · ' + (market.base || '42') }
-        : { label: 'BID', value: marketPrice(ticker.bid), note: 'highest bid · ' + quote }),
+        ? { label: 'Pooled ' + (market.base || '42'), value: ticker.poolBase != null ? number(ticker.poolBase, 8) : marketPrice(ticker.bid), change24hPct: poolBaseChange, note: 'liquidity pool reserve · ' + (market.base || '42') }
+        : { label: 'BID', value: marketPrice(ticker.bid), change24hPct: bidChange, note: 'highest bid · ' + quote }),
       (isDex
-        ? { label: 'Pooled ' + quote, value: ticker.poolQuote != null ? number(ticker.poolQuote, 8) : marketPrice(ticker.ask), note: 'liquidity pool reserve · ' + quote }
-        : { label: 'ASK', value: marketPrice(ticker.ask), note: 'lowest ask · ' + quote }),
-      { label: '24H HIGH', value: marketPrice(ticker.high), note: quote },
-      { label: '24H LOW', value: marketPrice(ticker.low), note: quote }
+        ? { label: 'Pooled ' + quote, value: ticker.poolQuote != null ? number(ticker.poolQuote, 8) : marketPrice(ticker.ask), change24hPct: poolQuoteChange, note: 'liquidity pool reserve · ' + quote }
+        : { label: 'ASK', value: marketPrice(ticker.ask), change24hPct: askChange, note: 'lowest ask · ' + quote }),
+      { label: '24H HIGH', value: marketPrice(ticker.high), change24hPct: highChange, note: quote },
+      { label: '24H LOW', value: marketPrice(ticker.low), change24hPct: lowChange, note: quote }
     ]) +
     '<section class="market-value-rail">' +
-      '<span><small>24H VOLUME</small><b>' + number(ticker.baseVolume, 8) + ' 42</b><em>' + marketMoney(ticker.quoteVolume) + ' ' + quote + '</em></span>' +
-      '<span><small>MARKET CAP EST.</small><b>' + marketMoney(market.valuation?.marketCapUsdt) + ' USDT</b><em>' + esc(valuationNote) + '</em></span>' +
+      '<span><small>24H VOLUME</small><b>' + withTelemetryTrend(number(ticker.baseVolume, 8) + ' 42', baseVolumeChange) + '</b><em>' + withTelemetryTrend(marketMoney(ticker.quoteVolume) + ' ' + quote, quoteVolumeChange) + '</em></span>' +
+      '<span><small>MARKET CAP EST.</small><b>' + withTelemetryTrend(marketMoney(market.valuation?.marketCapUsdt) + ' USDT', marketCapChange) + '</b><em>' + esc(valuationNote) + '</em></span>' +
       (isDex
-        ? '<span><small>TRADES 24H</small><b>' + number(ticker.trades24h) + '</b><em>dex swaps · 1 day</em></span>'
-        : '<span class="' + changeClass + '"><small>SPREAD</small><b>' + marketPrice(ticker.spread) + ' ' + quote + '</b><em>' + marketPercent(ticker.spreadPct) + '</em></span>') +
+        ? '<span><small>TRADES 24H</small><b>' + withTelemetryTrend(number(ticker.trades24h), tradesChange) + '</b><em>dex swaps · 1 day</em></span>'
+        : '<span class="' + changeClass + '"><small>SPREAD</small><b>' + withTelemetryTrend(marketPrice(ticker.spread) + ' ' + quote, spreadChange) + '</b><em>' + withTelemetryTrend(marketPercent(ticker.spreadPct), spreadPctChange) + '</em></span>') +
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
     '</section>' +
     liquidityRail +
@@ -953,15 +1061,18 @@ async function renderOriginalHome() {
   );
   const blockOffset = (requestedPage - 1) * pageSize;
 
-  const [summary, transactions, referenceData] = await Promise.all([
+  const [summary, transactions, referenceData, baselines] = await Promise.all([
     api('/ext/getsummary'),
     api('/api/transactions?limit=500&blocks=' + pageSize + '&offsetBlocks=' + blockOffset),
-    api('/api/market-reference').catch(() => null)
+    api('/api/market-reference').catch(() => null),
+    api('/api/telemetry-baseline').catch(() => null)
   ]);
 
   setRpcState('online', 'Core online');
 
   const reference = referenceData || {};
+  const networkBaseline = baselines?.network || {};
+  const referenceBaseline = baselines?.reference || {};
   const totalBlocks = Math.max(1, Number(transactions?.tip ?? summary.blockcount ?? 0) + 1);
   const totalPages = Math.max(1, Math.ceil(totalBlocks / pageSize));
   const page = Math.min(requestedPage, totalPages);
@@ -1010,11 +1121,11 @@ async function renderOriginalHome() {
       '<section class="original-header-panels" aria-label="Network summary">' +
         '<article class="original-panel-card">' +
           '<small>Network Hashrate</small>' +
-          '<strong>' + esc(hashRate(summary.hashrate)) + '</strong>' +
+          '<strong>' + withTelemetryTrend(esc(hashRate(summary.hashrate)), telemetryChange(summary.hashrate, networkBaseline.hashrate)) + '</strong>' +
         '</article>' +
         '<article class="original-panel-card">' +
           '<small>Network Difficulty</small>' +
-          '<strong>' + number(summary.difficulty, 8) + '</strong>' +
+          '<strong>' + withTelemetryTrend(number(summary.difficulty, 8), telemetryChange(summary.difficulty, networkBaseline.powDifficulty)) + '</strong>' +
         '</article>' +
         '<article class="original-panel-card original-panel-logo" aria-label="42-coin">' +
           '<img src="/42-coin-logo.png?v=8f08d21881e8eed66110444013d129441e9d799c" alt="42-coin">' +
@@ -1026,10 +1137,10 @@ async function renderOriginalHome() {
         '<p>A listing of all verified 42-coin transactions</p>' +
       '</section>' +
       '<section class="original-market-strip">' +
-        '<span><small>AVG 42 USDT</small><strong>' + marketAverageValue(reference) + '</strong></span>' +
-        '<span><small>Market Cap</small><strong>' + marketCapValue(reference) + '</strong></span>' +
-        '<span><small>Connections</small><strong>' + number(summary.connections) + '</strong></span>' +
-        '<span><small>Block Height</small><strong>' + number(summary.blockcount) + '</strong></span>' +
+        '<span><small>AVG 42 USDT</small><strong>' + withTelemetryTrend(marketAverageValue(reference), telemetryChange(reference.priceUsdt, referenceBaseline.priceUsdt)) + '</strong></span>' +
+        '<span><small>Market Cap</small><strong>' + withTelemetryTrend(marketCapValue(reference), telemetryChange(reference.marketCapUsdt, referenceBaseline.marketCapUsdt)) + '</strong></span>' +
+        '<span><small>Connections</small><strong>' + withTelemetryTrend(number(summary.connections), telemetryChange(summary.connections, networkBaseline.connections)) + '</strong></span>' +
+        '<span><small>Block Height</small><strong>' + withTelemetryTrend(number(summary.blockcount), telemetryChange(summary.blockcount, networkBaseline.blockHeight)) + '</strong></span>' +
       '</section>' +
       '<section class="original-card">' +
         '<header><strong>Latest Transactions</strong><a href="/transactions">View all</a></header>' +
@@ -1057,6 +1168,7 @@ async function renderHome() {
   const pageSize = 18;
   const requestedPage = Math.max(1, Number.parseInt(new URLSearchParams(location.search).get('page') || '1', 10) || 1);
   const marketPromise = api('/api/market-reference').catch(() => null);
+  const baselinePromise = api('/api/telemetry-baseline').catch(() => null);
   const status = await api('/api/status');
   const supplyPromise = api('/api/v1/supply').catch(() => null);
   const miningPromise = api('/api/getmininginfo').catch(() => null);
@@ -1068,6 +1180,7 @@ async function renderHome() {
   const market = await marketPromise;
   const supply = await supplyPromise;
   const mining = await miningPromise;
+  const baselines = await baselinePromise;
   const powDifficulty = mining?.difficulty?.['proof-of-work'] ?? status.difficulty;
   const posDifficulty = mining?.difficulty?.['proof-of-stake'] ?? null;
 
@@ -1076,12 +1189,12 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
-    { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', note: 'proof-of-stake target' },
-    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), note: 'proof-of-work target' },
-    { label: 'CONNECTIONS', value: number(status.network?.connections), note: 'live node sessions' },
-    { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
-    { label: 'MARKET CAP', renderValue: () => marketCapValue(market, false), note: 'USDT estimate' }
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: telemetryChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
+    { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), note: 'proof-of-stake target' },
+    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), note: 'proof-of-work target' },
+    { label: 'CONNECTIONS', value: number(status.network?.connections), change24hPct: telemetryChange(status.network?.connections, baselines?.network?.connections), note: 'live node sessions' },
+    { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), change24hPct: telemetryChange(market?.priceUsdt, baselines?.reference?.priceUsdt), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
+    { label: 'MARKET CAP', renderValue: () => marketCapValue(market, false), change24hPct: telemetryChange(market?.marketCapUsdt, baselines?.reference?.marketCapUsdt), note: 'USDT estimate' }
   ]);
 
   const tape = blocks.map((block, index) => {
