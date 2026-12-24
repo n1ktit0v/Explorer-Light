@@ -10701,3 +10701,16 @@ html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display:
 html[data-color-theme="light"] .block-tx-group + .block-tx-group {
   border-top-color: rgba(0, 48, 73, .45);
 }
+
+/* Home chain tape: block link active only on the hash and block number */
+.chain-tape-row > a.tape-height,
+.chain-tape-row > .tape-hash > a {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.chain-tape-row > a.tape-height:hover,
+.chain-tape-row > .tape-hash > a:hover {
+  color: var(--green-hot);
+  text-decoration: underline;
+}

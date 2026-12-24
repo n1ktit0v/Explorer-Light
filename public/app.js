@@ -1096,7 +1096,6 @@ async function renderHome() {
       : number(confirmations) + ' of 7 confirmations';
 
     return '<div class="chain-tape-row' + tipClass + maturityClass + '" title="' + esc(maturityTitle) + '">' +
-      '<a class="tape-stretch" href="/block/' + block.height + '" aria-label="Open block ' + esc(number(block.height)) + '"></a>' +
       '<span class="tape-node" aria-hidden="true">' +
         '<svg class="tape-block-icon" viewBox="0 0 32 32" focusable="false">' +
           '<path class="chain-weave weave-back" d="M16 0C7 4 7 10 12 13"></path>' +
@@ -1109,11 +1108,11 @@ async function renderHome() {
           '<path class="block-check" d="m11.5 16.5 3 3 6-7"></path>' +
         '</svg>' +
       '</span>' +
-      '<span class="tape-height">#' + number(block.height) + '</span>' +
+      '<a class="tape-height" href="/block/' + block.height + '">#' + number(block.height) + '</a>' +
       '<span class="tape-age">' + esc(timeAgo(block.time)) + '<small class="tape-confirmation">' + esc(maturityLabel) + '</small></span>' +
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
-      '<code class="tape-hash">' + esc(block.hash) + '</code>' +
+      '<code class="tape-hash"><a href="/block/' + block.height + '">' + esc(block.hash) + '</a></code>' +
       (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
     '</div>';
