@@ -4666,7 +4666,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
   position: relative;
   min-height: 46px;
   display: grid;
-  grid-template-columns: 42px 105px 80px 58px 90px auto 52px 215px;
+  grid-template-columns: 42px 105px 80px 58px 90px auto 215px 52px;
   align-items: center;
   gap: 10px;
   padding: 0 3px 0 0;
@@ -5607,7 +5607,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
   }
 
   .chain-tape-row {
-    grid-template-columns: 36px 82px 58px 40px 62px auto 40px 150px;
+    grid-template-columns: 36px 82px 58px 40px 62px auto 150px 40px;
     gap: 3px;
   }
 
@@ -5648,7 +5648,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
   }
 
   .chain-tape-row {
-    grid-template-columns: 30px 78px 54px 36px 56px auto 36px 140px;
+    grid-template-columns: 30px 78px 54px 36px 56px auto 140px 36px;
     gap: 2px;
   }
 
@@ -5715,7 +5715,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 
   .chain-tape-row {
     min-height: 52px;
-    grid-template-columns: 26px 84px 54px 42px auto 32px 120px;
+    grid-template-columns: 26px 84px 54px 42px auto 120px 32px;
     gap: 3px;
   }
 
@@ -5929,7 +5929,7 @@ body {
 
 .chain-tape-row {
   min-height: 54px;
-  grid-template-columns: 50px 110px 84px 62px 94px auto 50px 215px;
+  grid-template-columns: 50px 110px 84px 62px 94px auto 215px 50px;
 }
 
 
@@ -6061,14 +6061,14 @@ body {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 46px 98px 74px 54px 82px auto 44px 160px;
+    grid-template-columns: 46px 98px 74px 54px 82px auto 160px 44px;
   }
 
   }
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 42px 92px 70px 50px 76px auto 40px 150px;
+    grid-template-columns: 42px 92px 70px 50px 76px auto 150px 40px;
   }
 
   
@@ -6081,7 +6081,7 @@ body {
 @media (max-width: 700px) {
   .chain-tape-row {
     min-height: 58px;
-    grid-template-columns: 38px 88px 62px 44px auto 38px 130px;
+    grid-template-columns: 38px 88px 62px 44px auto 130px 38px;
   }
 
   
@@ -6890,7 +6890,7 @@ body::after {
    ========================================================================== */
 
 .chain-tape-row {
-  grid-template-columns: 50px 110px 84px 62px 94px auto 50px 215px;
+  grid-template-columns: 50px 110px 84px 62px 94px auto 215px 50px;
 }
 
 .tape-hash {
@@ -6914,19 +6914,19 @@ body::after {
 
 @media (max-width: 1120px) {
   .chain-tape-row {
-    grid-template-columns: 46px 100px 76px 56px 84px auto 44px 170px;
+    grid-template-columns: 46px 100px 76px 56px 84px auto 170px 44px;
   }
 }
 
 @media (max-width: 900px) {
   .chain-tape-row {
-    grid-template-columns: 42px 92px 70px 50px 76px auto 42px 150px;
+    grid-template-columns: 42px 92px 70px 50px 76px auto 150px 42px;
   }
 }
 
 @media (max-width: 700px) {
   .chain-tape-row {
-    grid-template-columns: 38px 88px 62px 44px auto 38px 130px;
+    grid-template-columns: 38px 88px 62px 44px auto 130px 38px;
   }
 
   .tape-hash {
@@ -8800,7 +8800,7 @@ html[data-layout-theme="original"] .tape-node {
 
 html[data-layout-theme="original"] .chain-tape-row {
   min-height: 44px;
-  grid-template-columns: 40px 104px 76px 60px 88px auto 48px 215px;
+  grid-template-columns: 40px 104px 76px 60px 88px auto 215px 48px;
   padding: 0 10px;
   border-bottom: 1px solid #454545;
   background: #303030;
@@ -8985,7 +8985,7 @@ html[data-layout-theme="original"] .footer-meta {
   }
 
   html[data-layout-theme="original"] .chain-tape-row {
-    grid-template-columns: 34px 88px 64px 50px 74px auto 40px 150px;
+    grid-template-columns: 34px 88px 64px 50px 74px auto 150px 40px;
   }
 
   html[data-layout-theme="original"] .footer-meta {
