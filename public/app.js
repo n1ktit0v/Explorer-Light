@@ -1113,8 +1113,8 @@ async function renderHome() {
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash"><a href="/block/' + block.height + '">' + esc(block.hash) + '</a></code>' +
-      (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
       '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
+      (block.miner ? '<a class="tape-miner" href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a>' : '') +
     '</div>';
   }).join('');
 
