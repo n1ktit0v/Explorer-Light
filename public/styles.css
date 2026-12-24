@@ -10713,3 +10713,19 @@ html[data-color-theme="light"] .block-tx-group + .block-tx-group {
 .chain-tape-row > .tape-hash > a:hover {
   color: var(--green-hot);
 }
+
+/* Mobile: horizontal scroll for the home blocks chain tape (full row reachable) */
+@media (max-width: 700px) {
+  .chain-tape {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .chain-tape-row {
+    grid-template-columns: 30px 72px 66px 42px 52px minmax(110px, 1fr) 180px 48px;
+    gap: 8px;
+    min-width: 640px;
+  }
+  .chain-tape-row > .tape-hash { display: block; }
+  .chain-tape-row > .tape-node { display: grid; }
+}
