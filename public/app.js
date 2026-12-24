@@ -648,7 +648,7 @@ async function renderMarkets() {
     telemetryChange(reference.volume24hUsdt, baselines?.reference?.volume24hUsdt),
     telemetryChange(reference.low24hUsdt ?? reference.lowUsdt, baselines?.reference?.low24hUsdt),
     telemetryChange(reference.high24hUsdt ?? reference.highUsdt, baselines?.reference?.high24hUsdt),
-    telemetryChange(reference.rangePct, baselines?.reference?.rangePct)
+    null
   ];
   const referenceRail = reference.sourceCount
     ? telemetryRail(referenceItems.map((item, index) => ({ ...item, change24hPct: referenceChanges[index] })))
@@ -661,9 +661,7 @@ async function renderMarkets() {
     const ticker = market.ticker || {};
     const hasLiveData = market.available !== false;
     const baseline = marketBaselineFor(baselines, market);
-    const ownPriceChange = telemetryChange(ticker.last, baseline.price);
-    const priceChange = ownPriceChange ?? exchangeTelemetryChange(ticker);
-    const displayedPriceChange = ownPriceChange ?? telemetryNumber(ticker.change24hPct);
+    const displayedPriceChange = telemetryNumber(ticker.change24hPct);
     const changeClass = displayedPriceChange === null
       ? ''
       : (displayedPriceChange === 0 ? 'market-flat' : displayedPriceChange > 0 ? 'market-up' : 'market-down');
@@ -681,8 +679,8 @@ async function renderMarkets() {
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
       '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + esc(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
-      '<span><small>LAST ' + esc(market.quote || '') + '</small>' + telemetryInlineValue(marketPrice(ticker.last), priceChange) + '</span>' +
-      '<span class="' + changeClass + '"><small>24H</small>' + telemetryInlineValue(marketPercent(displayedPriceChange), priceChange) + '</span>' +
+      '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
+      '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
       '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), baseVolumeChange) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), quoteVolumeChange) + '</span>' +
       '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', liquidityChange) + '</span>' +

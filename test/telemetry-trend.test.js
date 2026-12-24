@@ -56,3 +56,15 @@ test('exchange zero is not trusted without an old 24h value', async () => {
   assert.equal(change({ change24hPct: 2.5, old24h: null }), 2.5);
   assert.equal(change({ change24hPct: null }), null);
 });
+
+test('market matrix price columns and RANGE stay free of trend indicators', async () => {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function renderMarkets()');
+  const end = source.indexOf('function bindMarketSparklines', start);
+  const segment = source.slice(start, end);
+  assert.ok(!segment.includes('telemetryInlineValue(marketPrice(ticker.last)'));
+  assert.ok(!segment.includes('telemetryInlineValue(marketPercent(displayedPriceChange)'));
+  assert.ok(!segment.includes('telemetryChange(reference.rangePct'));
+  assert.ok(segment.includes('telemetryChange(reference.marketCapUsdt, baselines?.reference?.marketCapUsdt)'));
+  assert.ok(segment.includes('marketValuationCell(market, hasLiveData, marketCapChange)'));
+});
