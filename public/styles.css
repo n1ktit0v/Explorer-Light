@@ -10712,5 +10712,4 @@ html[data-color-theme="light"] .block-tx-group + .block-tx-group {
 .chain-tape-row > a.tape-height:hover,
 .chain-tape-row > .tape-hash > a:hover {
   color: var(--green-hot);
-  text-decoration: underline;
 }
