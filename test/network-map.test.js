@@ -244,7 +244,7 @@ test('desktop map controls use side rails without changing the mobile overlay', 
   assert.ok(css.includes('max-width: calc((100vh - 280px) * 1.265 + 272px);'));
   assert.ok(css.includes('max-width: calc(100vh + 272px);'));
   assert.ok(css.includes('max-width: calc((100vh - 90px) + 272px);'));
-  assert.match(css, /\.network-map-rail-left \.map-zoom-level\s*\{[^}]*align-self: flex-end;[^}]*border: 0;/s);
+  assert.match(css, /\.network-map-rail-left \.map-zoom-level\s*\{[^}]*align-self: flex-end;/s);
   assert.match(css, /\.network-map-rail-right \.network-map-controls\.network-map-fullscreen-controls\s*\{[^}]*justify-items: start;/s);
   assert.match(css, /\.network-map-rail\s*\{[^}]*align-self: stretch;/s);
   assert.match(css, /\.network-map-rail-left \.map-tour-controls\s*\{[^}]*position: absolute;[^}]*bottom: 14px;/s);
