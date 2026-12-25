@@ -1294,6 +1294,7 @@ async function renderHome() {
     '<section class="observatory-strip">' +
       '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong>Transactions per block</strong></div>' +
       '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
+      '<div class="rhythm-direction" role="img" aria-label="Oldest to newest, left to right"><span aria-hidden="true">OLD</span><b aria-hidden="true">→</b><span aria-hidden="true">NEW</span></div>' +
     '</section>' +
     '<section class="ledger-section">' +
       railHeading('LATEST ACTIVITY', 'Recent blocks', rangeLabel + ' · confirming 1–6 · confirmed 7+') +

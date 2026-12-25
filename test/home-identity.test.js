@@ -77,3 +77,12 @@ test('home rhythm ticks open their corresponding blocks', async () => {
   assert.match(css, /\.rhythm-tick\s*\{[^}]*display: block;[^}]*cursor: pointer;/s);
   assert.ok(!/\.rhythm-tick\s*\{[^}]*cursor:\s*help;/s.test(css));
 });
+
+test('home rhythm direction shows oldest to newest from left to right', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes('<div class="rhythm-direction" role="img" aria-label="Oldest to newest, left to right">'));
+  assert.ok(app.includes('<span aria-hidden="true">OLD</span><b aria-hidden="true">→</b><span aria-hidden="true">NEW</span>'));
+  assert.match(css, /\.rhythm-direction\s*\{[^}]*display: flex;[^}]*justify-content: flex-end;[^}]*white-space: nowrap;/s);
+  assert.match(css, /\.rhythm-direction b\s*\{[^}]*color: var\(--green-hot\);/s);
+});
