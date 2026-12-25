@@ -11064,6 +11064,7 @@ span.identity-value-short { display: none; }
   .network-map-rail-left .map-zoom-level {
     align-self: flex-end;
     box-sizing: border-box;
+    border: 0;
     width: 88px;
     padding-inline: 4px;
     text-align: center;
