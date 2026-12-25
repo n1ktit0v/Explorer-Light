@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut pins row slices and clears the pin on blank clicks', () => {
+test('wealth donut pins address and Top N rows and clears on blank clicks', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -62,11 +62,14 @@ test('wealth donut pins row slices and clears the pin on blank clicks', () => {
   assert.ok(bind.includes("seg.addEventListener('pointerenter'"));
   assert.ok(bind.includes("seg.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("seg.addEventListener('click'"));
-  assert.ok(bind.includes('pinnedSegment'));
-  assert.ok(bind.includes('    pinnedSegment = null;\n    clear();'));
+  assert.ok(bind.includes('pinnedRestore'));
+  assert.ok(bind.includes('    pinnedRestore = null;\n    clear();'));
+  assert.ok(bind.includes('const selectRow = (row) => {'));
+  assert.ok(bind.includes('pin(() => selectSegment(seg))'));
+  assert.ok(bind.includes('pin(() => selectRow(row))'));
   assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("row.addEventListener('click', (event) => {"));
-  assert.ok(bind.includes("event.target.closest?.('a')"));
+  assert.ok(bind.includes("event.target.closest?.('a, button, input, select, textarea')"));
   assert.ok(bind.includes('const seg = outerSegment(row);'));
   assert.ok(bind.includes('if (seg) selectSegment(seg);'));
   assert.ok(bind.includes("showLabel(row.dataset.hoverLabel || '', color)"));

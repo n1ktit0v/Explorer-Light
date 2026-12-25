@@ -1677,51 +1677,50 @@ function bindWealthDonut() {
       : seg.dataset.segLabel;
     showLabel(label || '', seg.getAttribute('stroke'));
   };
-  let pinnedSegment = null;
-  const restore = () => pinnedSegment ? selectSegment(pinnedSegment) : clear();
+  const outerSegment = (row) => donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
+  const selectRow = (row) => {
+    if (row.dataset.hoverRing === 'outer') {
+      const seg = outerSegment(row);
+      if (seg) selectSegment(seg);
+      else clear();
+      return;
+    }
+    clear();
+    const t = Number(row.dataset.hoverThreshold);
+    donut.querySelectorAll('circle[data-seg-ring="inner"]').forEach((c) => {
+      if (Number(c.dataset.segThreshold) <= t) c.classList.add('is-selected');
+    });
+    if (row.dataset.hoverClass) donut.classList.add('hover-' + row.dataset.hoverClass);
+    showPct(row.dataset.hoverPct);
+    const dot = row.querySelector('.peer-count-dot');
+    const color = dot ? getComputedStyle(dot).color : '';
+    showLabel(row.dataset.hoverLabel || '', color);
+  };
+  let pinnedRestore = null;
+  const restore = () => pinnedRestore ? pinnedRestore() : clear();
+  const pin = (select) => {
+    pinnedRestore = select;
+    select();
+  };
   clearRichlistPin = () => {
     if (!section.isConnected) {
       clearRichlistPin = null;
       return;
     }
-    pinnedSegment = null;
+    pinnedRestore = null;
     clear();
   };
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
     seg.addEventListener('pointerenter', () => selectSegment(seg));
     seg.addEventListener('pointerleave', restore);
-    seg.addEventListener('click', () => {
-      pinnedSegment = seg;
-      selectSegment(seg);
-    });
+    seg.addEventListener('click', () => pin(() => selectSegment(seg)));
   });
-  const outerSegment = (row) => donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
   rows.forEach((row) => {
-    row.addEventListener('pointerenter', () => {
-      if (row.dataset.hoverRing === 'outer') {
-        const seg = outerSegment(row);
-        if (seg) selectSegment(seg);
-        else clear();
-      } else {
-        clear();
-        const t = Number(row.dataset.hoverThreshold);
-        donut.querySelectorAll('circle[data-seg-ring="inner"]').forEach((c) => {
-          if (Number(c.dataset.segThreshold) <= t) c.classList.add('is-selected');
-        });
-        if (row.dataset.hoverClass) donut.classList.add('hover-' + row.dataset.hoverClass);
-        showPct(row.dataset.hoverPct);
-        const dot = row.querySelector('.peer-count-dot');
-        const color = dot ? getComputedStyle(dot).color : '';
-        showLabel(row.dataset.hoverLabel || '', color);
-      }
-    });
+    row.addEventListener('pointerenter', () => selectRow(row));
     row.addEventListener('pointerleave', restore);
     row.addEventListener('click', (event) => {
-      if (row.dataset.hoverRing !== 'outer' || event.target.closest?.('a')) return;
-      const seg = outerSegment(row);
-      if (!seg) return;
-      pinnedSegment = seg;
-      selectSegment(seg);
+      if (event.target.closest?.('a, button, input, select, textarea')) return;
+      pin(() => selectRow(row));
     });
   });
 }
