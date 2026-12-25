@@ -54,4 +54,6 @@ test('wealth donut exposes click labels and a readout above the chart', () => {
   const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
   assert.ok(bind.includes("seg.addEventListener('click'"));
   assert.ok(bind.includes('selection.textContent = seg.dataset.segLabel'));
+  assert.ok(bind.includes('showPct(selectedSegment.dataset.pct)'));
+  assert.ok(bind.includes("row.addEventListener('pointerleave', () => { clear(); restoreSelection(); });"));
 });

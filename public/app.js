@@ -1645,6 +1645,7 @@ function bindWealthDonut() {
   const selection = section.querySelector('.richlist-donut-selection');
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
+  let selectedSegment = null;
   const showPct = (v) => {
     if (pctLabel) pctLabel.textContent = v + '%';
     donut.classList.add('pct-active');
@@ -1655,10 +1656,15 @@ function bindWealthDonut() {
     donut.classList.remove('pct-active');
     if (pctLabel) pctLabel.textContent = '';
   };
+  const restoreSelection = () => {
+    if (!selectedSegment) return;
+    selectedSegment.classList.add('is-selected');
+    showPct(selectedSegment.dataset.pct);
+  };
   const selectSegment = (seg) => {
+    selectedSegment = seg;
     clear();
-    seg.classList.add('is-selected');
-    showPct(seg.dataset.pct);
+    restoreSelection();
     if (selection) {
       selection.textContent = seg.dataset.segLabel || '';
       selection.hidden = !selection.textContent;
@@ -1682,7 +1688,7 @@ function bindWealthDonut() {
         showPct(row.dataset.hoverPct);
       }
     });
-    row.addEventListener('pointerleave', clear);
+    row.addEventListener('pointerleave', () => { clear(); restoreSelection(); });
   });
 }
 
