@@ -1266,6 +1266,9 @@ async function renderHome() {
     return '<a class="rhythm-tick level-' + scaleLevel(txCount, maxTx) + '" href="/block/' + encodeURIComponent(block.height) + '" aria-label="Open block ' + esc(block.height) + '" title="Block ' +
       esc(block.height) + ' · ' + number(txCount) + ' transaction' + (txCount === 1 ? '' : 's') + '"></a>';
   }).join('');
+  const rhythmTimes = blocks.slice().reverse().map((block) =>
+    '<span class="rhythm-time">' + esc(timeAgo(block.time, true)) + '</span>'
+  ).join('');
 
   const newestHeight = blocks.length ? Number(blocks[0].height) : null;
   const oldestHeight = blocks.length ? Number(blocks[blocks.length - 1].height) : null;
@@ -1292,8 +1295,11 @@ async function renderHome() {
   app.innerHTML =
     telemetry +
     '<section class="observatory-strip">' +
-      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong title="Oldest blocks on the left → newest blocks on the right">Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong></div>' +
-      '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
+      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong></div>' +
+      '<div class="rhythm-blocks">' +
+        '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
+        '<div class="rhythm-times" aria-hidden="true">' + rhythmTimes + '</div>' +
+      '</div>' +
     '</section>' +
     '<section class="ledger-section">' +
       railHeading('LATEST ACTIVITY', 'Recent blocks', rangeLabel + ' · confirming 1–6 · confirmed 7+') +

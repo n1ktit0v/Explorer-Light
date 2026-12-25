@@ -81,11 +81,29 @@ test('home rhythm ticks open their corresponding blocks', async () => {
 test('home rhythm direction arrow follows the transactions per block label', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(app.includes('<strong title="Oldest blocks on the left → newest blocks on the right">Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
+  assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
+  assert.ok(!app.includes('<strong title="Oldest blocks on the left'));
   assert.ok(!app.includes('class="rhythm-direction"'));
   assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 22px;/s);
   const mobileStart = css.indexOf('@media (max-width: 700px)');
   const mobileEnd = css.indexOf('@media', mobileStart + 1);
   const mobile = css.slice(mobileStart, mobileEnd);
   assert.match(mobile, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*font-size: 16px;/s);
+});
+
+test('home rhythm ticks have visible compact time markers', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('const rhythmTimes = blocks.slice().reverse()');
+  const end = app.indexOf('const newestHeight', start);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(app.slice(start, end).includes('timeAgo(block.time, true)'));
+  assert.ok(app.includes('<div class="rhythm-times" aria-hidden="true">\' + rhythmTimes + \'</div>'));
+  assert.match(css, /\.rhythm-times\s*\{[^}]*display: grid;[^}]*grid-template-columns: repeat\(18, minmax\(2px, 1fr\)\);[^}]*pointer-events: none;/s);
+  assert.match(css, /\.rhythm-times\s*\{[^}]*font: 9px\/1.2 var\(--mono\);/s);
+  assert.match(css, /\.rhythm-time\s*\{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/s);
+  const mobileStart = css.indexOf('@media (max-width: 700px)');
+  const mobileEnd = css.indexOf('@media', mobileStart + 1);
+  const mobile = css.slice(mobileStart, mobileEnd);
+  assert.match(mobile, /\.rhythm-times\s*\{[^}]*font-size: 7px;/s);
 });
