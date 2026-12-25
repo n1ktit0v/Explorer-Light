@@ -10101,7 +10101,19 @@ html[data-layout-theme="new"] .brand { flex-shrink: 0; }
 .network-map-canvas { touch-action: pan-y; }
 .network-map-workspace:fullscreen { background: var(--ink); padding: 12px; }
 .network-map-workspace:fullscreen .network-map-canvas { width: min(100%, 100vh); }
-@media (pointer: coarse) { #map-fullscreen { display: none; } }
+body.map-fullscreen-open { overflow: hidden; }
+.network-map-workspace.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px;
+  overflow: auto;
+  background: var(--ink);
+}
+.network-map-workspace.is-fullscreen .network-map-panel { min-width: 0; margin: 0; }
+.network-map-workspace.is-fullscreen .network-map-canvas { width: min(100%, calc(100vh - 90px)); margin: 0 auto; }
 .network-map-canvas.is-zoomed { touch-action: none; }
 .network-map-canvas:focus-visible { outline: 2px solid var(--green-hot); outline-offset: -3px; }
 button.map-legend-item { color: inherit; font: inherit; background: transparent; border: 1px solid transparent; padding: 6px; cursor: pointer; }

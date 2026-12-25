@@ -26,6 +26,7 @@ let clearRichlistPin = null;
 let clearMinersPin = null;
 let clearPeerPin = null;
 let disposeRichlistFullscreen = null;
+let disposeMapFullscreen = null;
 let disposeMap = null;
 // basemap: <img src="/api/map-svg"> (azimuthal equidistant, north pole)
 
@@ -2559,6 +2560,7 @@ async function renderNetworkMap() {
 
   disposeMap?.();
   disposeMap = null;
+  disposeMapFullscreen?.();
   const allItems = Array.isArray(data.items) ? data.items : [];
   let searchQuery = (params.get('q') || '').slice(0, 200);
   let countryFilter = params.get('country') || '';
@@ -3186,11 +3188,43 @@ async function renderNetworkMap() {
     }).observe(canvas);
   }
 
-  document.getElementById('map-fullscreen')?.addEventListener('click', () => {
-    const ws = document.querySelector('.network-map-workspace');
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (ws?.requestFullscreen) ws.requestFullscreen();
+  const mapWorkspace = document.querySelector('.network-map-workspace');
+  const mapFullscreenButton = document.getElementById('map-fullscreen');
+  const setMapFallbackFullscreen = (open) => {
+    mapWorkspace?.classList.toggle('is-fullscreen', open);
+    document.body.classList.toggle('map-fullscreen-open', open);
+    recenterMapView();
+  };
+  const onMapFullscreenKeydown = (event) => {
+    if (event.key === 'Escape' && mapWorkspace?.classList.contains('is-fullscreen')) {
+      event.preventDefault();
+      setMapFallbackFullscreen(false);
+    }
+  };
+  mapFullscreenButton?.addEventListener('click', async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (mapWorkspace?.classList.contains('is-fullscreen')) {
+      setMapFallbackFullscreen(false);
+      return;
+    }
+    if (mapWorkspace?.requestFullscreen) {
+      try {
+        await mapWorkspace.requestFullscreen();
+        return;
+      } catch {}
+    }
+    setMapFallbackFullscreen(true);
   });
+  document.addEventListener('keydown', onMapFullscreenKeydown);
+  disposeMapFullscreen = () => {
+    document.removeEventListener('keydown', onMapFullscreenKeydown);
+    if (document.fullscreenElement === mapWorkspace) document.exitFullscreen?.();
+    setMapFallbackFullscreen(false);
+    disposeMapFullscreen = null;
+  };
 
   canvas?.addEventListener('wheel', (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -3492,6 +3526,7 @@ async function renderMovements() {
 }
 async function route(background = false) {
   disposeRichlistFullscreen?.();
+  disposeMapFullscreen?.();
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
   const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses' })[section] || section;

@@ -207,3 +207,15 @@ test('map keeps offline peers for 12h (peer memory) and dims offline pins', asyn
   assert.ok(server.includes("status: peer.offline ? 'offline' : mapNodeStatus(peer, 'peers')"));
   assert.ok(css.includes('.network-pin.status-offline { --pin-color: #94a3b8; opacity: .45; }'));
 });
+
+test('map fullscreen is available on coarse pointers and has a cleaned-up fallback', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(!css.includes('@media (pointer: coarse) { #map-fullscreen { display: none; } }'));
+  assert.ok(app.includes('setMapFallbackFullscreen(true)'));
+  assert.ok(app.includes("event.key === 'Escape' && mapWorkspace?.classList.contains('is-fullscreen')"));
+  assert.ok(app.includes('disposeMapFullscreen = () =>'));
+  assert.ok(app.includes('disposeMapFullscreen?.();'));
+  assert.match(css, /body\.map-fullscreen-open\s*\{[^}]*overflow: hidden;/s);
+  assert.match(css, /\.network-map-workspace\.is-fullscreen\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 1000;/s);
+});
