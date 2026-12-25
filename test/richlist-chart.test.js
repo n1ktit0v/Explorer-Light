@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut exposes click labels and a readout above the chart', () => {
+test('wealth donut uses segment tooltips and clears its readout with the center', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -49,11 +49,13 @@ test('wealth donut exposes click labels and a readout above the chart', () => {
   const html = vm.runInContext('wealthDistributionHtml(' + JSON.stringify(data) + ')', context);
   assert.ok(html.indexOf('richlist-donut-selection') < html.indexOf('richlist-wealth-donut'));
   assert.ok(html.includes('data-seg-label="4NBb2UqC1PjbTBe3vVQAYBammCFJ8PWgXQ"'));
-  assert.ok(html.includes('data-seg-ring="inner" data-seg-label="Top 10" data-seg-threshold="10"'));
+  assert.ok(html.includes('data-seg-ring="inner" data-seg-threshold="10"'));
+  assert.ok(html.includes('Ranks 6–10'));
   assert.ok(html.includes('data-seg-label="Outside top 100"'));
   const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
   assert.ok(bind.includes("seg.addEventListener('click'"));
-  assert.ok(bind.includes('selection.textContent = seg.dataset.segLabel'));
-  assert.ok(bind.includes('showPct(selectedSegment.dataset.pct)'));
-  assert.ok(bind.includes("row.addEventListener('pointerleave', () => { clear(); restoreSelection(); });"));
+  assert.ok(bind.includes("seg.querySelector('title')?.textContent"));
+  assert.ok(bind.includes("selection.textContent = '';"));
+  assert.ok(bind.includes('selection.hidden = true;'));
+  assert.ok(!bind.includes('restoreSelection'));
 });

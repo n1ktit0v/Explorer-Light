@@ -1582,7 +1582,7 @@ function wealthDistributionHtml(data) {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
       const dataAttrs = 'data-seg-ring="' + seg.ring + '"'
-        + ' data-seg-label="' + esc(seg.label) + '"'
+        + (seg.ring === 'outer' ? ' data-seg-label="' + esc(seg.label) + '"' : '')
         + (seg.idx !== undefined ? ' data-seg-idx="' + seg.idx + '"' : '')
         + (seg.threshold !== undefined ? ' data-seg-threshold="' + seg.threshold + '"' : '')
         + ' data-pct="' + seg.pct + '"';
@@ -1598,7 +1598,6 @@ function wealthDistributionHtml(data) {
   const innerSegments = buckets.map((bucket) => ({
     ring: 'inner',
     threshold: bucket.max,
-    label: bucket.max === Infinity ? 'Total supply' : 'Top ' + bucket.max,
     balance: bucket.balance,
     color: bucket.color,
     title: bucket.label + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + percent(bucket.balance) + '%)',
@@ -1645,7 +1644,6 @@ function bindWealthDonut() {
   const selection = section.querySelector('.richlist-donut-selection');
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
-  let selectedSegment = null;
   const showPct = (v) => {
     if (pctLabel) pctLabel.textContent = v + '%';
     donut.classList.add('pct-active');
@@ -1655,18 +1653,20 @@ function bindWealthDonut() {
     [...donut.classList].filter((c) => c.startsWith('hover-w')).forEach((c) => donut.classList.remove(c));
     donut.classList.remove('pct-active');
     if (pctLabel) pctLabel.textContent = '';
-  };
-  const restoreSelection = () => {
-    if (!selectedSegment) return;
-    selectedSegment.classList.add('is-selected');
-    showPct(selectedSegment.dataset.pct);
+    if (selection) {
+      selection.textContent = '';
+      selection.hidden = true;
+    }
   };
   const selectSegment = (seg) => {
-    selectedSegment = seg;
     clear();
-    restoreSelection();
+    seg.classList.add('is-selected');
+    showPct(seg.dataset.pct);
     if (selection) {
-      selection.textContent = seg.dataset.segLabel || '';
+      const label = seg.dataset.segRing === 'inner'
+        ? seg.querySelector('title')?.textContent
+        : seg.dataset.segLabel;
+      selection.textContent = label || '';
       selection.hidden = !selection.textContent;
     }
   };
@@ -1688,7 +1688,7 @@ function bindWealthDonut() {
         showPct(row.dataset.hoverPct);
       }
     });
-    row.addEventListener('pointerleave', () => { clear(); restoreSelection(); });
+    row.addEventListener('pointerleave', clear);
   });
 }
 
