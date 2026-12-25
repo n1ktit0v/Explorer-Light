@@ -10857,11 +10857,11 @@ span.identity-value-short { display: none; }
 }
 
 @media (min-width: 1051px) {
-  html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row {
+  html[data-layout-theme="new"] :is(body[data-page="transactions"], body[data-page="movement"]) .transactions-page .recent-tx-row {
     grid-template-columns: 38px max-content minmax(0, max-content) 102px 92px 98px 132px;
     justify-content: space-between;
   }
-  html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row > .ledger-index {
+  html[data-layout-theme="new"] :is(body[data-page="transactions"], body[data-page="movement"]) .transactions-page .recent-tx-row > .ledger-index {
     text-align: right;
   }
 }

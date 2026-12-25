@@ -3268,7 +3268,7 @@ async function renderMovements() {
     '<form class="tool-form" action="/movement"><label>Minimum total output (42)<input name="minimum" value="' + esc(minimum) + '" inputmode="decimal"></label><button>Filter</button></form>' +
         '<section class="ledger-section">' + railHeading('RECENT ACTIVITY', 'Large movements', 'non-coinbase transactions by total output value') + '<div class="recent-tx-list">' + (data.items.length ? data.items.map((tx, index) => '<div class="recent-tx-row">' +
       '<span class="ledger-index">' + String(index + 1).padStart(2, '0') + '</span>' +
-      '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
+      '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '"><a class="recent-tx-kind-link" href="/network#miners" aria-label="Open Miners in Network">' + (tx.pos ? 'POS' : 'POW') + '</a></span>' +
       '<a class="recent-tx-id" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '" title="' + esc(tx.txid) + '"><code>' + esc(tx.txid) + '</code></a>' +
       '<a href="/block/' + tx.height + '"><span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span></a>' +
       '<span><small>AGE</small><b>' + timeAgoHtml(tx.time) + '</b></span>' +
