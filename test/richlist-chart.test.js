@@ -62,7 +62,8 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   assert.ok(globalClick.includes('clearPeerPin?.();'));
   assert.ok(bind.includes('clearRichlistPin = () => {'));
   assert.ok(bind.includes("seg.addEventListener('pointerenter'"));
-  assert.ok(bind.includes("seg.addEventListener('pointerleave', restore)"));
+  assert.ok(bind.includes("seg.addEventListener('pointerleave', (event) =>"));
+  assert.ok(bind.includes("event.pointerType !== 'touch'"));
   assert.ok(bind.includes("seg.addEventListener('click'"));
   assert.ok(bind.includes('pinnedRestore'));
   assert.ok(bind.includes('    pinnedRestore = null;\n    clear();'));
@@ -112,4 +113,15 @@ test('wealth distribution fullscreen toggle supports Escape and route cleanup', 
   assert.match(css, /\.richlist-content \.richlist-distribution,\s*\.richlist-content \.richlist-distribution \.richlist-scroll\s*\{[^}]*scrollbar-width: none;[^}]*-ms-overflow-style: none;/s);
   assert.ok(css.includes('.richlist-content .richlist-distribution::-webkit-scrollbar'));
   assert.match(css, /@media \(max-width: 700px\)\s*\{\s*\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*grid-template-areas: "head" "donut" "table";/s);
+});
+
+test('wealth donut follows touch drag without turning it into a click', async () => {
+  const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
+  assert.ok(bind.includes("donut.addEventListener('pointerdown'"));
+  assert.ok(bind.includes("donut.addEventListener('pointermove'"));
+  assert.ok(bind.includes('document.elementFromPoint(event.clientX, event.clientY)'));
+  assert.ok(bind.includes('suppressTouchClick'));
+  assert.ok(bind.includes('event.stopPropagation()'));
+  const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.richlist-content \.richlist-distribution\.is-fullscreen \.richlist-wealth-donut\s*\{[^}]*touch-action: none;/s);
 });

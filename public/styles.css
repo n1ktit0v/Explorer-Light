@@ -9937,7 +9937,7 @@ body.richlist-fullscreen-open { overflow: hidden; }
 }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-donut-head { grid-area: head; align-self: start; margin: 0; }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-donut-selection { min-height: 1.5em; height: auto; margin: 0; font-size: 14px; }
-.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut { grid-area: donut; min-width: 0; margin: 0; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut { grid-area: donut; min-width: 0; margin: 0; touch-action: none; }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut .peer-version-chart { width: min(40vw, 60vh); max-width: 520px; }
 .richlist-content .richlist-distribution.is-fullscreen > .richlist-scroll { grid-area: table; min-width: 0; align-self: center; }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-table th { padding: 12px 8px; font-size: 11px; }

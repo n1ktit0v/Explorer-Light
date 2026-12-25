@@ -1731,9 +1731,54 @@ function bindWealthDonut() {
   };
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
     seg.addEventListener('pointerenter', () => selectSegment(seg));
-    seg.addEventListener('pointerleave', restore);
+    seg.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'touch') restore();
+    });
     seg.addEventListener('click', () => pin(() => selectSegment(seg)));
   });
+  let touchSegment = null;
+  let suppressTouchClick = false;
+  const touchSegmentAt = (event) => {
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const seg = hit?.closest?.('circle[data-seg-ring]');
+    return seg && donut.contains(seg) ? seg : null;
+  };
+  const selectTouchSegment = (event) => {
+    const seg = touchSegmentAt(event);
+    if (seg === touchSegment) return;
+    touchSegment = seg;
+    pinnedRestore = null;
+    if (seg) selectSegment(seg);
+    else restore();
+  };
+  donut.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    touchSegment = null;
+    suppressTouchClick = false;
+    selectTouchSegment(event);
+  });
+  donut.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    const previous = touchSegment;
+    selectTouchSegment(event);
+    if (previous !== touchSegment) suppressTouchClick = true;
+  });
+  donut.addEventListener('pointerup', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    touchSegment = null;
+  });
+  donut.addEventListener('pointercancel', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    touchSegment = null;
+    suppressTouchClick = false;
+    restore();
+  });
+  donut.addEventListener('click', (event) => {
+    if (!suppressTouchClick) return;
+    suppressTouchClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => selectRow(row));
     row.addEventListener('pointerleave', restore);
