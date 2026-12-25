@@ -234,6 +234,10 @@ test('desktop map controls use side rails without changing the mobile overlay', 
   assert.ok(canvasMarkup.includes('id="network-map-detail"'));
   assert.match(css, /\.network-map-rail\s*\{[^}]*display: contents;/s);
   assert.match(css, /@media \(min-width: 721px\) and \(pointer: fine\)[\s\S]*?\.network-map-layout\s*\{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto;/s);
+  assert.ok(css.includes('max-width: calc((100vh - 280px) * 1.265 + 272px);'));
+  assert.ok(css.includes('max-width: calc(100vh + 272px);'));
+  assert.ok(css.includes('max-width: calc((100vh - 90px) + 272px);'));
+  assert.match(css, /\.network-map-rail-left \.network-map-controls\s*\{[^}]*justify-items: end;/s);
   assert.match(css, /@media \(min-width: 721px\) and \(pointer: fine\)[\s\S]*?\.network-map-rail \.network-map-controls,[\s\S]*?position: static;/s);
   assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\.network-map-rail-right \.network-map-zoom-controls\s*\{[^}]*display: contents;/s);
   assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\[data-map-zoom="in"\]\s*\{[^}]*top: 50px;/s);

@@ -11017,6 +11017,17 @@ span.identity-value-short { display: none; }
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     gap: 14px;
+    width: 100%;
+    max-width: calc((100vh - 280px) * 1.265 + 272px);
+    margin-inline: auto;
+  }
+
+  .network-map-workspace:fullscreen .network-map-layout {
+    max-width: calc(100vh + 272px);
+  }
+
+  .network-map-workspace.is-fullscreen .network-map-layout {
+    max-width: calc((100vh - 90px) + 272px);
   }
 
   .network-map-layout > .network-map-canvas {
@@ -11048,7 +11059,7 @@ span.identity-value-short { display: none; }
   }
 
   .network-map-rail-left .network-map-controls {
-    justify-items: start;
+    justify-items: end;
   }
 
   .network-map-rail-left .map-tour-controls {
