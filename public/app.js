@@ -1573,7 +1573,7 @@ function wealthDistributionHtml(data) {
     ['Top 50', top50, 'w3', 50],
     ['Top 100', top100, 'w4', 100],
     ['Total supply', total, 'w6', Infinity]
-  ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-class="' + dot + '" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
+  ].map(([label, balance, dot, max]) => '<tr data-hover-ring="inner" data-hover-class="' + dot + '" data-hover-threshold="' + max + '" data-hover-pct="' + percent(balance) + '" data-hover-label="' + esc(label + ' \u2014 ' + richlistAmount(balance) + ' 42 (' + percent(balance) + '%)') + '"><td><i class="peer-count-dot ' + dot + '"></i> ' + esc(label) + '</td><td>' + richlistAmount(balance) + '</td><td>' + percent(balance) + ' %</td></tr>').join('');
   // Nested donut: outer ring = top 100 addresses, inner ring = wealth distribution.
   const buildRing = (radius, width, segments) => {
     const circumference = 2 * Math.PI * radius;
@@ -1660,21 +1660,21 @@ function bindWealthDonut() {
       selection.style.removeProperty('--donut-segment-color');
     }
   };
+  const showLabel = (value, color) => {
+    if (!selection) return;
+    selection.textContent = value;
+    selection.title = value;
+    selection.hidden = !value;
+    if (color) selection.style.setProperty('--donut-segment-color', color);
+  };
   const selectSegment = (seg) => {
     clear();
     seg.classList.add('is-selected');
     showPct(seg.dataset.pct);
-    if (selection) {
-      const label = seg.dataset.segRing === 'inner'
-        ? seg.querySelector('title')?.textContent
-        : seg.dataset.segLabel;
-      const value = label || '';
-      selection.textContent = value;
-      selection.title = value;
-      selection.hidden = !value;
-      const color = seg.getAttribute('stroke');
-      if (color) selection.style.setProperty('--donut-segment-color', color);
-    }
+    const label = seg.dataset.segRing === 'inner'
+      ? seg.querySelector('title')?.textContent
+      : seg.dataset.segLabel;
+    showLabel(label || '', seg.getAttribute('stroke'));
   };
   let pinnedSegment = null;
   const restore = () => pinnedSegment ? selectSegment(pinnedSegment) : clear();
@@ -1700,6 +1700,9 @@ function bindWealthDonut() {
         });
         if (row.dataset.hoverClass) donut.classList.add('hover-' + row.dataset.hoverClass);
         showPct(row.dataset.hoverPct);
+        const dot = row.querySelector('.peer-count-dot');
+        const color = dot ? getComputedStyle(dot).color : '';
+        showLabel(row.dataset.hoverLabel || '', color);
       }
     });
     row.addEventListener('pointerleave', restore);
