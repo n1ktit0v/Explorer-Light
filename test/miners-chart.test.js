@@ -10,6 +10,10 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(start >= 0 && end > start);
   const bind = app.slice(start, end);
   assert.ok(bind.includes("circle.addEventListener('pointerenter'"));
+  assert.ok(bind.includes("circle.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
+  assert.ok(bind.includes("circle.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
+  assert.ok(bind.includes("item.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
+  assert.ok(bind.includes("item.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
   assert.ok(bind.includes("circle.addEventListener('click'"));
   assert.ok(bind.includes('pinnedIndex'));
   assert.ok(app.includes('let clearMinersPin = null;'));

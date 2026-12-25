@@ -1781,8 +1781,8 @@ function bindWealthDonut() {
     event.stopPropagation();
   }, true);
   rows.forEach((row) => {
-    row.addEventListener('pointerenter', () => selectRow(row));
-    row.addEventListener('pointerleave', restore);
+    row.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') selectRow(row); });
+    row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     row.addEventListener('click', (event) => {
       if (event.target.closest?.('a, button, input, select, textarea')) return;
       pin(() => selectRow(row));
@@ -1990,8 +1990,8 @@ function bindMinersChart() {
   };
   section.querySelectorAll('.miners-donut circle[data-miner-slice]').forEach((circle) => {
     const index = circle.dataset.minerSlice;
-    circle.addEventListener('pointerenter', () => select(index));
-    circle.addEventListener('pointerleave', restore);
+    circle.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
+    circle.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     circle.addEventListener('click', () => {
       pinnedIndex = index;
       select(index);
@@ -1999,8 +1999,8 @@ function bindMinersChart() {
   });
   legendItems.forEach((item) => {
     const index = item.dataset.minerSlice;
-    item.addEventListener('pointerenter', () => select(index));
-    item.addEventListener('pointerleave', restore);
+    item.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
+    item.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     item.querySelector('b').addEventListener('click', () => {
       pinnedIndex = index;
       select(index);

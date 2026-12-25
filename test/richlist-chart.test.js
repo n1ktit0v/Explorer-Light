@@ -70,7 +70,8 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   assert.ok(bind.includes('const selectRow = (row) => {'));
   assert.ok(bind.includes('pin(() => selectSegment(seg))'));
   assert.ok(bind.includes('pin(() => selectRow(row))'));
-  assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
+  assert.ok(bind.includes("row.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') selectRow(row); });"));
+  assert.ok(bind.includes("row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
   assert.ok(bind.includes("row.addEventListener('click', (event) => {"));
   assert.ok(bind.includes("event.target.closest?.('a, button, input, select, textarea')"));
   assert.ok(bind.includes('const seg = outerSegment(row);'));
