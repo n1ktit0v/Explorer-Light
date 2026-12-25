@@ -1655,6 +1655,7 @@ function bindWealthDonut() {
     if (pctLabel) pctLabel.textContent = '';
     if (selection) {
       selection.textContent = '';
+      selection.title = '';
       selection.hidden = true;
     }
   };
@@ -1666,8 +1667,10 @@ function bindWealthDonut() {
       const label = seg.dataset.segRing === 'inner'
         ? seg.querySelector('title')?.textContent
         : seg.dataset.segLabel;
-      selection.textContent = label || '';
-      selection.hidden = !selection.textContent;
+      const value = label || '';
+      selection.textContent = value;
+      selection.title = value;
+      selection.hidden = !value;
     }
   };
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {

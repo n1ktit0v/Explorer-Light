@@ -9833,7 +9833,7 @@ html[data-layout-theme="original"] .original-page-status {
 .richlist-distribution { margin: 2rem 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
 .richlist-wealth-table { margin-top: 0; }
-.richlist-donut-selection { height: 3em; margin: 0 0 .75rem; overflow-y: auto; color: var(--text); font: 12px/1.5 var(--mono); text-align: center; overflow-wrap: anywhere; }
+.richlist-donut-selection { height: 1.5em; margin: 0 0 .75rem; overflow: hidden; color: var(--text); font: 12px/1.5 var(--mono); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .richlist-donut-selection[hidden] { display: block; visibility: hidden; }
 .richlist-wealth-donut { grid-template-columns: minmax(180px, 280px); justify-content: center; }
 .richlist-wealth-donut .peer-version-chart { width: 260px; max-width: 100%; }
