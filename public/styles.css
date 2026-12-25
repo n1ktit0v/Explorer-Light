@@ -7114,6 +7114,13 @@ body::after {
   font-weight: 580;
 }
 
+.age-value-short { display: none; }
+
+@media (max-width: 640px) {
+  .age-value-full { display: none; }
+  .age-value-short { display: inline; }
+}
+
 .address-lookup-panel {
   min-height: 260px;
   padding: 34px 4px;

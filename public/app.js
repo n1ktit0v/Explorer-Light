@@ -248,23 +248,30 @@ function bytes(value) {
   return (n / 1024 / 1024).toFixed(1) + ' MiB';
 }
 
-function timeAgo(epoch) {
+function timeAgo(epoch, compact = false) {
   if (!epoch) return '—';
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(epoch)));
-  const unit = (n, one, many) => n + (n === 1 ? ' ' + one : ' ' + many);
-  if (seconds < 60) return unit(seconds, 'second', 'seconds');
-  if (seconds < 3600) return unit(Math.floor(seconds / 60), 'minute', 'minutes');
-  if (seconds < 86400) return unit(Math.floor(seconds / 3600), 'hour', 'hours');
+  const unit = (n, one, many, short) => n + (compact ? short : (n === 1 ? ' ' + one : ' ' + many));
+  if (seconds < 60) return unit(seconds, 'second', 'seconds', 's');
+  if (seconds < 3600) return unit(Math.floor(seconds / 60), 'minute', 'minutes', 'm');
+  if (seconds < 86400) return unit(Math.floor(seconds / 3600), 'hour', 'hours', 'h');
   const days = Math.floor(seconds / 86400);
-  if (days < 30) return unit(days, 'day', 'days');
+  if (days < 30) return unit(days, 'day', 'days', 'd');
   const years = Math.floor(days / 365);
   const months = Math.floor((days % 365) / 30);
   const restDays = days % 30;
   const parts = [];
-  if (years) parts.push(years + (years === 1 ? ' year' : ' years'));
-  if (months) parts.push(months + (months === 1 ? ' month' : ' months'));
-  if (restDays || !parts.length) parts.push(restDays + (restDays === 1 ? ' day' : ' days'));
+  if (years) parts.push(years + (compact ? 'y' : (years === 1 ? ' year' : ' years')));
+  if (months) parts.push(months + (compact ? 'mo' : (months === 1 ? ' month' : ' months')));
+  if (restDays || !parts.length) parts.push(restDays + (compact ? 'd' : (restDays === 1 ? ' day' : ' days')));
   return parts.join(' ');
+}
+
+function timeAgoHtml(epoch) {
+  const full = esc(timeAgo(epoch));
+  const short = esc(timeAgo(epoch, true));
+  return '<span class="age-value-full">' + full + '</span>' +
+    '<span class="age-value-short" title="' + full + '">' + short + '</span>';
 }
 
 function isoTime(epoch) {
@@ -1439,7 +1446,7 @@ async function renderTransactions() {
           '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.coinbase ? 'Coinbase transaction · ' : '') + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
           '<a class="recent-tx-id" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '" title="' + esc(tx.txid) + '"><code>' + esc(tx.txid) + '</code></a>' +
           '<a href="/block/' + tx.blockHeight + '"><span><small>BLOCK</small><b>#' + number(tx.blockHeight) + '</b></span></a>' +
-          '<span><small>AGE</small><b>' + esc(timeAgo(tx.blockTime)) + '</b></span>' +
+          '<span><small>AGE</small><b>' + timeAgoHtml(tx.blockTime) + '</b></span>' +
           '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
           '<span><small>TOTAL OUT</small><b>' + yerb(tx.totalOutput) + '</b></span>' +
         '</div>'
@@ -1819,7 +1826,7 @@ async function renderRichlist() {
     + (addressLabel(item.address) ? '<br><strong>' + esc(addressLabel(item.address)) + '</strong>' : '') + watchedAddressNote(item.address) + '</td><td>'
     + richlistAmount(item.balanceSatoshis) + '</td><td>' + richlistPercent(item.balanceSatoshis, data.totalSatoshis) + ' %</td><td>'
     + (item.lastActive ? esc(new Date(item.lastActive * 1000).toLocaleString()) : '\u2014') + '</td><td>'
-    + (item.lastActive ? esc(timeAgo(item.lastActive)) : '\u2014') + '</td></tr>').join('');
+    + (item.lastActive ? timeAgoHtml(item.lastActive) : '\u2014') + '</td></tr>').join('');
   const receivedItems = Array.isArray(data.receivedItems) ? data.receivedItems : [];
   const hasReceived = receivedItems.length > 0;
   const receivedRows = receivedItems.map((item) => '<tr><td>' + item.rank + '</td><td><a title="' + esc(item.address) + '" href="/address/'
@@ -3221,7 +3228,7 @@ async function renderMovements() {
       '<span class="recent-tx-kind ' + (tx.pos ? 'is-pos' : 'is-pow') + '" title="' + (tx.pos ? 'proof-of-stake block' : 'proof-of-work block') + '">' + (tx.pos ? 'POS' : 'POW') + '</span>' +
       '<a class="recent-tx-id" href="/tx/' + encodeURIComponent(tx.txid) + '?block=' + encodeURIComponent(tx.blockHash) + '" title="' + esc(tx.txid) + '"><code>' + esc(tx.txid) + '</code></a>' +
       '<a href="/block/' + tx.height + '"><span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span></a>' +
-      '<span><small>AGE</small><b>' + esc(timeAgo(tx.time)) + '</b></span>' +
+      '<span><small>AGE</small><b>' + timeAgoHtml(tx.time) + '</b></span>' +
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
       '<span><small>TOTAL OUT</small><b><span class="' + movementAmountClass(tx.outputYerb) + '">' + esc(tx.outputYerb) + '</span> 42</b></span>' +
     '</div>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
