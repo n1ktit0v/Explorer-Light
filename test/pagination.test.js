@@ -48,8 +48,25 @@ test('transaction list labels rows by block consensus (POW/POS) and keeps coinba
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(server.includes("pos: String(block.flags || '').includes('proof-of-stake')"));
   assert.ok(app.includes("(tx.pos ? 'POS' : 'POW') + '</span>'"));
+  assert.ok(app.includes("(tx.pos ? 'POS' : 'POW') + '</a></span>'"));
   assert.ok(app.includes('is-pos') && app.includes('is-pow'));
   assert.ok(css.includes('.recent-tx-kind.is-pos'));
+});
+
+test('confirmed transaction columns use even desktop spacing and link consensus to miners', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderTransactions()');
+  const end = app.indexOf('const addressLabels', start);
+  assert.ok(start >= 0 && end > start);
+  const page = app.slice(start, end);
+  assert.ok(page.includes('<span class="recent-tx-kind '));
+  assert.ok(page.includes('<a class="recent-tx-kind-link" href="/network#miners" aria-label="Open Miners in Network">'));
+  assert.ok(css.includes('.recent-tx-kind-link {\n  display: block;'));
+  assert.ok(css.includes('html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row {'));
+  assert.ok(css.includes('grid-template-columns: 38px max-content minmax(0, max-content) 102px 92px 98px 132px;'));
+  assert.ok(css.includes('justify-content: space-between;'));
+  assert.ok(css.includes('html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row > .ledger-index {\n    text-align: right;'));
 });
 
 test('transaction page labels PoS block transactions instead of plain 42 transfer', async () => {

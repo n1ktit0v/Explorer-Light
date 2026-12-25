@@ -7076,6 +7076,12 @@ body::after {
   color: var(--green);
 }
 
+.recent-tx-kind-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .recent-tx-kind.is-pos {
   color: #8fd6a0;
 }
@@ -10847,5 +10853,15 @@ span.identity-value-short { display: none; }
     text-overflow: clip;
     white-space: nowrap;
     overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 1051px) {
+  html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row {
+    grid-template-columns: 38px max-content minmax(0, max-content) 102px 92px 98px 132px;
+    justify-content: space-between;
+  }
+  html[data-layout-theme="new"] body[data-page="transactions"] .transactions-page .recent-tx-row > .ledger-index {
+    text-align: right;
   }
 }
