@@ -63,6 +63,21 @@ function compactHash(value) {
   return value.slice(0, 12) + '…' + value.slice(-10);
 }
 
+function compactHalf(value) {
+  const text = String(value ?? '');
+  if (!text) return '—';
+  if (text.length <= 24) return text;
+  const side = Math.max(1, Math.floor(text.length / 4));
+  return text.slice(0, side) + '…' + text.slice(-side);
+}
+
+function responsiveIdentity(value) {
+  const full = esc(value);
+  const short = esc(compactHalf(value));
+  return '<span class="identity-value-full">' + full + '</span>' +
+    '<span class="identity-value-short" title="' + full + '">' + short + '</span>';
+}
+
 const LOCALE_DECIMAL_SEP = (1.5).toLocaleString(undefined).charAt(1);
 function trimAmount(text) {
   // Always dot as decimal separator; trim trailing zeros but keep >= 2 fraction digits.
@@ -404,14 +419,14 @@ function telemetryRail(items) {
   }).join('') + '</section>';
 }
 
-function ledgerHeader(kind, title, identity, actions = '', note = '') {
+function ledgerHeader(kind, title, identity, actions = '', note = '', compactIdentityOnMobile = false) {
   return '<section class="ledger-header">' +
     '<div class="ledger-kind"><span class="ledger-dot"></span>' + esc(kind) + '</div>' +
     '<div class="ledger-title-row">' +
       '<h2>' + esc(title) + '</h2>' +
       (actions ? '<div class="ledger-actions">' + actions + '</div>' : '') +
     '</div>' +
-    '<code class="ledger-identity">' + esc(identity) + '</code>' +
+    '<code class="ledger-identity">' + (compactIdentityOnMobile ? responsiveIdentity(identity) : esc(identity)) + '</code>' +
     (note ? '<p class="ledger-note">' + esc(note) + '</p>' : '') +
   '</section>';
 }
@@ -1303,7 +1318,7 @@ async function renderBlock(identifier) {
         const rawTxid = typeof tx === 'string' ? tx : tx?.txid;
         const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;
         const txLink = txid
-          ? '<a class="block-tx-id mono" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">' + esc(txid) + '</a>'
+          ? '<a class="block-tx-id mono" href="/tx/' + encodeURIComponent(txid) + '?block=' + encodeURIComponent(block.hash) + '">' + responsiveIdentity(txid) + '</a>'
           : '<span class="block-tx-id mono">Unknown transaction</span>';
         const outputs = Array.isArray(tx?.vout) ? tx.vout : [];
         const totalOutput = outputs.reduce((sum, vout) => sum + Number(vout?.value || 0), 0);
@@ -1328,7 +1343,7 @@ async function renderBlock(identifier) {
           const addrs = Array.isArray(input?.addresses) ? input.addresses.filter(Boolean) : [];
           return '<div class="block-io-item in">' +
             '<strong>' + (input?.amountYerb != null ? yerb(input.amountYerb) + ' <small>42</small>' : '—') + '</strong>' +
-            (addrs.length ? addrs.map(a => '<a class="mono" href="/address/' + encodeURIComponent(a) + '" title="' + esc(a) + '">' + esc(a) + '</a>').join('') : (input?.coinbase ? '<span class="mono">COINBASE</span>' : '<span>—</span>')) +
+            (addrs.length ? addrs.map(a => '<a class="mono" href="/address/' + encodeURIComponent(a) + '" title="' + esc(a) + '">' + responsiveIdentity(a) + '</a>').join('') : (input?.coinbase ? '<span class="mono">COINBASE</span>' : '<span>—</span>')) +
           '</div>';
         }).join('');
 
@@ -1351,7 +1366,7 @@ async function renderBlock(identifier) {
     : '<div class="ledger-empty">No decoded transactions returned.</div>';
 
   app.innerHTML =
-    ledgerHeader('BLOCK', '#' + number(block.height), block.hash, actions, 'Confirmed ledger entry · ' + esc(isoTime(block.time))) +
+    ledgerHeader('BLOCK', '#' + number(block.height), block.hash, actions, 'Confirmed ledger entry · ' + esc(isoTime(block.time)), true) +
     telemetryRail([
       { label: 'CONFIRMATIONS', value: number(block.confirmations), note: 'active chain' },
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
@@ -1386,7 +1401,7 @@ function outputAddresses(vout) {
 
   if (addresses.length) {
     return addresses.map((address) =>
-      '<a class="mono" href="/address/' + encodeURIComponent(address) + '">' + esc(address) + '</a>'
+      '<a class="mono" href="/address/' + encodeURIComponent(address) + '" title="' + esc(address) + '">' + responsiveIdentity(address) + '</a>'
     ).join('<br>');
   }
 

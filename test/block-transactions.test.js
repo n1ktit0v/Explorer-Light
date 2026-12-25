@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 test('block API can return decoded transactions', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
@@ -15,4 +16,36 @@ test('block page renders transaction outputs inline', async () => {
   assert.ok(app.includes('block-output-row'));
   assert.ok(app.includes('outputAddresses(vout)'));
   assert.ok(app.includes("isCoinbase ? 'COINBASE' : 'TRANSACTION'"));
+});
+
+test('compactHalf shortens hashes and addresses to about half their length', async () => {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function compactHalf');
+  const end = source.indexOf('const LOCALE_DECIMAL_SEP', start);
+  const context = vm.createContext({
+    esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  });
+  vm.runInContext(source.slice(start, end), context);
+  const hash = 'a'.repeat(64);
+  const address = 'b'.repeat(34);
+  assert.equal(vm.runInContext(`compactHalf(${JSON.stringify(hash)})`, context), 'a'.repeat(16) + '…' + 'a'.repeat(16));
+  assert.equal(vm.runInContext(`compactHalf(${JSON.stringify(address)})`, context), 'b'.repeat(8) + '…' + 'b'.repeat(8));
+  assert.equal(vm.runInContext("compactHalf('abc')", context), 'abc');
+  const html = vm.runInContext(`responsiveIdentity(${JSON.stringify(hash)})`, context);
+  assert.ok(html.includes('identity-value-full'));
+  assert.ok(html.includes('identity-value-short'));
+  assert.ok(html.includes('title="' + hash + '"'));
+});
+
+test('mobile block identities and richlist Last Active have responsive rules', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes('compactIdentityOnMobile'));
+  assert.ok(app.includes('responsiveIdentity(txid)'));
+  assert.ok(app.includes('responsiveIdentity(a)'));
+  assert.ok(app.includes('responsiveIdentity(address)'));
+  assert.ok(css.includes('span.identity-value-short { display: none; }'));
+  assert.ok(css.includes('span.identity-value-full { display: none; }'));
+  assert.ok(css.includes('.richlist-main > .richlist-balance-pane .richlist-table th:nth-child(5)'));
+  assert.ok(css.includes('.richlist-main > .richlist-balance-pane .richlist-table td:nth-child(5) { display: none; }'));
 });
