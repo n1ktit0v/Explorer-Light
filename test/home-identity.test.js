@@ -78,11 +78,10 @@ test('home rhythm ticks open their corresponding blocks', async () => {
   assert.ok(!/\.rhythm-tick\s*\{[^}]*cursor:\s*help;/s.test(css));
 });
 
-test('home rhythm direction shows oldest to newest from left to right', async () => {
+test('home rhythm direction arrow follows the transactions per block label', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(app.includes('<div class="rhythm-direction" role="img" aria-label="Oldest to newest, left to right">'));
-  assert.ok(app.includes('<span aria-hidden="true">OLD</span><b aria-hidden="true">→</b><span aria-hidden="true">NEW</span>'));
-  assert.match(css, /\.rhythm-direction\s*\{[^}]*display: flex;[^}]*justify-content: flex-end;[^}]*white-space: nowrap;/s);
-  assert.match(css, /\.rhythm-direction b\s*\{[^}]*color: var\(--green-hot\);/s);
+  assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
+  assert.ok(!app.includes('class="rhythm-direction"'));
+  assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 16px;/s);
 });
