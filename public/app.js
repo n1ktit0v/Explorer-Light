@@ -1648,8 +1648,10 @@ function wealthDistributionHtml(data) {
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-label="Wealth distribution">'
+    + '<div class="richlist-donut-head">'
     + '<div class="richlist-donut-selection" aria-live="polite" hidden></div>'
-    + '<div class="richlist-distribution-actions"><button type="button" class="richlist-fullscreen-toggle" aria-pressed="false" aria-label="Show wealth distribution fullscreen">Full screen</button></div>'
+    + '<button type="button" class="richlist-fullscreen-toggle" aria-pressed="false" aria-label="Show wealth distribution fullscreen">&#x26F6;</button>'
+    + '</div>'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div></section>';
@@ -1747,7 +1749,7 @@ function bindWealthDonut() {
     section.classList.toggle('is-fullscreen', open);
     document.body.classList.toggle('richlist-fullscreen-open', open);
     if (fullscreenButton) {
-      fullscreenButton.textContent = open ? 'Exit full screen' : 'Full screen';
+      fullscreenButton.textContent = open ? '×' : '⛶';
       fullscreenButton.setAttribute('aria-pressed', String(open));
       fullscreenButton.setAttribute('aria-label', open ? 'Exit wealth distribution fullscreen' : 'Show wealth distribution fullscreen');
     }

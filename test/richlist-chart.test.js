@@ -97,6 +97,7 @@ test('wealth distribution fullscreen toggle supports Escape and route cleanup', 
   const end = source.indexOf('function richlistPercent(', start);
   const segment = source.slice(start, end);
   assert.ok(segment.includes('class="richlist-fullscreen-toggle"'));
+  assert.ok(segment.includes('class="richlist-donut-head"'));
   assert.ok(segment.includes('aria-pressed="false"'));
   assert.ok(segment.includes("event.key === 'Escape'"));
   assert.ok(segment.includes("section.classList.toggle('is-fullscreen', open)"));
@@ -107,5 +108,6 @@ test('wealth distribution fullscreen toggle supports Escape and route cleanup', 
   const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 1000;[^}]*grid-template-areas:[^}]*max-height: none;[^}]*background: var\(--panel-solid\);/s);
   assert.match(css, /body\.richlist-fullscreen-open\s*\{[^}]*overflow: hidden;/s);
-  assert.match(css, /@media \(max-width: 700px\)\s*\{\s*\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*grid-template-areas: "actions" "selection" "donut" "table";/s);
+  assert.match(css, /\.richlist-fullscreen-toggle\s*\{[^}]*width: 20px;[^}]*height: 20px;[^}]*padding: 0;[^}]*border: 0;[^}]*opacity: \.35;/s);
+  assert.match(css, /@media \(max-width: 700px\)\s*\{\s*\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*grid-template-areas: "head" "donut" "table";/s);
 });

@@ -9889,22 +9889,25 @@ html[data-layout-theme="original"] .original-page-status {
 
 .richlist-distribution { margin: 2rem 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
-.richlist-distribution-actions { display: flex; justify-content: flex-end; margin: -6px 0 8px; }
+.richlist-donut-head { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 8px; }
+.richlist-donut-head .richlist-donut-selection { flex: 1; min-width: 0; margin: 0; }
 .richlist-fullscreen-toggle {
   appearance: none;
-  padding: 6px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: var(--panel);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
-  font: 10px var(--mono);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 14px/1 var(--mono);
+  opacity: .35;
   cursor: pointer;
 }
 .richlist-fullscreen-toggle:hover,
-.richlist-fullscreen-toggle:focus-visible { color: var(--text); border-color: var(--green-hot); }
-.richlist-fullscreen-toggle:focus-visible { outline: 2px solid var(--green-hot); outline-offset: 2px; }
+.richlist-fullscreen-toggle:focus-visible { color: var(--text); opacity: 1; }
+.richlist-fullscreen-toggle:focus-visible { outline: 1px solid var(--green-hot); outline-offset: 1px; }
 body.richlist-fullscreen-open { overflow: hidden; }
 .richlist-content .richlist-distribution.is-fullscreen {
   position: fixed;
@@ -9913,8 +9916,8 @@ body.richlist-fullscreen-open { overflow: hidden; }
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(280px, .9fr) minmax(320px, 1.1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas: "actions actions" "selection selection" "donut table";
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head head" "donut table";
   align-items: center;
   gap: 16px 32px;
   margin: 0;
@@ -9925,8 +9928,8 @@ body.richlist-fullscreen-open { overflow: hidden; }
   border-radius: 0;
   background: var(--panel-solid);
 }
-.richlist-content .richlist-distribution.is-fullscreen .richlist-distribution-actions { grid-area: actions; align-self: start; margin: 0; }
-.richlist-content .richlist-distribution.is-fullscreen .richlist-donut-selection { grid-area: selection; min-height: 1.5em; height: auto; margin: 0; font-size: 14px; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-donut-head { grid-area: head; align-self: start; margin: 0; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-donut-selection { min-height: 1.5em; height: auto; margin: 0; font-size: 14px; }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut { grid-area: donut; min-width: 0; margin: 0; }
 .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut .peer-version-chart { width: min(40vw, 60vh); max-width: 520px; }
 .richlist-content .richlist-distribution.is-fullscreen > .richlist-scroll { grid-area: table; min-width: 0; align-self: center; }
@@ -9935,8 +9938,8 @@ body.richlist-fullscreen-open { overflow: hidden; }
 @media (max-width: 700px) {
   .richlist-content .richlist-distribution.is-fullscreen {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
-    grid-template-areas: "actions" "selection" "donut" "table";
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "head" "donut" "table";
     align-content: start;
     gap: 12px;
     padding: 16px;
