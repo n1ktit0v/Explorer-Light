@@ -83,5 +83,5 @@ test('home rhythm direction arrow follows the transactions per block label', asy
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
   assert.ok(!app.includes('class="rhythm-direction"'));
-  assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 16px;/s);
+  assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 22px;/s);
 });
