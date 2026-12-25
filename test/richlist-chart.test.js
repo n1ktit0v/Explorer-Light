@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut shows segment tooltips on hover and click above the chart', () => {
+test('wealth donut labels address rows and colors readouts on hover and click', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -58,6 +58,9 @@ test('wealth donut shows segment tooltips on hover and click above the chart', (
   assert.ok(bind.includes("seg.addEventListener('click'"));
   assert.ok(bind.includes('pinnedSegment'));
   assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
+  assert.ok(bind.includes('if (seg) selectSegment(seg);'));
+  assert.ok(bind.includes("selection.style.setProperty('--donut-segment-color', color)"));
+  assert.ok(bind.includes("selection.style.removeProperty('--donut-segment-color')"));
   assert.ok(bind.includes("seg.querySelector('title')?.textContent"));
   assert.ok(bind.includes("selection.textContent = '';"));
   assert.ok(bind.includes("selection.title = '';"));
@@ -69,4 +72,5 @@ test('donut readout reserves one line without a scrollbar', async () => {
   const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.richlist-donut-selection\s*\{[^}]*height: 1.5em;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/s);
   assert.match(css, /\.richlist-donut-selection\[hidden\]\s*\{[^}]*display: block;[^}]*visibility: hidden;/s);
+  assert.ok(css.includes('color: var(--donut-segment-color, var(--text));'));
 });

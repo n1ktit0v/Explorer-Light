@@ -1657,6 +1657,7 @@ function bindWealthDonut() {
       selection.textContent = '';
       selection.title = '';
       selection.hidden = true;
+      selection.style.removeProperty('--donut-segment-color');
     }
   };
   const selectSegment = (seg) => {
@@ -1671,6 +1672,8 @@ function bindWealthDonut() {
       selection.textContent = value;
       selection.title = value;
       selection.hidden = !value;
+      const color = seg.getAttribute('stroke');
+      if (color) selection.style.setProperty('--donut-segment-color', color);
     }
   };
   let pinnedSegment = null;
@@ -1685,11 +1688,12 @@ function bindWealthDonut() {
   });
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
-      clear();
       if (row.dataset.hoverRing === 'outer') {
         const seg = donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
-        if (seg) { seg.classList.add('is-selected'); showPct(seg.dataset.pct); }
+        if (seg) selectSegment(seg);
+        else clear();
       } else {
+        clear();
         const t = Number(row.dataset.hoverThreshold);
         donut.querySelectorAll('circle[data-seg-ring="inner"]').forEach((c) => {
           if (Number(c.dataset.segThreshold) <= t) c.classList.add('is-selected');
