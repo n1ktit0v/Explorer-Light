@@ -27,6 +27,37 @@ test('telemetry change uses a real baseline and preserves exact zero', async () 
   assert.equal(change(100, null), null);
 });
 
+test('money supply trend uses satoshi differences for arrow scale', async () => {
+  const context = await trendContext();
+  const change = (current, baseline) => vm.runInContext(`moneySupplyChange(${JSON.stringify(current)}, ${JSON.stringify(baseline)})`, context);
+  assert.equal(change('41.99995067', { value: '41.99995066' }), 1);
+  assert.equal(change('41.99995167', { value: '41.99995067' }), 100);
+  assert.equal(change('41.99995066', { value: '41.99995067' }), -1);
+  assert.equal(change('41.99995067', { value: '41.99995067' }), 0);
+  assert.equal(change(0, { value: 0 }), 0);
+  assert.equal(change(null, { value: 1 }), null);
+  assert.equal(change(1, null), null);
+  const render = (current, baseline) => vm.runInContext(`telemetryIndicator(moneySupplyChange(${JSON.stringify(current)}, ${JSON.stringify(baseline)}))`, context);
+  const one = render('41.99995067', { value: '41.99995066' });
+  assert.ok(one.includes('telemetry-trend-up'));
+  assert.ok(one.includes('width="10.1"'));
+  assert.ok(one.includes('+1.00%'));
+  const hundred = render('41.99995167', { value: '41.99995067' });
+  assert.ok(hundred.includes('width="20"'));
+  assert.ok(hundred.includes('+100.00%'));
+  const down = render('41.99995066', { value: '41.99995067' });
+  assert.ok(down.includes('telemetry-trend-down'));
+  assert.ok(down.includes('width="10.1"'));
+  const flat = render('41.99995067', { value: '41.99995067' });
+  assert.ok(flat.includes('telemetry-trend-flat'));
+  assert.ok(flat.includes('<circle'));
+  assert.equal(render(null, { value: '41.99995067' }), '');
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const home = source.slice(source.indexOf('async function renderHome()'), source.indexOf('const tape =', source.indexOf('async function renderHome()')));
+  assert.ok(home.includes('change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply)'));
+  assert.ok(!home.includes('change24hPct: telemetryChange(supply?.totalAmountYerb'));
+});
+
 test('telemetry indicator scales arrows and renders zero as a dot', async () => {
   const context = await trendContext();
   const indicator = value => vm.runInContext(`telemetryIndicator(${JSON.stringify(value)})`, context);

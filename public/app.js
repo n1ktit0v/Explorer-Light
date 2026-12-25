@@ -363,6 +363,13 @@ function telemetryChange(current, baseline) {
   return Number.isFinite(change) ? change : null;
 }
 
+function moneySupplyChange(current, baseline) {
+  const currentValue = telemetryNumber(current);
+  const baselineValue = telemetryNumber(baseline && typeof baseline === 'object' ? baseline.value : baseline);
+  if (currentValue === null || baselineValue === null) return null;
+  return Math.round(currentValue * 100000000) - Math.round(baselineValue * 100000000);
+}
+
 function exchangeTelemetryChange(ticker) {
   const change = telemetryNumber(ticker?.change24hPct);
   if (change === null) return null;
@@ -1212,7 +1219,7 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: telemetryChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
     { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), note: 'proof-of-stake target' },
     { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), change24hPct: telemetryChange(status.network?.connections, baselines?.network?.connections), note: 'live node sessions' },
