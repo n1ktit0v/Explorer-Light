@@ -11035,10 +11035,13 @@ span.identity-value-short { display: none; }
   }
 
   .network-map-rail {
+    position: relative;
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding-top: 14px;
+    padding-bottom: 14px;
   }
 
   .network-map-rail-left {
@@ -11063,6 +11066,10 @@ span.identity-value-short { display: none; }
   }
 
   .network-map-rail-left .map-tour-controls {
+    position: absolute;
+    right: 0;
+    bottom: 14px;
+    left: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -11090,6 +11097,9 @@ span.identity-value-short { display: none; }
   }
 
   .network-map-rail-right .network-map-controls button.map-reset-view {
+    position: absolute;
+    right: 0;
+    bottom: 14px;
     box-sizing: border-box;
     width: 100%;
     padding-inline: 6px;
