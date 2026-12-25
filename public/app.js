@@ -2048,8 +2048,8 @@ function bindPeerChart() {
   };
   segments.forEach((segment) => {
     const index = segment.dataset.peerSeg;
-    segment.addEventListener('pointerenter', () => select(index));
-    segment.addEventListener('pointerleave', restore);
+    segment.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
+    segment.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     segment.addEventListener('click', () => {
       pinnedIndex = index;
       select(index);
@@ -2057,8 +2057,8 @@ function bindPeerChart() {
   });
   app.querySelectorAll('.peer-version-head[data-peer-seg]').forEach((head) => {
     const index = head.dataset.peerSeg;
-    head.addEventListener('pointerenter', () => select(index));
-    head.addEventListener('pointerleave', restore);
+    head.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
+    head.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     head.addEventListener('click', (event) => {
       if (event.target.closest?.('a, button, input, select, textarea')) return;
       pinnedIndex = index;

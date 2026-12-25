@@ -12,7 +12,8 @@ test('peer donut and version rows pin selections and clear on blank clicks', asy
   assert.ok(app.includes("'<aside class=\"peer-chart-col\">' + donut + '<div class=\"peer-chart-selection\" aria-live=\"polite\" hidden></div></aside>"));
   assert.ok(app.includes('data-peer-version='));
   assert.ok(bind.includes("segment.addEventListener('pointerenter'"));
-  assert.ok(bind.includes("segment.addEventListener('pointerleave', restore)"));
+  assert.ok(bind.includes("segment.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
+  assert.ok(bind.includes("segment.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
   assert.ok(bind.includes("segment.addEventListener('click'"));
   assert.ok(bind.includes('pinnedIndex'));
   assert.ok(app.includes('let clearPeerPin = null;'));
@@ -23,6 +24,8 @@ test('peer donut and version rows pin selections and clear on blank clicks', asy
   assert.ok(bind.includes("selection.classList.remove('is-current', 'is-outdated')"));
   assert.ok(bind.includes("versionAtLeast(version, 0, 13, 0) ? 'is-current' : 'is-outdated'"));
   assert.ok(bind.includes("head.addEventListener('pointerenter'"));
+  assert.ok(bind.includes("head.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
+  assert.ok(bind.includes("head.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
   assert.ok(bind.includes("head.addEventListener('click'"));
   assert.ok(bind.includes("event.target.closest?.('a, button, input, select, textarea')"));
   assert.ok(css.includes('.peer-chart-selection { height: 1.5em; margin: .75rem 0 0;'));
