@@ -25,6 +25,7 @@ let pageGeneration = 0;
 let clearRichlistPin = null;
 let clearMinersPin = null;
 let clearPeerPin = null;
+let disposeRichlistFullscreen = null;
 let disposeMap = null;
 // basemap: <img src="/api/map-svg"> (azimuthal equidistant, north pole)
 
@@ -1648,6 +1649,7 @@ function wealthDistributionHtml(data) {
     + '</svg>';
   return '<section class="richlist-distribution" aria-label="Wealth distribution">'
     + '<div class="richlist-donut-selection" aria-live="polite" hidden></div>'
+    + '<div class="richlist-distribution-actions"><button type="button" class="richlist-fullscreen-toggle" aria-pressed="false" aria-label="Show wealth distribution fullscreen">Full screen</button></div>'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div></section>';
@@ -1738,6 +1740,31 @@ function bindWealthDonut() {
       pin(() => selectRow(row));
     });
   });
+  const fullscreenButton = section.querySelector('.richlist-fullscreen-toggle');
+  let fullscreenOpen = false;
+  const setFullscreen = (open) => {
+    fullscreenOpen = open;
+    section.classList.toggle('is-fullscreen', open);
+    document.body.classList.toggle('richlist-fullscreen-open', open);
+    if (fullscreenButton) {
+      fullscreenButton.textContent = open ? 'Exit full screen' : 'Full screen';
+      fullscreenButton.setAttribute('aria-pressed', String(open));
+      fullscreenButton.setAttribute('aria-label', open ? 'Exit wealth distribution fullscreen' : 'Show wealth distribution fullscreen');
+    }
+  };
+  const onFullscreenKeydown = (event) => {
+    if (event.key === 'Escape' && fullscreenOpen) {
+      event.preventDefault();
+      setFullscreen(false);
+    }
+  };
+  fullscreenButton?.addEventListener('click', () => setFullscreen(!fullscreenOpen));
+  document.addEventListener('keydown', onFullscreenKeydown);
+  disposeRichlistFullscreen = () => {
+    document.removeEventListener('keydown', onFullscreenKeydown);
+    setFullscreen(false);
+    disposeRichlistFullscreen = null;
+  };
 }
 
 function richlistPercent(balanceSatoshis, totalSatoshis) {
@@ -3417,6 +3444,7 @@ async function renderMovements() {
     '</div>';
 }
 async function route(background = false) {
+  disposeRichlistFullscreen?.();
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
   const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses' })[section] || section;

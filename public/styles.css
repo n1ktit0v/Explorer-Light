@@ -9889,6 +9889,62 @@ html[data-layout-theme="original"] .original-page-status {
 
 .richlist-distribution { margin: 2rem 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
+.richlist-distribution-actions { display: flex; justify-content: flex-end; margin: -6px 0 8px; }
+.richlist-fullscreen-toggle {
+  appearance: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.richlist-fullscreen-toggle:hover,
+.richlist-fullscreen-toggle:focus-visible { color: var(--text); border-color: var(--green-hot); }
+.richlist-fullscreen-toggle:focus-visible { outline: 2px solid var(--green-hot); outline-offset: 2px; }
+body.richlist-fullscreen-open { overflow: hidden; }
+.richlist-content .richlist-distribution.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(280px, .9fr) minmax(320px, 1.1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "actions actions" "selection selection" "donut table";
+  align-items: center;
+  gap: 16px 32px;
+  margin: 0;
+  padding: 24px;
+  overflow: auto;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel-solid);
+}
+.richlist-content .richlist-distribution.is-fullscreen .richlist-distribution-actions { grid-area: actions; align-self: start; margin: 0; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-donut-selection { grid-area: selection; min-height: 1.5em; height: auto; margin: 0; font-size: 14px; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut { grid-area: donut; min-width: 0; margin: 0; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut .peer-version-chart { width: min(40vw, 60vh); max-width: 520px; }
+.richlist-content .richlist-distribution.is-fullscreen > .richlist-scroll { grid-area: table; min-width: 0; align-self: center; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-table th { padding: 12px 8px; font-size: 11px; }
+.richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-table td { padding: 12px 8px; font-size: 14px; }
+@media (max-width: 700px) {
+  .richlist-content .richlist-distribution.is-fullscreen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "actions" "selection" "donut" "table";
+    align-content: start;
+    gap: 12px;
+    padding: 16px;
+  }
+  .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-donut .peer-version-chart { width: min(78vw, 38vh); }
+  .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-table th,
+  .richlist-content .richlist-distribution.is-fullscreen .richlist-wealth-table td { padding: 8px 4px; font-size: 12px; }
+}
 .richlist-wealth-table { margin-top: 0; }
 .richlist-donut-selection { height: 1.5em; margin: 0 0 .75rem; overflow: hidden; color: var(--donut-segment-color, var(--text)); font: 12px/1.5 var(--mono); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .richlist-donut-selection[hidden] { display: block; visibility: hidden; }

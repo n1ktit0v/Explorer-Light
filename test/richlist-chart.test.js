@@ -91,3 +91,21 @@ test('donut readout reserves one line without a scrollbar', async () => {
   assert.match(css, /\.richlist-donut-selection\[hidden\]\s*\{[^}]*display: block;[^}]*visibility: hidden;/s);
   assert.ok(css.includes('color: var(--donut-segment-color, var(--text));'));
 });
+
+test('wealth distribution fullscreen toggle supports Escape and route cleanup', async () => {
+  const start = source.indexOf('function wealthDistributionHtml(');
+  const end = source.indexOf('function richlistPercent(', start);
+  const segment = source.slice(start, end);
+  assert.ok(segment.includes('class="richlist-fullscreen-toggle"'));
+  assert.ok(segment.includes('aria-pressed="false"'));
+  assert.ok(segment.includes("event.key === 'Escape'"));
+  assert.ok(segment.includes("section.classList.toggle('is-fullscreen', open)"));
+  assert.ok(segment.includes("document.body.classList.toggle('richlist-fullscreen-open', open)"));
+  assert.ok(segment.includes('disposeRichlistFullscreen = () =>'));
+  const route = source.slice(source.indexOf('async function route('));
+  assert.ok(route.slice(0, 200).includes('disposeRichlistFullscreen?.();'));
+  const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 1000;[^}]*grid-template-areas:[^}]*max-height: none;[^}]*background: var\(--panel-solid\);/s);
+  assert.match(css, /body\.richlist-fullscreen-open\s*\{[^}]*overflow: hidden;/s);
+  assert.match(css, /@media \(max-width: 700px\)\s*\{\s*\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*grid-template-areas: "actions" "selection" "donut" "table";/s);
+});
