@@ -36,7 +36,7 @@ test('home and blocks evenly space desktop columns around the consensus badge', 
   assert.ok(!css.includes('calc(150px + 2ch)'));
 });
 
-test('consensus badges open the Network miners anchor', async () => {
+test('consensus badges and window controls open the same Network miners anchor', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const badge = app.indexOf('\'<a class="tape-consensus tape-\'');
@@ -45,7 +45,8 @@ test('consensus badges open the Network miners anchor', async () => {
   assert.match(tag, /href="\/network#miners"/);
   assert.match(tag, /aria-label="Open Miners in Network"/);
   assert.ok(app.includes('<section class="ledger-section miners-section" id="miners">'));
-  assert.match(app, /if \(location\.hash === '#miners'\) \{\n    document\.getElementById\('miners'\)\?\.scrollIntoView/);
+  assert.match(app, /if \(location\.hash === '#miners' \|\| new URLSearchParams\(location\.search\)\.has\('window'\)\) \{\n    document\.getElementById\('miners'\)\?\.scrollIntoView/);
+  assert.ok(!app.includes("document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView"));
   assert.ok(css.includes('#activity, #unspent, #miners { scroll-margin-top: 100px; }'));
   assert.ok(css.includes('#activity, #unspent, #miners { scroll-margin-top: 160px; }'));
 });

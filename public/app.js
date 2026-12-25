@@ -3251,10 +3251,8 @@ async function renderNetworkHealth() {
     })() + '</section>';
   bindMinersChart();
   bindPeerChart();
-  if (location.hash === '#miners') {
+  if (location.hash === '#miners' || new URLSearchParams(location.search).has('window')) {
     document.getElementById('miners')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if (new URLSearchParams(location.search).has('window')) {
-    document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
