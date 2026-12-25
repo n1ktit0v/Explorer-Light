@@ -9889,6 +9889,13 @@ html[data-layout-theme="original"] .original-page-status {
 
 .richlist-distribution { margin: 2rem 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .richlist-distribution h3 { margin: 0 0 .75rem; }
+.richlist-content .richlist-distribution,
+.richlist-content .richlist-distribution .richlist-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.richlist-content .richlist-distribution::-webkit-scrollbar,
+.richlist-content .richlist-distribution .richlist-scroll::-webkit-scrollbar { display: none; }
 .richlist-donut-head { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 8px; }
 .richlist-donut-head .richlist-donut-selection { flex: 1; min-width: 0; margin: 0; }
 .richlist-fullscreen-toggle {

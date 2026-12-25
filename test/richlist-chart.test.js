@@ -109,5 +109,7 @@ test('wealth distribution fullscreen toggle supports Escape and route cleanup', 
   assert.match(css, /\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 1000;[^}]*grid-template-areas:[^}]*max-height: none;[^}]*background: var\(--panel-solid\);/s);
   assert.match(css, /body\.richlist-fullscreen-open\s*\{[^}]*overflow: hidden;/s);
   assert.match(css, /\.richlist-fullscreen-toggle\s*\{[^}]*width: 20px;[^}]*height: 20px;[^}]*padding: 0;[^}]*border: 0;[^}]*opacity: \.35;/s);
+  assert.match(css, /\.richlist-content \.richlist-distribution,\s*\.richlist-content \.richlist-distribution \.richlist-scroll\s*\{[^}]*scrollbar-width: none;[^}]*-ms-overflow-style: none;/s);
+  assert.ok(css.includes('.richlist-content .richlist-distribution::-webkit-scrollbar'));
   assert.match(css, /@media \(max-width: 700px\)\s*\{\s*\.richlist-content \.richlist-distribution\.is-fullscreen\s*\{[^}]*grid-template-areas: "head" "donut" "table";/s);
 });
