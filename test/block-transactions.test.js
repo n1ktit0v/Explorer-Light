@@ -62,10 +62,12 @@ test('mobile block identities and richlist Last Active have responsive rules', a
   assert.ok(mobile.includes('.block-output-address .identity-value-short { display: none; }'));
 });
 
-test('mobile richlist separators belong to full table rows', async () => {
+test('mobile richlist tables preserve intrinsic column widths and cell separators', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const mobile = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
-  assert.ok(mobile.includes('.richlist-table tbody tr { border-bottom: 1px solid var(--line); }'));
-  assert.ok(mobile.includes('.richlist-table tbody td { border-bottom: 0; }'));
-  assert.ok(mobile.includes('.richlist-table tbody tr:last-child { border-bottom: 0; }'));
+  const start = css.indexOf('@media (max-width: 640px)', css.indexOf('.richlist-main > .richlist-balance-pane .richlist-table'));
+  const end = css.indexOf('@media (max-width: 520px)', start);
+  const mobile = css.slice(start, end);
+  assert.ok(mobile.includes('.richlist-main > .richlist-scroll .richlist-table { width: max-content; min-width: 100%; }'));
+  assert.ok(/\.richlist-table td\s*\{[^}]*border-bottom: 1px solid var\(--line\);/s.test(css));
+  assert.ok(!css.includes('.richlist-table tbody td { border-bottom: 0; }'));
 });
