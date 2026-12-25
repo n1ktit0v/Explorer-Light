@@ -58,4 +58,14 @@ test('mobile block identities and richlist Last Active have responsive rules', a
   assert.ok(mobile.includes('display: block;'));
   assert.ok(mobile.includes('white-space: normal;'));
   assert.ok(mobile.includes('word-break: break-all;'));
+  assert.ok(mobile.includes('.block-output-address .identity-value-full { display: inline; }'));
+  assert.ok(mobile.includes('.block-output-address .identity-value-short { display: none; }'));
+});
+
+test('mobile richlist separators belong to full table rows', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const mobile = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
+  assert.ok(mobile.includes('.richlist-table tbody tr { border-bottom: 1px solid var(--line); }'));
+  assert.ok(mobile.includes('.richlist-table tbody td { border-bottom: 0; }'));
+  assert.ok(mobile.includes('.richlist-table tbody tr:last-child { border-bottom: 0; }'));
 });

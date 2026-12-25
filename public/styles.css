@@ -10800,4 +10800,13 @@ span.identity-value-short { display: none; }
     overflow-wrap: anywhere;
     word-break: break-all;
   }
+
+  .block-output-address .identity-value-full { display: inline; }
+  .block-output-address .identity-value-short { display: none; }
+}
+
+@media (max-width: 640px) {
+  .richlist-table tbody tr { border-bottom: 1px solid var(--line); }
+  .richlist-table tbody td { border-bottom: 0; }
+  .richlist-table tbody tr:last-child { border-bottom: 0; }
 }
