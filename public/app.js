@@ -1673,8 +1673,15 @@ function bindWealthDonut() {
       selection.hidden = !value;
     }
   };
+  let pinnedSegment = null;
+  const restore = () => pinnedSegment ? selectSegment(pinnedSegment) : clear();
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
-    seg.addEventListener('click', () => selectSegment(seg));
+    seg.addEventListener('pointerenter', () => selectSegment(seg));
+    seg.addEventListener('pointerleave', restore);
+    seg.addEventListener('click', () => {
+      pinnedSegment = seg;
+      selectSegment(seg);
+    });
   });
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
@@ -1691,7 +1698,7 @@ function bindWealthDonut() {
         showPct(row.dataset.hoverPct);
       }
     });
-    row.addEventListener('pointerleave', clear);
+    row.addEventListener('pointerleave', restore);
   });
 }
 

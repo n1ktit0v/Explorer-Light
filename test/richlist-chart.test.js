@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut uses segment tooltips and clears its readout with the center', () => {
+test('wealth donut shows segment tooltips on hover and click above the chart', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -53,13 +53,16 @@ test('wealth donut uses segment tooltips and clears its readout with the center'
   assert.ok(html.includes('Ranks 6–10'));
   assert.ok(html.includes('data-seg-label="Outside top 100"'));
   const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
+  assert.ok(bind.includes("seg.addEventListener('pointerenter'"));
+  assert.ok(bind.includes("seg.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("seg.addEventListener('click'"));
+  assert.ok(bind.includes('pinnedSegment'));
+  assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("seg.querySelector('title')?.textContent"));
   assert.ok(bind.includes("selection.textContent = '';"));
   assert.ok(bind.includes("selection.title = '';"));
   assert.ok(bind.includes('selection.title = value;'));
   assert.ok(bind.includes('selection.hidden = true;'));
-  assert.ok(!bind.includes('restoreSelection'));
 });
 
 test('donut readout reserves one line without a scrollbar', async () => {
