@@ -1834,13 +1834,43 @@ function bindMinersChart() {
   if (!section) return;
   const slices = section.querySelectorAll('[data-miner-slice]');
   if (!slices.length) return;
-  const clear = () => slices.forEach((el) => el.classList.remove('is-selected'));
-  section.querySelectorAll('.miners-legend [data-miner-slice]').forEach((item) => {
-    item.addEventListener('pointerenter', () => {
-      const index = item.dataset.minerSlice;
-      slices.forEach((el) => el.classList.toggle('is-selected', el.dataset.minerSlice === index));
+  const legendItems = section.querySelectorAll('.miners-legend [data-miner-slice]');
+  const labelFor = (item) => item.querySelector('a, span:not(.miners-dot)');
+  let pinnedIndex = null;
+  const clear = () => {
+    slices.forEach((el) => el.classList.remove('is-selected'));
+    legendItems.forEach((item) => {
+      const label = labelFor(item);
+      if (!label) return;
+      label.classList.remove('is-selected');
+      [...label.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.remove(name));
     });
-    item.addEventListener('pointerleave', clear);
+  };
+  const select = (index) => {
+    clear();
+    slices.forEach((el) => el.classList.toggle('is-selected', el.dataset.minerSlice === index));
+    const item = section.querySelector('.miners-legend [data-miner-slice="' + index + '"]');
+    const label = item ? labelFor(item) : null;
+    const dot = item?.querySelector('.miners-dot');
+    if (label && dot) {
+      label.classList.add('is-selected');
+      [...dot.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.add(name));
+    }
+  };
+  const restore = () => pinnedIndex === null ? clear() : select(pinnedIndex);
+  section.querySelectorAll('.miners-donut circle[data-miner-slice]').forEach((circle) => {
+    const index = circle.dataset.minerSlice;
+    circle.addEventListener('pointerenter', () => select(index));
+    circle.addEventListener('pointerleave', restore);
+    circle.addEventListener('click', () => {
+      pinnedIndex = index;
+      select(index);
+    });
+  });
+  legendItems.forEach((item) => {
+    const index = item.dataset.minerSlice;
+    item.addEventListener('pointerenter', () => select(index));
+    item.addEventListener('pointerleave', restore);
   });
 }
 
