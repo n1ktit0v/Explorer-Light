@@ -17,7 +17,7 @@ test('home miner addresses stay on one line without truncation', async () => {
   assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
 
-test('home and blocks place the consensus badge before the full miner address', async () => {
+test('home and blocks center the consensus badge without extra space after the hash on desktop', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const hash = app.indexOf('\'<code class="tape-hash"><a href="/block/\'');
@@ -28,6 +28,10 @@ test('home and blocks place the consensus badge before the full miner address', 
   assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px auto 50px max-content; }'));
   assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px auto 44px max-content; }'));
   assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px auto 42px max-content; gap: 6px; }'));
+  assert.ok(css.includes(row + ' > .tape-hash:not(.tape-miner) {'));
+  assert.ok(css.includes('justify-content: flex-end;'));
+  assert.ok(css.includes(row + ' > .tape-hash:not(.tape-miner) > a {'));
+  assert.ok(css.includes('text-overflow: ellipsis;'));
   assert.ok(!css.includes('calc(215px + 2ch)'));
   assert.ok(!css.includes('calc(170px + 2ch)'));
   assert.ok(!css.includes('calc(150px + 2ch)'));
