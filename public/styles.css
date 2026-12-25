@@ -10822,5 +10822,18 @@ span.identity-value-short { display: none; }
   body[data-page="home"] .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px auto calc(150px + 2ch) 42px; }
 }
 @media (max-width: 700px) {
-  body[data-page="home"] .chain-tape-row > .tape-miner.tape-hash { left: -2ch; width: calc(100% + 2ch); max-width: none; }
+  body[data-page="home"] .chain-tape-row {
+    grid-template-columns: 30px 72px 66px 42px 52px max-content 48px;
+    width: max-content;
+    min-width: max(540px, 100%);
+  }
+  body[data-page="home"] .chain-tape-row > .tape-miner.tape-hash {
+    left: 0;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
 }
