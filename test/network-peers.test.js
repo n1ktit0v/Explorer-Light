@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('peer donut hovers and clicks show a color-coded version below the chart', async () => {
+test('peer donut shows versions on hover and click and clears its pin on blank clicks', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const start = app.indexOf('function bindPeerChart()');
@@ -15,6 +15,9 @@ test('peer donut hovers and clicks show a color-coded version below the chart', 
   assert.ok(bind.includes("segment.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("segment.addEventListener('click'"));
   assert.ok(bind.includes('pinnedIndex'));
+  assert.ok(app.includes('let clearPeerPin = null;'));
+  assert.ok(bind.includes('clearPeerPin = () => {'));
+  assert.ok(bind.includes('    pinnedIndex = null;\n    clear();'));
   assert.ok(bind.includes('segment.dataset.peerVersion'));
   assert.ok(bind.includes('selection.hidden = !version'));
   assert.ok(bind.includes("selection.classList.remove('is-current', 'is-outdated')"));

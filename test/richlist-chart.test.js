@@ -56,8 +56,10 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
   const globalClick = source.slice(source.indexOf("document.addEventListener('click', async (event) => {"), source.indexOf('function addressPager'));
   assert.ok(source.includes('let clearRichlistPin = null;'));
-  assert.ok(globalClick.includes("'a, button, input, select, textarea, tr, circle[data-seg-ring]'"));
+  assert.ok(globalClick.includes("'a, button, input, select, textarea, tr, circle[data-seg-ring], [data-miner-slice], [data-peer-seg]'"));
   assert.ok(globalClick.includes('clearRichlistPin?.();'));
+  assert.ok(globalClick.includes('clearMinersPin?.();'));
+  assert.ok(globalClick.includes('clearPeerPin?.();'));
   assert.ok(bind.includes('clearRichlistPin = () => {'));
   assert.ok(bind.includes("seg.addEventListener('pointerenter'"));
   assert.ok(bind.includes("seg.addEventListener('pointerleave', restore)"));
