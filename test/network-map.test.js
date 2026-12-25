@@ -272,3 +272,13 @@ test('tour location is a top-center canvas overlay visible only while touring', 
   assert.match(css, /\.map-tour-location\[hidden\]\s*\{[^}]*display: none;/s);
   assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)\s*\{\s*\.map-tour-location\s*\{[^}]*top: 50px;/s);
 });
+
+test('tour and reset buttons share the same visual treatment', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.map-reset-view,\s*#map-tour-toggle\s*\{[^}]*border: 1px solid var\(--line-strong\);[^}]*background: var\(--panel-solid\);[^}]*font: 800 11px\/1 var\(--mono\);[^}]*box-shadow: 0 8px 24px rgba\(0, 0, 0, \.24\);/s);
+  assert.match(css, /\.map-tour-controls\s*\{[^}]*padding: 0;[^}]*border: 0;[^}]*background: transparent;[^}]*box-shadow: none;/s);
+  assert.match(css, /#map-tour-toggle\s*\{[^}]*min-width: 75px;[^}]*height: 36px;[^}]*padding: 1px 9px;/s);
+  assert.match(css, /\.network-map-rail-left \.map-tour-controls\s*\{[^}]*left: auto;[^}]*width: 88px;[^}]*padding: 0;/s);
+  assert.match(css, /\.network-map-rail-left \.map-tour-controls #map-tour-toggle\s*\{[^}]*width: 100%;[^}]*padding-inline: 6px;/s);
+  assert.match(css, /@media \(max-width: 720px\)\s*\{\s*#map-tour-toggle\s*\{[^}]*height: 34px;/s);
+});
