@@ -1221,8 +1221,8 @@ async function renderHome() {
 
   const telemetry = telemetryRail([
     { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
-    { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), trendResponse: 0.5, note: 'proof-of-stake target' },
-    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), trendResponse: 0.5, note: 'proof-of-work target' },
+    { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), trendResponse: 0.2, note: 'proof-of-stake target' },
+    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), trendResponse: 0.2, note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), change24hPct: telemetryChange(status.network?.connections, baselines?.network?.connections), note: 'live node sessions' },
     { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), change24hPct: telemetryChange(market?.priceUsdt, baselines?.reference?.priceUsdt), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
     { label: 'MARKET CAP', renderValue: () => marketCapValue(market, false), change24hPct: telemetryChange(market?.marketCapUsdt, baselines?.reference?.marketCapUsdt), note: 'USDT estimate' }

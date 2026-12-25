@@ -79,29 +79,30 @@ test('telemetry indicator scales arrows and renders zero as a dot', async () => 
   assert.ok(!up.includes('style='));
 });
 
-test('difficulty indicators halve arrow growth response without changing the reported percentage', async () => {
+test('difficulty arrows double in length at 500 percent without changing the reported percentage', async () => {
   const context = await trendContext();
   const indicator = (value, response) => vm.runInContext(`telemetryIndicator(${JSON.stringify(value)}, ${JSON.stringify(response)})`, context);
-  const standard = indicator(100, 1);
-  const reduced = indicator(100, 0.5);
-  assert.ok(standard.includes('width="20"'));
-  assert.ok(reduced.includes('width="15"'));
+  const standard = indicator(500, 1);
+  const reduced = indicator(500, 0.2);
+  assert.ok(standard.includes('width="60"'));
+  assert.ok(reduced.includes('width="20"'));
   assert.ok(reduced.includes('telemetry-trend-up'));
-  assert.ok(reduced.includes('+100.00%'));
-  assert.ok(indicator(-100, 0.5).includes('width="15"'));
-  assert.ok(indicator(0, 0.5).includes('telemetry-trend-flat'));
-  const rail = vm.runInContext(`telemetryRail([{ label: 'POW DIFFICULTY', value: '0.00320203', change24hPct: 100, trendResponse: 0.5, note: 'proof-of-work target' }])`, context);
-  assert.ok(rail.includes('width="15"'));
-  assert.ok(rail.includes('+100.00%'));
-  const posRail = vm.runInContext(`telemetryRail([{ label: 'POS DIFFICULTY', value: '0.00024414', change24hPct: 100, trendResponse: 0.5, note: 'proof-of-stake target' }])`, context);
-  assert.ok(posRail.includes('width="15"'));
-  assert.ok(posRail.includes('+100.00%'));
+  assert.ok(reduced.includes('+500.00%'));
+  assert.ok(indicator(100, 0.2).includes('width="12"'));
+  assert.ok(indicator(-500, 0.2).includes('width="20"'));
+  assert.ok(indicator(0, 0.2).includes('telemetry-trend-flat'));
+  const rail = vm.runInContext(`telemetryRail([{ label: 'POW DIFFICULTY', value: '0.00488766', change24hPct: 500, trendResponse: 0.2, note: 'proof-of-work target' }])`, context);
+  assert.ok(rail.includes('width="20"'));
+  assert.ok(rail.includes('+500.00%'));
+  const posRail = vm.runInContext(`telemetryRail([{ label: 'POS DIFFICULTY', value: '0.00024414', change24hPct: 500, trendResponse: 0.2, note: 'proof-of-stake target' }])`, context);
+  assert.ok(posRail.includes('width="20"'));
+  assert.ok(posRail.includes('+500.00%'));
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const home = source.slice(source.indexOf('async function renderHome()'), source.indexOf('const tape =', source.indexOf('async function renderHome()')));
   const pow = home.match(/\{ label: 'POW DIFFICULTY'[^\n]+/)?.[0] || '';
   const pos = home.match(/\{ label: 'POS DIFFICULTY'[^\n]+/)?.[0] || '';
-  assert.ok(pow.includes('trendResponse: 0.5'));
-  assert.ok(pos.includes('trendResponse: 0.5'));
+  assert.ok(pow.includes('trendResponse: 0.2'));
+  assert.ok(pos.includes('trendResponse: 0.2'));
 });
 
 test('exchange zero is not trusted without an old 24h value', async () => {
