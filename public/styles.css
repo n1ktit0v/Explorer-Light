@@ -11061,8 +11061,12 @@ span.identity-value-short { display: none; }
     max-width: none;
   }
 
-  .network-map-rail-left .network-map-controls {
-    justify-items: end;
+  .network-map-rail-left .map-zoom-level {
+    align-self: flex-end;
+    box-sizing: border-box;
+    width: 88px;
+    padding-inline: 4px;
+    text-align: center;
   }
 
   .network-map-rail-left .map-tour-controls {
@@ -11085,11 +11089,8 @@ span.identity-value-short { display: none; }
     white-space: normal;
   }
 
-  .network-map-rail-right .map-zoom-level {
-    box-sizing: border-box;
-    width: 100%;
-    padding-inline: 4px;
-    text-align: center;
+  .network-map-rail-right .network-map-controls.network-map-fullscreen-controls {
+    justify-items: start;
   }
 
   .network-map-rail-right .network-map-controls {

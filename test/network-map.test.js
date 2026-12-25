@@ -223,11 +223,18 @@ test('map fullscreen is available on coarse pointers and has a cleaned-up fallba
 test('desktop map controls use side rails without changing the mobile overlay', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const leftRailStart = app.indexOf('<div class="network-map-rail network-map-rail-left"');
   const canvasStart = app.indexOf('<div id="network-map-canvas"');
   const rightRailStart = app.indexOf('<div class="network-map-rail network-map-rail-right"');
   const canvasMarkup = app.slice(canvasStart, rightRailStart);
-  assert.ok(canvasStart > app.indexOf('<div class="network-map-rail network-map-rail-left"'));
+  const leftRailMarkup = app.slice(leftRailStart, canvasStart);
+  const rightRailMarkup = app.slice(rightRailStart, app.indexOf('  const canvas =', rightRailStart));
+  assert.ok(canvasStart > leftRailStart);
   assert.ok(rightRailStart > canvasStart);
+  assert.ok(leftRailMarkup.includes('id="map-zoom-level"'));
+  assert.ok(!leftRailMarkup.includes('id="map-fullscreen"'));
+  assert.ok(rightRailMarkup.includes('id="map-fullscreen"'));
+  assert.ok(!rightRailMarkup.includes('id="map-zoom-level"'));
   for (const control of ['map-fullscreen', 'map-tour-toggle', 'map-zoom-level', 'map-reset-view', 'data-map-zoom="in"', 'data-map-zoom="out"']) {
     assert.ok(!canvasMarkup.includes(control), control + ' must be outside the canvas markup');
   }
@@ -237,7 +244,8 @@ test('desktop map controls use side rails without changing the mobile overlay', 
   assert.ok(css.includes('max-width: calc((100vh - 280px) * 1.265 + 272px);'));
   assert.ok(css.includes('max-width: calc(100vh + 272px);'));
   assert.ok(css.includes('max-width: calc((100vh - 90px) + 272px);'));
-  assert.match(css, /\.network-map-rail-left \.network-map-controls\s*\{[^}]*justify-items: end;/s);
+  assert.match(css, /\.network-map-rail-left \.map-zoom-level\s*\{[^}]*align-self: flex-end;/s);
+  assert.match(css, /\.network-map-rail-right \.network-map-controls\.network-map-fullscreen-controls\s*\{[^}]*justify-items: start;/s);
   assert.match(css, /\.network-map-rail\s*\{[^}]*align-self: stretch;/s);
   assert.match(css, /\.network-map-rail-left \.map-tour-controls\s*\{[^}]*position: absolute;[^}]*bottom: 14px;/s);
   assert.match(css, /\.network-map-rail-right \.network-map-controls button\.map-reset-view\s*\{[^}]*position: absolute;[^}]*bottom: 14px;/s);
