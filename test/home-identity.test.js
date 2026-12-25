@@ -17,12 +17,17 @@ test('home miner addresses stay on one line without truncation', async () => {
   assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
 
-test('home and blocks address columns fit the full miner address on desktop', async () => {
+test('home and blocks place the consensus badge before the full miner address', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const hash = app.indexOf('\'<code class="tape-hash"><a href="/block/\'');
+  const badge = app.indexOf('\'<span class="tape-consensus tape-\'', hash);
+  const miner = app.indexOf('(block.miner ? \'<code class="tape-hash tape-miner">', hash);
+  assert.ok(hash >= 0 && badge > hash && miner > badge);
   const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
-  assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px auto max-content 50px; }'));
-  assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px auto max-content 44px; }'));
-  assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px auto max-content 42px; gap: 6px; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px auto 50px max-content; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px auto 44px max-content; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px auto 42px max-content; gap: 6px; }'));
   assert.ok(!css.includes('calc(215px + 2ch)'));
   assert.ok(!css.includes('calc(170px + 2ch)'));
   assert.ok(!css.includes('calc(150px + 2ch)'));
@@ -33,7 +38,7 @@ test('home and blocks mobile addresses stay on one line without truncation', asy
   const mobile = css.slice(css.lastIndexOf('@media (max-width: 700px)'));
   const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
   assert.ok(mobile.includes(row + ' {'));
-  assert.ok(mobile.includes('grid-template-columns: 30px 72px 66px 42px 52px max-content 48px;'));
+  assert.ok(mobile.includes('grid-template-columns: 30px 72px 66px 42px 52px 48px max-content;'));
   assert.ok(mobile.includes('width: max-content;'));
   assert.ok(mobile.includes('min-width: max(540px, 100%);'));
   assert.ok(mobile.includes(row + ' > .tape-miner.tape-hash {'));

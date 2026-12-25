@@ -10813,17 +10813,17 @@ span.identity-value-short { display: none; }
 }
 
 @media (min-width: 1121px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 50px 110px 84px 62px 94px auto max-content 50px; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 50px 110px 84px 62px 94px auto 50px max-content; }
 }
 @media (min-width: 901px) and (max-width: 1120px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 46px 100px 76px 56px 84px auto max-content 44px; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 46px 100px 76px 56px 84px auto 44px max-content; }
 }
 @media (min-width: 701px) and (max-width: 900px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px auto max-content 42px; gap: 6px; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px auto 42px max-content; gap: 6px; }
 }
 @media (max-width: 700px) {
   :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row {
-    grid-template-columns: 30px 72px 66px 42px 52px max-content 48px;
+    grid-template-columns: 30px 72px 66px 42px 52px 48px max-content;
     width: max-content;
     min-width: max(540px, 100%);
   }
