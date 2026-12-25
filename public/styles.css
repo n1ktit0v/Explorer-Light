@@ -10813,18 +10813,17 @@ span.identity-value-short { display: none; }
 }
 
 @media (min-width: 1121px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 50px 110px 84px 62px 94px auto 50px max-content; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 50px 110px 84px 62px 94px minmax(0, max-content) max-content max-content; justify-content: space-between; }
 }
 @media (min-width: 901px) and (max-width: 1120px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 46px 100px 76px 56px 84px auto 44px max-content; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 46px 100px 76px 56px 84px minmax(0, max-content) max-content max-content; justify-content: space-between; }
 }
 @media (min-width: 701px) and (max-width: 900px) {
-  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px auto 42px max-content; gap: 6px; }
+  :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px minmax(0, max-content) max-content max-content; gap: 6px; justify-content: space-between; }
 }
 @media (min-width: 701px) {
   :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row > .tape-hash:not(.tape-miner) {
-    display: flex;
-    justify-content: flex-end;
+    display: block;
   }
   :is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row > .tape-hash:not(.tape-miner) > a {
     display: block;

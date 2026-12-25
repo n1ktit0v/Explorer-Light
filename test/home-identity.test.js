@@ -17,7 +17,7 @@ test('home miner addresses stay on one line without truncation', async () => {
   assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
 
-test('home and blocks center the consensus badge without extra space after the hash on desktop', async () => {
+test('home and blocks evenly space desktop columns around the consensus badge', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const hash = app.indexOf('\'<code class="tape-hash"><a href="/block/\'');
@@ -25,11 +25,10 @@ test('home and blocks center the consensus badge without extra space after the h
   const miner = app.indexOf('(block.miner ? \'<code class="tape-hash tape-miner">', hash);
   assert.ok(hash >= 0 && badge > hash && miner > badge);
   const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
-  assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px auto 50px max-content; }'));
-  assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px auto 44px max-content; }'));
-  assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px auto 42px max-content; gap: 6px; }'));
-  assert.ok(css.includes(row + ' > .tape-hash:not(.tape-miner) {'));
-  assert.ok(css.includes('justify-content: flex-end;'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px minmax(0, max-content) max-content max-content; justify-content: space-between; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px minmax(0, max-content) max-content max-content; justify-content: space-between; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px minmax(0, max-content) max-content max-content; gap: 6px; justify-content: space-between; }'));
+  assert.ok(css.includes(row + ' > .tape-hash:not(.tape-miner) {\n    display: block;\n  }'));
   assert.ok(css.includes(row + ' > .tape-hash:not(.tape-miner) > a {'));
   assert.ok(css.includes('text-overflow: ellipsis;'));
   assert.ok(!css.includes('calc(215px + 2ch)'));
