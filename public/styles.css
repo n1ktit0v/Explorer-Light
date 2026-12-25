@@ -4788,15 +4788,11 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
   z-index: 1;
   flex: none;
   cursor: pointer;
-  color: #809486;
-  font-size: 10px;
-  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.tape-miner:hover { color: var(--text); }
 
 .miners-top { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
 .miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
@@ -10773,6 +10769,7 @@ html[data-color-theme="light"] .block-tx-group + .block-tx-group {
   .chain-tape-row > .tape-node { display: grid; }
   .chain-tape-row > .tape-stat { display: grid; }
   .chain-tape-row > .tape-hash { display: none; }
+  .chain-tape-row > .tape-miner { display: block; }
 }
 
 span.identity-value-short { display: none; }
