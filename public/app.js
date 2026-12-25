@@ -1292,7 +1292,7 @@ async function renderHome() {
   app.innerHTML =
     telemetry +
     '<section class="observatory-strip">' +
-      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong></div>' +
+      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong title="Oldest blocks on the left → newest blocks on the right">Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong></div>' +
       '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
     '</section>' +
     '<section class="ledger-section">' +

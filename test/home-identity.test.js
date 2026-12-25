@@ -81,7 +81,7 @@ test('home rhythm ticks open their corresponding blocks', async () => {
 test('home rhythm direction arrow follows the transactions per block label', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
+  assert.ok(app.includes('<strong title="Oldest blocks on the left → newest blocks on the right">Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
   assert.ok(!app.includes('class="rhythm-direction"'));
   assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 22px;/s);
   const mobileStart = css.indexOf('@media (max-width: 700px)');
