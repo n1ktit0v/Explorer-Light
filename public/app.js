@@ -1889,26 +1889,34 @@ function bindPeerChart() {
       selection.classList.remove('is-current', 'is-outdated');
     }
   };
+  let pinnedIndex = null;
+  const select = (index) => {
+    clear();
+    const segment = [...segments].find((el) => el.dataset.peerSeg === index);
+    if (!segment) return;
+    segment.classList.add('is-selected');
+    const version = segment.dataset.peerVersion || '';
+    if (selection) {
+      if (version) selection.classList.add(versionAtLeast(version, 0, 13, 0) ? 'is-current' : 'is-outdated');
+      selection.textContent = version;
+      selection.title = version;
+      selection.hidden = !version;
+    }
+  };
+  const restore = () => pinnedIndex === null ? clear() : select(pinnedIndex);
   segments.forEach((segment) => {
+    const index = segment.dataset.peerSeg;
+    segment.addEventListener('pointerenter', () => select(index));
+    segment.addEventListener('pointerleave', restore);
     segment.addEventListener('click', () => {
-      clear();
-      segment.classList.add('is-selected');
-      const version = segment.dataset.peerVersion || '';
-      if (selection) {
-        if (version) selection.classList.add(versionAtLeast(version, 0, 13, 0) ? 'is-current' : 'is-outdated');
-        selection.textContent = version;
-        selection.title = version;
-        selection.hidden = !version;
-      }
+      pinnedIndex = index;
+      select(index);
     });
   });
   app.querySelectorAll('.peer-version-head[data-peer-seg]').forEach((head) => {
-    head.addEventListener('pointerenter', () => {
-      clear();
-      const index = head.dataset.peerSeg;
-      segments.forEach((el) => el.classList.toggle('is-selected', el.dataset.peerSeg === index));
-    });
-    head.addEventListener('pointerleave', clear);
+    const index = head.dataset.peerSeg;
+    head.addEventListener('pointerenter', () => select(index));
+    head.addEventListener('pointerleave', restore);
   });
 }
 
