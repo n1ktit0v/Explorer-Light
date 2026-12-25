@@ -66,10 +66,11 @@ test('home and blocks mobile addresses stay on one line without truncation', asy
 test('home rhythm ticks open their corresponding blocks', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const start = app.indexOf('const rhythm = blocks.slice().reverse()');
+  const start = app.indexOf('const rhythm = blocks.slice()');
   const end = app.indexOf('const newestHeight', start);
   assert.ok(start >= 0 && end > start);
   const rhythm = app.slice(start, end);
+  assert.ok(!rhythm.includes('.reverse()'));
   assert.ok(rhythm.includes('<a class="rhythm-tick level-'));
   assert.ok(rhythm.includes('href="/block/\' + encodeURIComponent(block.height) + \'"'));
   assert.ok(rhythm.includes('aria-label="Open block '));
@@ -81,7 +82,7 @@ test('home rhythm ticks open their corresponding blocks', async () => {
 test('home rhythm direction arrow follows the transactions per block label', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
+  assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Newest to oldest, left to right">→</b></strong>'));
   assert.ok(!app.includes('<strong title="Oldest blocks on the left'));
   assert.ok(!app.includes('class="rhythm-direction"'));
   assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 22px;/s);
@@ -94,7 +95,7 @@ test('home rhythm direction arrow follows the transactions per block label', asy
 test('home rhythm ticks have visible compact time markers', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const start = app.indexOf('const rhythmTimes = blocks.slice().reverse()');
+  const start = app.indexOf('const rhythmTimes = blocks.slice()');
   const end = app.indexOf('const newestHeight', start);
   assert.ok(start >= 0 && end > start);
   assert.ok(app.slice(start, end).includes('timeAgo(block.time, true)'));

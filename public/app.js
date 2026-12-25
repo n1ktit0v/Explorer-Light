@@ -1261,12 +1261,12 @@ async function renderHome() {
     '</div>';
   }).join('');
 
-  const rhythm = blocks.slice().reverse().map((block) => {
+  const rhythm = blocks.slice().map((block) => {
     const txCount = Number(block.transactions || 0);
     return '<a class="rhythm-tick level-' + scaleLevel(txCount, maxTx) + '" href="/block/' + encodeURIComponent(block.height) + '" aria-label="Open block ' + esc(block.height) + '" title="Block ' +
       esc(block.height) + ' · ' + number(txCount) + ' transaction' + (txCount === 1 ? '' : 's') + '"></a>';
   }).join('');
-  const rhythmTimes = blocks.slice().reverse().map((block) =>
+  const rhythmTimes = blocks.slice().map((block) =>
     '<span class="rhythm-time">' + esc(timeAgo(block.time, true)) + '</span>'
   ).join('');
 
@@ -1295,7 +1295,7 @@ async function renderHome() {
   app.innerHTML =
     telemetry +
     '<section class="observatory-strip">' +
-      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong></div>' +
+      '<div class="observatory-label"><span>TX / BLOCK</span><em class="observatory-source"><span class="live-dot"></span>MAX: ' + number(maxTx) + ' TX</em><strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Newest to oldest, left to right">→</b></strong></div>' +
       '<div class="rhythm-blocks">' +
         '<div class="rhythm-line" aria-label="Transactions per block on the current chain tape page">' + rhythm + '</div>' +
         '<div class="rhythm-times" aria-hidden="true">' + rhythmTimes + '</div>' +
