@@ -1263,8 +1263,8 @@ async function renderHome() {
 
   const rhythm = blocks.slice().reverse().map((block) => {
     const txCount = Number(block.transactions || 0);
-    return '<i class="rhythm-tick level-' + scaleLevel(txCount, maxTx) + '" title="Block ' +
-      esc(block.height) + ' · ' + number(txCount) + ' transaction' + (txCount === 1 ? '' : 's') + '"></i>';
+    return '<a class="rhythm-tick level-' + scaleLevel(txCount, maxTx) + '" href="/block/' + encodeURIComponent(block.height) + '" aria-label="Open block ' + esc(block.height) + '" title="Block ' +
+      esc(block.height) + ' · ' + number(txCount) + ' transaction' + (txCount === 1 ? '' : 's') + '"></a>';
   }).join('');
 
   const newestHeight = blocks.length ? Number(blocks[0].height) : null;

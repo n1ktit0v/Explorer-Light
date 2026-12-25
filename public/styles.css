@@ -4608,6 +4608,7 @@ tbody tr:hover {
 
 .rhythm-tick {
   display: block;
+  cursor: pointer;
   width: 100%;
   min-height: 4px;
   background: linear-gradient(180deg, var(--green-hot), rgba(89, 205, 108, .18));
@@ -6943,7 +6944,7 @@ body::after {
 }
 
 .rhythm-tick {
-  cursor: help;
+  cursor: pointer;
   min-height: 5px;
 }
 

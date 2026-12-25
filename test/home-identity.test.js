@@ -62,3 +62,18 @@ test('home and blocks mobile addresses stay on one line without truncation', asy
   assert.ok(mobile.includes(row + ' > .tape-miner.tape-hash {'));
   assert.match(mobile, /\.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
+
+test('home rhythm ticks open their corresponding blocks', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('const rhythm = blocks.slice().reverse()');
+  const end = app.indexOf('const newestHeight', start);
+  assert.ok(start >= 0 && end > start);
+  const rhythm = app.slice(start, end);
+  assert.ok(rhythm.includes('<a class="rhythm-tick level-'));
+  assert.ok(rhythm.includes('href="/block/\' + encodeURIComponent(block.height) + \'"'));
+  assert.ok(rhythm.includes('aria-label="Open block '));
+  assert.ok(!rhythm.includes('<i class="rhythm-tick'));
+  assert.match(css, /\.rhythm-tick\s*\{[^}]*display: block;[^}]*cursor: pointer;/s);
+  assert.ok(!/\.rhythm-tick\s*\{[^}]*cursor:\s*help;/s.test(css));
+});
