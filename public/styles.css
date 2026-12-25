@@ -10068,6 +10068,8 @@ body[data-page="addresses"] .ledger-header .address-qr { margin: 0; }
 .peer-panel .peer-snapshot-head { margin-top: 0; }
 .peer-snapshot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
 .peer-chart-col { padding: 14px 0; position: sticky; top: 90px; align-self: start; }
+.peer-chart-selection { height: 1.5em; margin: 0 0 .75rem; overflow: hidden; color: var(--text); font: 12px/1.5 var(--mono); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.peer-chart-selection[hidden] { display: block; visibility: hidden; }
 .peer-version-chart { display: block; width: 224px; margin: 0 auto; }
 .peer-chart-col .peer-chart-segment { transition: stroke-width .12s ease; }
 .peer-chart-col .peer-chart-segment.is-selected { stroke-width: 38; }

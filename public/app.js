@@ -1849,9 +1849,30 @@ function bindPeerChart() {
   if (!chart) return;
   const segments = chart.querySelectorAll('.peer-chart-segment[data-peer-seg]');
   if (!segments.length) return;
-  const clear = () => segments.forEach((el) => el.classList.remove('is-selected'));
+  const selection = chart.querySelector('.peer-chart-selection');
+  const clear = () => {
+    segments.forEach((el) => el.classList.remove('is-selected'));
+    if (selection) {
+      selection.textContent = '';
+      selection.title = '';
+      selection.hidden = true;
+    }
+  };
+  segments.forEach((segment) => {
+    segment.addEventListener('click', () => {
+      clear();
+      segment.classList.add('is-selected');
+      const version = segment.dataset.peerVersion || '';
+      if (selection) {
+        selection.textContent = version;
+        selection.title = version;
+        selection.hidden = !version;
+      }
+    });
+  });
   app.querySelectorAll('.peer-version-head[data-peer-seg]').forEach((head) => {
     head.addEventListener('pointerenter', () => {
+      clear();
       const index = head.dataset.peerSeg;
       segments.forEach((el) => el.classList.toggle('is-selected', el.dataset.peerSeg === index));
     });
@@ -3233,7 +3254,7 @@ async function renderNetworkHealth() {
         const midAngle = (arcOffset + share / 2) * 2 * Math.PI - Math.PI / 2;
         const labelX = (80 + radius * Math.cos(midAngle)).toFixed(1);
         const labelY = (80 + radius * Math.sin(midAngle)).toFixed(1);
-        const arc = '<circle data-peer-seg="' + segIndex + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" class="peer-chart-segment"' +
+        const arc = '<circle data-peer-seg="' + segIndex + '" data-peer-version="' + esc(version) + '" cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + versionColor(version) + '" class="peer-chart-segment"' +
           ' stroke-width="32"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-arcOffset * circumference).toFixed(2) + '"' +
           ' transform="rotate(-90 80 80)"><title>' + esc(version) + ' — ' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' (' + number(pct) + '%)</title></circle>' +
@@ -3245,7 +3266,7 @@ async function renderNetworkHealth() {
         '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + number(peers.length) + '</text>' +
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
-        '<aside class="peer-chart-col">' + donut + '</aside></div>' +
+        '<aside class="peer-chart-col"><div class="peer-chart-selection" aria-live="polite" hidden></div>' + donut + '</aside></div>' +
         '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
