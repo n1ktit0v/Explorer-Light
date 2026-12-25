@@ -10804,3 +10804,10 @@ span.identity-value-short { display: none; }
   .block-output-address .identity-value-full { display: inline; }
   .block-output-address .identity-value-short { display: none; }
 }
+
+.chain-tape-row > .tape-miner.tape-hash {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

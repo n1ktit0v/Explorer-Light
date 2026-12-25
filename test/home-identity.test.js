@@ -11,3 +11,8 @@ test('home miner addresses share block hash identity markup and styles', async (
   assert.ok(!/(?:font-family|font-size|font-weight|color)\s*:/.test(minerRule));
   assert.ok(css.includes('.chain-tape-row > .tape-miner { display: block; }'));
 });
+
+test('home miner addresses wrap instead of being truncated', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/s);
+});
