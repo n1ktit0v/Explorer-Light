@@ -1686,10 +1686,11 @@ function bindWealthDonut() {
       selectSegment(seg);
     });
   });
+  const outerSegment = (row) => donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
       if (row.dataset.hoverRing === 'outer') {
-        const seg = donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
+        const seg = outerSegment(row);
         if (seg) selectSegment(seg);
         else clear();
       } else {
@@ -1706,6 +1707,13 @@ function bindWealthDonut() {
       }
     });
     row.addEventListener('pointerleave', restore);
+    row.addEventListener('click', (event) => {
+      if (row.dataset.hoverRing !== 'outer' || event.target.closest?.('a')) return;
+      const seg = outerSegment(row);
+      if (!seg) return;
+      pinnedSegment = seg;
+      selectSegment(seg);
+    });
   });
 }
 

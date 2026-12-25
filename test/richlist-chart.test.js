@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut labels address and Top N rows with matching colors', () => {
+test('wealth donut labels rows and pins address slices clicked outside links', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -59,6 +59,9 @@ test('wealth donut labels address and Top N rows with matching colors', () => {
   assert.ok(bind.includes("seg.addEventListener('click'"));
   assert.ok(bind.includes('pinnedSegment'));
   assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
+  assert.ok(bind.includes("row.addEventListener('click', (event) => {"));
+  assert.ok(bind.includes("event.target.closest?.('a')"));
+  assert.ok(bind.includes('const seg = outerSegment(row);'));
   assert.ok(bind.includes('if (seg) selectSegment(seg);'));
   assert.ok(bind.includes("showLabel(row.dataset.hoverLabel || '', color)"));
   assert.ok(bind.includes('getComputedStyle(dot).color'));
