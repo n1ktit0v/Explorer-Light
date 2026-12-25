@@ -10811,3 +10811,16 @@ span.identity-value-short { display: none; }
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+@media (min-width: 1121px) {
+  body[data-page="home"] .chain-tape-row { grid-template-columns: 50px 110px 84px 62px 94px auto calc(215px + 2ch) 50px; }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  body[data-page="home"] .chain-tape-row { grid-template-columns: 46px 100px 76px 56px 84px auto calc(170px + 2ch) 44px; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  body[data-page="home"] .chain-tape-row { grid-template-columns: 42px 92px 70px 50px 76px auto calc(150px + 2ch) 42px; }
+}
+@media (max-width: 700px) {
+  body[data-page="home"] .chain-tape-row > .tape-miner.tape-hash { left: -2ch; width: calc(100% + 2ch); max-width: none; }
+}

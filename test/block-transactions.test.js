@@ -48,7 +48,8 @@ test('mobile block identities and richlist Last Active have responsive rules', a
   assert.ok(css.includes('span.identity-value-full { display: none; }'));
   assert.ok(css.includes('.richlist-main > .richlist-balance-pane .richlist-table th:nth-child(5)'));
   assert.ok(css.includes('.richlist-main > .richlist-balance-pane .richlist-table td:nth-child(5) { display: none; }'));
-  const mobile = css.slice(css.lastIndexOf('@media (max-width: 700px)'));
+  const blockFlow = css.indexOf('.block-tx-flow { grid-template-columns: minmax(0, 1fr); }');
+  const mobile = css.slice(css.lastIndexOf('@media (max-width: 700px)', blockFlow));
   assert.ok(mobile.includes('.block-tx-flow { grid-template-columns: minmax(0, 1fr); }'));
   assert.ok(mobile.includes('.block-io-arrow { display: none; }'));
   assert.ok(mobile.includes('.block-output-list { margin-left: 0; }'));
