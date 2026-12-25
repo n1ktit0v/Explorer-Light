@@ -1872,22 +1872,24 @@ function bindMinersChart() {
   const clear = () => {
     slices.forEach((el) => el.classList.remove('is-selected'));
     legendItems.forEach((item) => {
-      const label = labelFor(item);
-      if (!label) return;
-      label.classList.remove('is-selected');
-      [...label.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.remove(name));
+      [labelFor(item), item.querySelector('b')].forEach((label) => {
+        if (!label) return;
+        label.classList.remove('is-selected');
+        [...label.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.remove(name));
+      });
     });
   };
   const select = (index) => {
     clear();
     slices.forEach((el) => el.classList.toggle('is-selected', el.dataset.minerSlice === index));
     const item = section.querySelector('.miners-legend [data-miner-slice="' + index + '"]');
-    const label = item ? labelFor(item) : null;
+    const labels = item ? [labelFor(item), item.querySelector('b')] : [];
     const dot = item?.querySelector('.miners-dot');
-    if (label && dot) {
+    labels.forEach((label) => {
+      if (!label || !dot) return;
       label.classList.add('is-selected');
       [...dot.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.add(name));
-    }
+    });
   };
   const restore = () => pinnedIndex === null ? clear() : select(pinnedIndex);
   clearMinersPin = () => {
