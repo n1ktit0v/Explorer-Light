@@ -22,6 +22,7 @@ function esc(value) {
 const pageApiPaths = new Set();
 let refreshResponses = null;
 let pageGeneration = 0;
+let clearRichlistPin = null;
 let disposeMap = null;
 // basemap: <img src="/api/map-svg"> (azimuthal equidistant, north pole)
 
@@ -1678,6 +1679,14 @@ function bindWealthDonut() {
   };
   let pinnedSegment = null;
   const restore = () => pinnedSegment ? selectSegment(pinnedSegment) : clear();
+  clearRichlistPin = () => {
+    if (!section.isConnected) {
+      clearRichlistPin = null;
+      return;
+    }
+    pinnedSegment = null;
+    clear();
+  };
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
     seg.addEventListener('pointerenter', () => selectSegment(seg));
     seg.addEventListener('pointerleave', restore);
@@ -2095,6 +2104,7 @@ function copyButton(value, label) {
 }
 
 document.addEventListener('click', async (event) => {
+  if (!event.target.closest?.('a, button, input, select, textarea, tr, circle[data-seg-ring]')) clearRichlistPin?.();
   const toggle = event.target.closest?.('.peer-version-toggle');
   if (toggle) {
     const rows = toggle.closest('.peer-version-head')?.nextElementSibling;

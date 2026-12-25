@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut labels rows and pins address slices clicked outside links', () => {
+test('wealth donut pins row slices and clears the pin on blank clicks', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -54,10 +54,16 @@ test('wealth donut labels rows and pins address slices clicked outside links', (
   assert.ok(html.includes('data-seg-label="Outside top 100"'));
   assert.ok(html.includes('data-hover-label="Top 10 — 200 42 (20.00%)"'));
   const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
+  const globalClick = source.slice(source.indexOf("document.addEventListener('click', async (event) => {"), source.indexOf('function addressPager'));
+  assert.ok(source.includes('let clearRichlistPin = null;'));
+  assert.ok(globalClick.includes("'a, button, input, select, textarea, tr, circle[data-seg-ring]'"));
+  assert.ok(globalClick.includes('clearRichlistPin?.();'));
+  assert.ok(bind.includes('clearRichlistPin = () => {'));
   assert.ok(bind.includes("seg.addEventListener('pointerenter'"));
   assert.ok(bind.includes("seg.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("seg.addEventListener('click'"));
   assert.ok(bind.includes('pinnedSegment'));
+  assert.ok(bind.includes('    pinnedSegment = null;\n    clear();'));
   assert.ok(bind.includes("row.addEventListener('pointerleave', restore)"));
   assert.ok(bind.includes("row.addEventListener('click', (event) => {"));
   assert.ok(bind.includes("event.target.closest?.('a')"));
