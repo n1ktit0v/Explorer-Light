@@ -12,20 +12,30 @@ test('home miner addresses share block hash identity markup and styles', async (
   assert.ok(css.includes('.chain-tape-row > .tape-miner { display: block; }'));
 });
 
-test('home miner addresses wrap instead of being truncated', async () => {
+test('home miner addresses stay on one line without truncation', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/s);
+  assert.match(css, /\.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
 
-test('home address column expands two characters to the left on desktop', async () => {
+test('home and blocks address columns fit the full miner address on desktop', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(css.includes('calc(215px + 2ch)'));
-  assert.ok(css.includes('calc(170px + 2ch)'));
-  assert.ok(css.includes('calc(150px + 2ch)'));
+  const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
+  assert.ok(css.includes(row + ' { grid-template-columns: 50px 110px 84px 62px 94px auto max-content 50px; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 46px 100px 76px 56px 84px auto max-content 44px; }'));
+  assert.ok(css.includes(row + ' { grid-template-columns: 42px 92px 70px 50px 76px auto max-content 42px; gap: 6px; }'));
+  assert.ok(!css.includes('calc(215px + 2ch)'));
+  assert.ok(!css.includes('calc(170px + 2ch)'));
+  assert.ok(!css.includes('calc(150px + 2ch)'));
 });
 
-test('home mobile addresses stay on one line without truncation', async () => {
+test('home and blocks mobile addresses stay on one line without truncation', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /body\[data-page="home"\] \.chain-tape-row\s*\{[^}]*grid-template-columns: 30px 72px 66px 42px 52px max-content 48px;[^}]*width: max-content;[^}]*min-width: max\(540px, 100%\);/s);
-  assert.match(css, /body\[data-page="home"\] \.chain-tape-row > \.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
+  const mobile = css.slice(css.lastIndexOf('@media (max-width: 700px)'));
+  const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
+  assert.ok(mobile.includes(row + ' {'));
+  assert.ok(mobile.includes('grid-template-columns: 30px 72px 66px 42px 52px max-content 48px;'));
+  assert.ok(mobile.includes('width: max-content;'));
+  assert.ok(mobile.includes('min-width: max(540px, 100%);'));
+  assert.ok(mobile.includes(row + ' > .tape-miner.tape-hash {'));
+  assert.match(mobile, /\.tape-miner\.tape-hash\s*\{[^}]*overflow: visible;[^}]*text-overflow: clip;[^}]*white-space: nowrap;[^}]*overflow-wrap: normal;/s);
 });
