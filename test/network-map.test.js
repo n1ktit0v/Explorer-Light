@@ -219,3 +219,24 @@ test('map fullscreen is available on coarse pointers and has a cleaned-up fallba
   assert.match(css, /body\.map-fullscreen-open\s*\{[^}]*overflow: hidden;/s);
   assert.match(css, /\.network-map-workspace\.is-fullscreen\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 1000;/s);
 });
+
+test('desktop map controls use side rails without changing the mobile overlay', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const canvasStart = app.indexOf('<div id="network-map-canvas"');
+  const rightRailStart = app.indexOf('<div class="network-map-rail network-map-rail-right"');
+  const canvasMarkup = app.slice(canvasStart, rightRailStart);
+  assert.ok(canvasStart > app.indexOf('<div class="network-map-rail network-map-rail-left"'));
+  assert.ok(rightRailStart > canvasStart);
+  for (const control of ['map-fullscreen', 'map-tour-toggle', 'map-zoom-level', 'map-reset-view', 'data-map-zoom="in"', 'data-map-zoom="out"']) {
+    assert.ok(!canvasMarkup.includes(control), control + ' must be outside the canvas markup');
+  }
+  assert.ok(canvasMarkup.includes('id="network-map-detail"'));
+  assert.match(css, /\.network-map-rail\s*\{[^}]*display: contents;/s);
+  assert.match(css, /@media \(min-width: 721px\) and \(pointer: fine\)[\s\S]*?\.network-map-layout\s*\{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto;/s);
+  assert.match(css, /@media \(min-width: 721px\) and \(pointer: fine\)[\s\S]*?\.network-map-rail \.network-map-controls,[\s\S]*?position: static;/s);
+  assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\.network-map-rail-right \.network-map-zoom-controls\s*\{[^}]*display: contents;/s);
+  assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\[data-map-zoom="in"\]\s*\{[^}]*top: 50px;/s);
+  assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\[data-map-zoom="out"\]\s*\{[^}]*top: 90px;/s);
+  assert.match(css, /@media \(min-width: 721px\) and \(pointer: coarse\)[\s\S]*?\[data-map-zoom="in"\]\s*\{[^}]*top: 56px;/s);
+});

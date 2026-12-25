@@ -2602,23 +2602,31 @@ async function renderNetworkMap() {
       '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 30 minutes' : '') + '</span>' +
     '</form>' +
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
-      '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
-        '<div id="network-map-stage" class="network-map-stage">' +
-          '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
-          '<div class="network-map-grid" aria-hidden="true"></div>' +
-          '<div id="network-map-pins" class="network-map-pins"></div>' +
-          '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"></div>' +
+      '<div class="network-map-layout">' +
+        '<div class="network-map-rail network-map-rail-left">' +
+          '<div class="network-map-controls" aria-label="Map controls">' +
+            '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
+          '</div>' +
+          '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
         '</div>' +
-        '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
-        '<div class="network-map-controls" aria-label="Map controls">' +
-          '<button type="button" id="map-fullscreen" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>' +
-          '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
-          '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
+        '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
+          '<div id="network-map-stage" class="network-map-stage">' +
+            '<div id="network-map-base" class="network-map-base" aria-hidden="true"></div>' +
+            '<div class="network-map-grid" aria-hidden="true"></div>' +
+            '<div id="network-map-pins" class="network-map-pins"></div>' +
+            '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"></div>' +
+          '</div>' +
+          '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
+          '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
         '</div>' +
-        '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
-        '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view</button>' +
-        '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
-        '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
+        '<div class="network-map-rail network-map-rail-right">' +
+          '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
+          '<div class="network-map-controls network-map-zoom-controls" aria-label="Zoom controls">' +
+            '<button type="button" data-map-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>' +
+            '<button type="button" data-map-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>' +
+            '<button type="button" id="map-reset-view" class="map-reset-view" data-map-zoom="reset" title="Reset view">Reset view</button>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
       '<div class="network-map-foot">' +
         '<div class="map-foot-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class=\"map-legend-link\" href=\"https://github.com/42-coin/42/releases\" target=\"_blank\" rel=\"noopener noreferrer\">update required</a></span></span></div>' +
@@ -3202,6 +3210,7 @@ async function renderNetworkMap() {
     }
   };
   mapFullscreenButton?.addEventListener('click', async () => {
+    pauseTour();
     if (document.fullscreenElement) {
       await document.exitFullscreen();
       return;
