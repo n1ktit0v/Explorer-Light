@@ -2605,7 +2605,7 @@ async function renderNetworkMap() {
       '<div class="network-map-layout">' +
         '<div class="network-map-rail network-map-rail-left">' +
           '<span id="map-zoom-level" class="map-zoom-level">1.0×</span>' +
-          '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button><span id="map-tour-location">World overview</span></div>' +
+          '<div class="map-tour-controls"><button type="button" id="map-tour-toggle" aria-pressed="false">Play tour</button></div>' +
         '</div>' +
         '<div id="network-map-canvas" class="network-map-canvas" tabindex="0" role="region" aria-label="Interactive node map. Plus and minus zoom; arrow keys pan; zero resets.">' +
           '<div id="network-map-stage" class="network-map-stage">' +
@@ -2615,6 +2615,7 @@ async function renderNetworkMap() {
             '<div id="network-map-text-overlay" class="network-map-text-overlay" aria-hidden="true"></div>' +
           '</div>' +
           '<div id="network-map-pin-labels" class="network-map-pin-labels" aria-hidden="true"></div>' +
+          '<span id="map-tour-location" class="map-tour-location" role="status" aria-live="polite" hidden>World overview</span>' +
           '<aside id="network-map-detail" class="network-map-detail hidden"></aside>' +
         '</div>' +
         '<div class="network-map-rail network-map-rail-right">' +
@@ -2742,8 +2743,10 @@ async function renderNetworkMap() {
 
   function updateTourButton() {
     const button = document.getElementById('map-tour-toggle');
+    const tourLocation = document.getElementById('map-tour-location');
     button.textContent = touring ? 'Pause tour' : 'Play tour';
     button.setAttribute('aria-pressed', String(touring));
+    tourLocation.hidden = !touring;
   }
   function pauseTour() {
     touring = false; updateTourButton();

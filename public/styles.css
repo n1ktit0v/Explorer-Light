@@ -11156,3 +11156,37 @@ span.identity-value-short { display: none; }
     top: 98px;
   }
 }
+
+.map-tour-location {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 14;
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  color: var(--text);
+  font: 12px/1.35 var(--mono);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.map-tour-location[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .map-tour-location {
+    top: 50px;
+    max-width: calc(100% - 100px);
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}

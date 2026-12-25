@@ -256,3 +256,19 @@ test('desktop map controls use side rails without changing the mobile overlay', 
   assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)[\s\S]*?\[data-map-zoom="out"\]\s*\{[^}]*top: 90px;/s);
   assert.match(css, /@media \(min-width: 721px\) and \(pointer: coarse\)[\s\S]*?\[data-map-zoom="in"\]\s*\{[^}]*top: 56px;/s);
 });
+
+test('tour location is a top-center canvas overlay visible only while touring', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const leftRailStart = app.indexOf('<div class="network-map-rail network-map-rail-left"');
+  const canvasStart = app.indexOf('<div id="network-map-canvas"');
+  const rightRailStart = app.indexOf('<div class="network-map-rail network-map-rail-right"');
+  const leftRailMarkup = app.slice(leftRailStart, canvasStart);
+  const canvasMarkup = app.slice(canvasStart, rightRailStart);
+  assert.ok(!leftRailMarkup.includes('id="map-tour-location"'));
+  assert.ok(canvasMarkup.includes('<span id="map-tour-location" class="map-tour-location" role="status" aria-live="polite" hidden>'));
+  assert.ok(app.includes('tourLocation.hidden = !touring;'));
+  assert.match(css, /\.map-tour-location\s*\{[^}]*position: absolute;[^}]*top: 14px;[^}]*left: 50%;[^}]*transform: translateX\(-50%\);[^}]*pointer-events: none;/s);
+  assert.match(css, /\.map-tour-location\[hidden\]\s*\{[^}]*display: none;/s);
+  assert.match(css, /@media \(max-width: 720px\), \(pointer: coarse\)\s*\{\s*\.map-tour-location\s*\{[^}]*top: 50px;/s);
+});
