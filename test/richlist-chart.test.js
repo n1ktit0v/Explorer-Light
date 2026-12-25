@@ -30,3 +30,28 @@ test('empty and single-address snapshots produce valid distributions', () => {
 test('rejects inconsistent supply instead of showing misleading percentages', () => {
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
+
+test('wealth donut exposes click labels and a readout above the chart', () => {
+  const start = source.indexOf('function addressColor(');
+  const end = source.indexOf('function bindWealthDonut(', start);
+  const context = vm.createContext({
+    esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;'),
+    richlistAmount: value => String(value),
+    addressLabel: () => '',
+    compactHash: value => value
+  });
+  vm.runInContext(source.slice(start, end), context);
+  const data = {
+    totalSatoshis: '1000',
+    items: [{ rank: 1, address: '4NBb2UqC1PjbTBe3vVQAYBammCFJ8PWgXQ', balanceSatoshis: '100' }],
+    wealth: { top5: '100', top10: '200', top50: '300', top100: '400' }
+  };
+  const html = vm.runInContext('wealthDistributionHtml(' + JSON.stringify(data) + ')', context);
+  assert.ok(html.indexOf('richlist-donut-selection') < html.indexOf('richlist-wealth-donut'));
+  assert.ok(html.includes('data-seg-label="4NBb2UqC1PjbTBe3vVQAYBammCFJ8PWgXQ"'));
+  assert.ok(html.includes('data-seg-ring="inner" data-seg-label="Top 10" data-seg-threshold="10"'));
+  assert.ok(html.includes('data-seg-label="Outside top 100"'));
+  const bind = source.slice(source.indexOf('function bindWealthDonut('), source.indexOf('function richlistPercent('));
+  assert.ok(bind.includes("seg.addEventListener('click'"));
+  assert.ok(bind.includes('selection.textContent = seg.dataset.segLabel'));
+});

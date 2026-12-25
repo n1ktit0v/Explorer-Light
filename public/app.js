@@ -1582,6 +1582,7 @@ function wealthDistributionHtml(data) {
       const share = total > 0n ? Number(seg.balance) / Number(total) : 0;
       const dash = share * circumference;
       const dataAttrs = 'data-seg-ring="' + seg.ring + '"'
+        + ' data-seg-label="' + esc(seg.label) + '"'
         + (seg.idx !== undefined ? ' data-seg-idx="' + seg.idx + '"' : '')
         + (seg.threshold !== undefined ? ' data-seg-threshold="' + seg.threshold + '"' : '')
         + ' data-pct="' + seg.pct + '"';
@@ -1597,6 +1598,7 @@ function wealthDistributionHtml(data) {
   const innerSegments = buckets.map((bucket) => ({
     ring: 'inner',
     threshold: bucket.max,
+    label: bucket.max === Infinity ? 'Total supply' : 'Top ' + bucket.max,
     balance: bucket.balance,
     color: bucket.color,
     title: bucket.label + ' \u2014 ' + richlistAmount(bucket.balance) + ' 42 (' + percent(bucket.balance) + '%)',
@@ -1605,6 +1607,7 @@ function wealthDistributionHtml(data) {
   const outerSegments = items.map((item, index) => ({
     ring: 'outer',
     idx: index,
+    label: item.address,
     balance: BigInt(item.balanceSatoshis),
     color: addressColor(index),
     pct: percent(item.balanceSatoshis),
@@ -1616,6 +1619,7 @@ function wealthDistributionHtml(data) {
     outerSegments.push({
       ring: 'outer',
       idx: items.length,
+      label: 'Outside top 100',
       balance: rest,
       color: '#8fa3b8',
       pct: percent(rest),
@@ -1628,14 +1632,17 @@ function wealthDistributionHtml(data) {
     + '<text class="donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>'
     + '</svg>';
   return '<section class="richlist-distribution" aria-label="Wealth distribution">'
+    + '<div class="richlist-donut-selection" aria-live="polite" hidden></div>'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
     + '<div class="richlist-scroll"><table class="richlist-table richlist-wealth-table"><thead><tr><th>Top N addresses</th><th>Holdings</th><th>Percent</th></tr></thead><tbody>'
     + rows + '</tbody></table></div></section>';
 }
 
 function bindWealthDonut() {
-  const donut = app.querySelector('.richlist-wealth-donut');
+  const section = app.querySelector('.richlist-distribution');
+  const donut = section?.querySelector('.richlist-wealth-donut');
   if (!donut) return;
+  const selection = section.querySelector('.richlist-donut-selection');
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
   const showPct = (v) => {
@@ -1648,6 +1655,18 @@ function bindWealthDonut() {
     donut.classList.remove('pct-active');
     if (pctLabel) pctLabel.textContent = '';
   };
+  const selectSegment = (seg) => {
+    clear();
+    seg.classList.add('is-selected');
+    showPct(seg.dataset.pct);
+    if (selection) {
+      selection.textContent = seg.dataset.segLabel || '';
+      selection.hidden = !selection.textContent;
+    }
+  };
+  donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
+    seg.addEventListener('click', () => selectSegment(seg));
+  });
   rows.forEach((row) => {
     row.addEventListener('pointerenter', () => {
       clear();
