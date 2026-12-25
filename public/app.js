@@ -377,7 +377,7 @@ function exchangeTelemetryChange(ticker) {
   return change;
 }
 
-function telemetryIndicator(change) {
+function telemetryIndicator(change, responseScale = 1) {
   const numeric = telemetryNumber(change);
   if (numeric === null) return '';
   const percent = (numeric > 0 ? '+' : '') + numeric.toFixed(2) + '%';
@@ -389,7 +389,7 @@ function telemetryIndicator(change) {
       '<title>' + esc(percent + ' · 24h') + '</title><circle cx="4" cy="6" r="2.5" fill="currentColor"/></svg>';
   }
   const up = numeric > 0;
-  const length = Math.min(72, 10 * (1 + Math.abs(numeric) / 100));
+  const length = Math.min(72, 10 * (1 + Math.abs(numeric) / 100 * responseScale));
   const width = Math.max(10, Math.round(length * 100) / 100);
   const endX = width - 1;
   const endY = up ? 1 : 11;
@@ -420,7 +420,7 @@ function marketBaselineFor(baselines, market) {
 
 function telemetryRail(items) {
   return '<section class="telemetry-rail">' + items.map((item) => {
-    const trend = telemetryIndicator(item.change24hPct);
+    const trend = telemetryIndicator(item.change24hPct, item.trendResponse ?? 1);
     return '<div class="telemetry-cell">' +
       '<span>' + esc(item.label) + '</span>' +
       '<strong' + (trend ? ' class="has-telemetry-trend"' : '') + '>' + (item.renderValue ? item.renderValue() : esc(item.value)) + trend + '</strong>' +
@@ -1221,7 +1221,7 @@ async function renderHome() {
   const telemetry = telemetryRail([
     { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
     { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), note: 'proof-of-stake target' },
-    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), note: 'proof-of-work target' },
+    { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), trendResponse: 0.5, note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), change24hPct: telemetryChange(status.network?.connections, baselines?.network?.connections), note: 'live node sessions' },
     { label: 'AVG 42 USDT', renderValue: () => marketAverageValue(market), change24hPct: telemetryChange(market?.priceUsdt, baselines?.reference?.priceUsdt), note: market?.sourceCount ? number(market.sourceCount) + (market.sourceCount === 1 ? ' exchange · USDT' : ' exchanges · USDT') : 'market unavailable' },
     { label: 'MARKET CAP', renderValue: () => marketCapValue(market, false), change24hPct: telemetryChange(market?.marketCapUsdt, baselines?.reference?.marketCapUsdt), note: 'USDT estimate' }

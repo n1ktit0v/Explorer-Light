@@ -6,7 +6,7 @@ import vm from 'node:vm';
 async function trendContext() {
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('function telemetryNumber');
-  const end = source.indexOf('function telemetryRail', start);
+  const end = source.indexOf('function ledgerHeader', start);
   const context = vm.createContext({
     esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
   });
@@ -77,6 +77,28 @@ test('telemetry indicator scales arrows and renders zero as a dot', async () => 
   assert.ok(down.includes('telemetry-trend-down'));
   assert.ok(down.includes('width="20"'));
   assert.ok(!up.includes('style='));
+});
+
+test('POW difficulty halves arrow growth response without changing the reported percentage', async () => {
+  const context = await trendContext();
+  const indicator = (value, response) => vm.runInContext(`telemetryIndicator(${JSON.stringify(value)}, ${JSON.stringify(response)})`, context);
+  const standard = indicator(100, 1);
+  const reduced = indicator(100, 0.5);
+  assert.ok(standard.includes('width="20"'));
+  assert.ok(reduced.includes('width="15"'));
+  assert.ok(reduced.includes('telemetry-trend-up'));
+  assert.ok(reduced.includes('+100.00%'));
+  assert.ok(indicator(-100, 0.5).includes('width="15"'));
+  assert.ok(indicator(0, 0.5).includes('telemetry-trend-flat'));
+  const rail = vm.runInContext(`telemetryRail([{ label: 'POW DIFFICULTY', value: '0.00320203', change24hPct: 100, trendResponse: 0.5, note: 'proof-of-work target' }])`, context);
+  assert.ok(rail.includes('width="15"'));
+  assert.ok(rail.includes('+100.00%'));
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const home = source.slice(source.indexOf('async function renderHome()'), source.indexOf('const tape =', source.indexOf('async function renderHome()')));
+  const pow = home.match(/\{ label: 'POW DIFFICULTY'[^\n]+/)?.[0] || '';
+  const pos = home.match(/\{ label: 'POS DIFFICULTY'[^\n]+/)?.[0] || '';
+  assert.ok(pow.includes('trendResponse: 0.5'));
+  assert.ok(!pos.includes('trendResponse'));
 });
 
 test('exchange zero is not trusted without an old 24h value', async () => {
