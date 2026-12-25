@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('peer donut shows versions on hover and click and clears its pin on blank clicks', async () => {
+test('peer donut and version rows pin selections and clear on blank clicks', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const start = app.indexOf('function bindPeerChart()');
@@ -23,6 +23,8 @@ test('peer donut shows versions on hover and click and clears its pin on blank c
   assert.ok(bind.includes("selection.classList.remove('is-current', 'is-outdated')"));
   assert.ok(bind.includes("versionAtLeast(version, 0, 13, 0) ? 'is-current' : 'is-outdated'"));
   assert.ok(bind.includes("head.addEventListener('pointerenter'"));
+  assert.ok(bind.includes("head.addEventListener('click'"));
+  assert.ok(bind.includes("event.target.closest?.('a, button, input, select, textarea')"));
   assert.ok(css.includes('.peer-chart-selection { height: 1.5em; margin: .75rem 0 0;'));
   assert.ok(css.includes('.peer-chart-selection[hidden] { display: block; visibility: hidden; }'));
   assert.ok(css.includes('.peer-chart-selection.is-current { color: #4ade80; }'));

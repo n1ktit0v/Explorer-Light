@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('miner slices highlight legend labels and clear their pin on blank clicks', async () => {
+test('miner slices and stats clicks pin legend labels and clear on blank clicks', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const start = app.indexOf('function bindMinersChart()');
@@ -15,6 +15,7 @@ test('miner slices highlight legend labels and clear their pin on blank clicks',
   assert.ok(app.includes('let clearMinersPin = null;'));
   assert.ok(bind.includes('clearMinersPin = () => {'));
   assert.ok(bind.includes('    pinnedIndex = null;\n    clear();'));
+  assert.ok(bind.includes("item.querySelector('b').addEventListener('click'"));
   assert.ok(bind.includes("item.querySelector('a, span:not(.miners-dot)')"));
   assert.ok(bind.includes("label.classList.add('is-selected')"));
   assert.ok(bind.includes("name.startsWith('mdot-')"));

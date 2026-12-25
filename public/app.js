@@ -1911,6 +1911,10 @@ function bindMinersChart() {
     const index = item.dataset.minerSlice;
     item.addEventListener('pointerenter', () => select(index));
     item.addEventListener('pointerleave', restore);
+    item.querySelector('b').addEventListener('click', () => {
+      pinnedIndex = index;
+      select(index);
+    });
   });
 }
 
@@ -1965,6 +1969,11 @@ function bindPeerChart() {
     const index = head.dataset.peerSeg;
     head.addEventListener('pointerenter', () => select(index));
     head.addEventListener('pointerleave', restore);
+    head.addEventListener('click', (event) => {
+      if (event.target.closest?.('a, button, input, select, textarea')) return;
+      pinnedIndex = index;
+      select(index);
+    });
   });
 }
 
