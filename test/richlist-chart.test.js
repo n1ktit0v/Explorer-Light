@@ -59,3 +59,9 @@ test('wealth donut uses segment tooltips and clears its readout with the center'
   assert.ok(bind.includes('selection.hidden = true;'));
   assert.ok(!bind.includes('restoreSelection'));
 });
+
+test('donut readout reserves its height while empty', async () => {
+  const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.richlist-donut-selection\s*\{[^}]*height: 3em;[^}]*overflow-y: auto;/s);
+  assert.match(css, /\.richlist-donut-selection\[hidden\]\s*\{[^}]*display: block;[^}]*visibility: hidden;/s);
+});
