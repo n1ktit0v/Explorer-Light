@@ -84,4 +84,8 @@ test('home rhythm direction arrow follows the transactions per block label', asy
   assert.ok(app.includes('<strong>Transactions per block <b class="rhythm-direction-arrow" role="img" aria-label="Oldest to newest, left to right">→</b></strong>'));
   assert.ok(!app.includes('class="rhythm-direction"'));
   assert.match(css, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*display: inline-block;[^}]*color: var\(--green-hot\);[^}]*font-size: 22px;/s);
+  const mobileStart = css.indexOf('@media (max-width: 700px)');
+  const mobileEnd = css.indexOf('@media', mobileStart + 1);
+  const mobile = css.slice(mobileStart, mobileEnd);
+  assert.match(mobile, /\.observatory-label \.rhythm-direction-arrow\s*\{[^}]*font-size: 16px;/s);
 });

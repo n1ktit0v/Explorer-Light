@@ -5764,6 +5764,10 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
     padding: 10px 0;
   }
 
+  .observatory-label .rhythm-direction-arrow {
+    font-size: 16px;
+  }
+
 
   .chain-tape-row {
     min-height: 52px;
