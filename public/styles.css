@@ -9926,7 +9926,7 @@ html[data-layout-theme="original"] .original-page-status {
 .address-pagination form { display: flex; align-items: center; gap: 6px; margin: 0; }
 .address-pagination input[type="number"] { width: 5em; padding: 6px; color: inherit; background: transparent; border: 1px solid currentColor; font: inherit; }
 .address-pagination [aria-disabled] { opacity: .4; }
-#activity, #unspent { scroll-margin-top: 100px; }
+#activity, #unspent, #miners { scroll-margin-top: 100px; }
 .address-activity-row { display: flex; align-items: center; gap: 10px; }
 .address-activity-row > .row-link { flex: 1; min-width: 0; }
 .address-tx-content { min-width: 0; }
@@ -9949,7 +9949,7 @@ html[data-layout-theme="original"] .original-page-status {
   html[data-layout-theme="new"] .header-actions { width: 100%; min-width: 0; overflow-x: auto; padding-bottom: 6px; }
   html[data-layout-theme="new"] .header-actions > * { flex: 0 0 auto; }
   html[data-layout-theme="new"] .header-actions .new-nav-link { display: inline-flex; }
-  #activity, #unspent { scroll-margin-top: 160px; }
+  #activity, #unspent, #miners { scroll-margin-top: 160px; }
 }
 
 html[data-layout-theme="new"] .header-actions { min-width: 0; gap: 12px; overflow-x: auto; }

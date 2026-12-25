@@ -21,7 +21,7 @@ test('home and blocks evenly space desktop columns around the consensus badge', 
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const hash = app.indexOf('\'<code class="tape-hash"><a href="/block/\'');
-  const badge = app.indexOf('\'<span class="tape-consensus tape-\'', hash);
+  const badge = app.indexOf('\'<a class="tape-consensus tape-\'', hash);
   const miner = app.indexOf('(block.miner ? \'<code class="tape-hash tape-miner">', hash);
   assert.ok(hash >= 0 && badge > hash && miner > badge);
   const row = ':is(body[data-page="home"], body[data-page="blocks"]) .chain-tape-row';
@@ -34,6 +34,20 @@ test('home and blocks evenly space desktop columns around the consensus badge', 
   assert.ok(!css.includes('calc(215px + 2ch)'));
   assert.ok(!css.includes('calc(170px + 2ch)'));
   assert.ok(!css.includes('calc(150px + 2ch)'));
+});
+
+test('consensus badges open the Network miners anchor', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const badge = app.indexOf('\'<a class="tape-consensus tape-\'');
+  assert.ok(badge >= 0);
+  const tag = app.slice(badge, app.indexOf('</a>', badge) + 4);
+  assert.match(tag, /href="\/network#miners"/);
+  assert.match(tag, /aria-label="Open Miners in Network"/);
+  assert.ok(app.includes('<section class="ledger-section miners-section" id="miners">'));
+  assert.match(app, /if \(location\.hash === '#miners'\) \{\n    document\.getElementById\('miners'\)\?\.scrollIntoView/);
+  assert.ok(css.includes('#activity, #unspent, #miners { scroll-margin-top: 100px; }'));
+  assert.ok(css.includes('#activity, #unspent, #miners { scroll-margin-top: 160px; }'));
 });
 
 test('home and blocks mobile addresses stay on one line without truncation', async () => {

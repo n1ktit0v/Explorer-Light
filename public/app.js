@@ -1246,7 +1246,7 @@ async function renderHome() {
       '<span class="tape-stat"><small>TX</small><b>' + number(block.transactions) + '</b></span>' +
       '<span class="tape-stat"><small>SIZE</small><b>' + bytes(block.size) + '</b></span>' +
       '<code class="tape-hash"><a href="/block/' + block.height + '">' + esc(block.hash) + '</a></code>' +
-      '<span class="tape-consensus tape-' + consensus + '" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</span>' +
+      '<a class="tape-consensus tape-' + consensus + '" href="/network#miners" aria-label="Open Miners in Network" title="' + esc(block.flags || consensus) + '">' + consensus.toUpperCase() + '</a>' +
       (block.miner ? '<code class="tape-hash tape-miner"><a href="/address/' + encodeURIComponent(block.miner) + '" title="Miner">' + esc(block.miner) + '</a></code>' : '') +
     '</div>';
   }).join('');
@@ -1823,7 +1823,7 @@ function minersSectionHtml(blocks, windowSize, basePath) {
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
-  return '<section class="ledger-section miners-section">' +
+  return '<section class="ledger-section miners-section" id="miners">' +
     '<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>' +
     '<div class="miners-top">' + telemetry + combined + '</div>' +
     '</section>';
@@ -3251,7 +3251,9 @@ async function renderNetworkHealth() {
     })() + '</section>';
   bindMinersChart();
   bindPeerChart();
-  if (new URLSearchParams(location.search).has('window')) {
+  if (location.hash === '#miners') {
+    document.getElementById('miners')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (new URLSearchParams(location.search).has('window')) {
     document.querySelector('.network-chart-grid + .network-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
