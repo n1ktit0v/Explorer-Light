@@ -3009,14 +3009,18 @@ function startMarketHistorySnapshots() {
   interval.unref?.();
 }
 
+async function addressRichlistSnapshot(rpcClient) {
+  return cached('address-richlist-balance', 60000, async () => {
+    const raw = await rpcClient.call('getrichlist', [100]);
+    const height = await rpcClient.call('getblockcount');
+    const bestblock = await rpcClient.call('getblockhash', [height]);
+    return normalizeWalletRichlist(raw, height, bestblock);
+  });
+}
+
 async function addressBalanceFromRichlist(rpcClient, address) {
   try {
-    const snapshot = await cached('address-richlist-balance', 60000, async () => {
-      const raw = await rpcClient.call('getrichlist', [100]);
-      const height = await rpcClient.call('getblockcount');
-      const bestblock = await rpcClient.call('getblockhash', [height]);
-      return normalizeWalletRichlist(raw, height, bestblock);
-    });
+    const snapshot = await addressRichlistSnapshot(rpcClient);
     const row = snapshot.items.find(item => item.address === address);
     if (!row) return null;
     return {
@@ -3028,6 +3032,16 @@ async function addressBalanceFromRichlist(rpcClient, address) {
     };
   } catch {
     return null;
+  }
+}
+
+async function addressRichlistRank(rpcClient, address) {
+  try {
+    const snapshot = await addressRichlistSnapshot(rpcClient);
+    const row = snapshot.items.find(item => item.address === address);
+    return { available: true, rank: row?.rank ?? null };
+  } catch {
+    return { available: false, rank: null };
   }
 }
 
@@ -4055,6 +4069,7 @@ async function handleApi(req, res, url) {
       return sendJson(res, 404, { error: 'Invalid 42-coin address.' });
     }
 
+    const richlistRankPromise = addressRichlistRank(rpc, address);
     try {
       const history = result.data.history;
       const coreEmpty = !history.available
@@ -4153,6 +4168,9 @@ async function handleApi(req, res, url) {
       // Newest first within the visible page (height recovered above; unknown heights sink to the bottom).
       history.utxos.sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
     }
+    const richlistRank = await richlistRankPromise;
+    result.data.richlistRank = richlistRank.rank;
+    result.data.richlistRankAvailable = richlistRank.available;
     return sendJson(res, 200, result.data);
   }
 

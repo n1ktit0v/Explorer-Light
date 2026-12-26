@@ -10,12 +10,13 @@ import path from 'node:path';
 import { base58CheckEncode, falconAddressVersion } from '../src/falcon.js';
 import { config } from '../src/config.js';
 
-test('hiding zero transactions preserves P2PK unspent outputs', async () => {
+test('address filters preserve P2PK unspent outputs and richlist rank', async () => {
   const pubkey = Buffer.concat([Buffer.from([2]), Buffer.alloc(32, 7)]);
   const payload = crypto.createHash('ripemd160').update(crypto.createHash('sha256').update(pubkey).digest()).digest();
   const address = base58CheckEncode(falconAddressVersion(config.falcon), payload);
   const p2pkScript = '21' + pubkey.toString('hex') + 'ac';
   const scans = [];
+  let richlistCalls = 0;
   const fake = http.createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
@@ -32,6 +33,13 @@ test('hiding zero transactions preserves P2PK unspent outputs', async () => {
       { address, txid: 'zero', satoshis: 0, height: 1 },
       { address, txid: 'nonzero', satoshis: 1, height: 2 }
     ];
+    else if (method === 'getrichlist') {
+      richlistCalls += 1;
+      result = { total_amount: 42, addresses: 2, txouts: 2, richlist: [
+        { address, balance: 2 },
+        { address: 'other', balance: 1 }
+      ] };
+    }
     else if (method === 'getblockcount') result = 2;
     else if (method === 'getblockhash') result = 'hash-' + params[0];
     else if (method === 'getblockheader') result = { time: 1700000000 };
@@ -93,27 +101,35 @@ test('hiding zero transactions preserves P2PK unspent outputs', async () => {
         reject(new Error('Server exited before startup (' + code + '): ' + output));
       });
     });
-    const get = async query => {
-      const response = await fetch('http://127.0.0.1:' + port + '/api/address/' + encodeURIComponent(address) + query);
+    const get = async (query, target = address) => {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/address/' + encodeURIComponent(target) + query);
       const body = await response.json();
       assert.equal(response.status, 200, JSON.stringify(body));
-      return body.history;
+      return { ...body.history, richlistRank: body.richlistRank, richlistRankAvailable: body.richlistRankAvailable };
     };
     const plain = await get('');
     assert.equal(plain.utxosTotal, 2);
+    assert.equal(plain.richlistRank, 1);
+    assert.equal(plain.richlistRankAvailable, true);
     const filtered = await get('?hide_zero_tx=1');
     assert.deepEqual(filtered.txids, ['nonzero']);
     assert.equal(filtered.txidsTotal, 1);
     assert.equal(filtered.txidsTotalAll, 2);
     assert.equal(filtered.utxosTotal, 2);
     assert.equal(filtered.utxos[0].txid, 'utxo');
+    assert.equal(filtered.richlistRank, 1);
     assert.equal(Object.hasOwn(filtered, 'p2pkTxids'), false);
     const both = await get('?hide_zero_tx=1&hide_zero_utxo=1');
     assert.deepEqual(both.txids, ['nonzero']);
     assert.equal(both.utxosTotal, 1);
     assert.equal(both.utxosTotalAll, 2);
     assert.equal(both.utxos[0].txid, 'utxo');
+    assert.equal(both.richlistRank, 1);
     assert.ok(scans.filter(objects => objects.includes('raw(' + p2pkScript + ')')).length >= 3);
+    const outside = await get('', 'outside');
+    assert.equal(outside.richlistRank, null);
+    assert.equal(outside.richlistRankAvailable, true);
+    assert.equal(richlistCalls, 1);
   } finally {
     if (child.exitCode === null) {
       child.kill();

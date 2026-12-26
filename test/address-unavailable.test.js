@@ -114,6 +114,21 @@ test('summary ratios are independent and unfiltered counts keep the original dis
   assert.doesNotMatch(plain, /total \/ visible/);
 });
 
+test('address telemetry distinguishes ranked, outside and unavailable richlist snapshots', async () => {
+  const data = (rank, available) => ({ address: 'address', richlistRank: rank, richlistRankAvailable: available, history: {
+    balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
+    txidsAvailable: true, utxosAvailable: true,
+    txids: [], transactions: [], txidsTotal: 0,
+    utxos: [], utxosTotal: 0
+  } });
+  const ranked = await page(data(7, true));
+  assert.match(ranked, /RICH LIST RANK: 7 \[Core top 100\]/);
+  const outside = await page(data(null, true));
+  assert.match(outside, /RICH LIST RANK: — \[outside Core top 100\]/);
+  const unavailable = await page(data(null, false));
+  assert.match(unavailable, /RICH LIST RANK: Unavailable \[richlist unavailable\]/);
+});
+
 test('filtered empty states explain the active filter', async () => {
   const html = await page({ address: 'address', history: {
     balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' },
