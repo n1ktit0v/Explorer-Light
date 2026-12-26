@@ -443,10 +443,11 @@ function ledgerHeader(kind, title, identity, actions = '', note = '', compactIde
   '</section>';
 }
 
-function railHeading(eyebrow, title, meta = '') {
+function railHeading(eyebrow, title, meta = '', actions = '') {
+  const metaHtml = meta ? '<small>' + esc(meta) + '</small>' : '';
   return '<div class="rail-heading">' +
     '<div><span>' + esc(eyebrow) + '</span><h3>' + esc(title) + '</h3></div>' +
-    (meta ? '<small>' + esc(meta) + '</small>' : '') +
+    (actions ? '<div class="rail-heading-side">' + metaHtml + actions + '</div>' : metaHtml) +
   '</div>';
 }
 
@@ -2382,15 +2383,15 @@ async function renderAddress(address) {
     ]) + '</div>' +
     '<section class="split-ledger">' +
       '<div class="ledger-pane" id="activity">' +
-        railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + ((data.history?.limited || data.history?.recentAvailable) ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first') +
-        (data.history?.txidsAvailable ? addressZeroToggle(address, 'tx', filters.tx, currentPage, currentUtxoPage, filters) : '') +
+        railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + ((data.history?.limited || data.history?.recentAvailable) ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first',
+          data.history?.txidsAvailable ? addressZeroToggle(address, 'tx', filters.tx, currentPage, currentUtxoPage, filters) : '') +
         pagination +
         '<div class="ledger-list">' + txRows + '</div>' +
         pagination +
       '</div>' +
       '<div class="ledger-pane" id="unspent">' +
-        railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
-        (data.history?.utxosAvailable ? addressZeroToggle(address, 'utxo', filters.utxo, currentPage, currentUtxoPage, filters) : '') +
+        railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs',
+          data.history?.utxosAvailable ? addressZeroToggle(address, 'utxo', filters.utxo, currentPage, currentUtxoPage, filters) : '') +
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
     '</section>' +

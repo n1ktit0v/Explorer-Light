@@ -10049,6 +10049,8 @@ body.richlist-fullscreen-open { overflow: hidden; }
 
 .copy-value, .address-pagination button { color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 6px 10px; cursor: pointer; font: inherit; }
 .copy-value { font-size: 12px; }
+.rail-heading > .rail-heading-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.rail-heading-side .address-zero-filter { margin: 0; }
 .address-zero-filter { display: flex; justify-content: flex-end; margin: 10px 0; }
 .address-zero-toggle { display: inline-block; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--muted); background: transparent; cursor: pointer; font: 10px/1.2 var(--mono); text-decoration: none; }
 .address-zero-toggle:hover,
@@ -10066,6 +10068,7 @@ body.richlist-fullscreen-open { overflow: hidden; }
 .address-tx-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 1.7; }
 .address-activity-note { font-size: 13px; line-height: 1.6; opacity: .8; }
 @media (max-width: 700px) {
+  .rail-heading > .rail-heading-side { align-items: flex-start; }
   .address-zero-filter { justify-content: flex-start; }
   .address-pagination { justify-content: center; font-size: 12px; }
   .address-pagination form { order: -1; flex-basis: 100%; justify-content: center; }

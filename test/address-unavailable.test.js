@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+const headingSource = source.slice(source.indexOf('function railHeading'), source.indexOf('function panelHeading'));
+const headingContext = vm.createContext({ esc: String });
+vm.runInContext(headingSource, headingContext);
 const render = source.slice(source.indexOf('function addressQuery'), source.indexOf('function networkMapHasGeo'));
 async function pageDetails(data, search = '') {
   const app = { innerHTML: '' };
@@ -19,6 +22,13 @@ async function pageDetails(data, search = '') {
 async function page(data, search = '') {
   return (await pageDetails(data, search)).html;
 }
+test('rail heading keeps optional actions inside the heading without changing plain headings', () => {
+  const withActions = headingContext.railHeading('ACTIVITY', 'Address transactions', '85 indexed', '<button>Hide zero</button>');
+  assert.equal(withActions, '<div class="rail-heading"><div><span>ACTIVITY</span><h3>Address transactions</h3></div><div class="rail-heading-side"><small>85 indexed</small><button>Hide zero</button></div></div>');
+  const plain = headingContext.railHeading('ACTIVITY', 'Address transactions', '85 indexed');
+  assert.equal(plain, '<div class="rail-heading"><div><span>ACTIVITY</span><h3>Address transactions</h3></div><small>85 indexed</small></div>');
+});
+
 test('unavailable address data is distinct from verified zero balances and empty indexes', async () => {
   const unavailable = await page({ address: 'address', history: { balance: null } });
   assert.match(unavailable, /BALANCE: Unavailable/);
