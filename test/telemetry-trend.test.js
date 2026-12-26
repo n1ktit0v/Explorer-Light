@@ -114,7 +114,7 @@ test('exchange zero is not trusted without an old 24h value', async () => {
   assert.equal(change({ change24hPct: null }), null);
 });
 
-test('market matrix price columns and RANGE stay free of trend indicators', async () => {
+test('market matrix price, volume, liquidity and valuation columns stay free of trend indicators', async () => {
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('async function renderMarkets()');
   const end = source.indexOf('function bindMarketSparklines', start);
@@ -122,8 +122,15 @@ test('market matrix price columns and RANGE stay free of trend indicators', asyn
   assert.ok(!segment.includes('telemetryInlineValue(marketPrice(ticker.last)'));
   assert.ok(!segment.includes('telemetryInlineValue(marketPercent(displayedPriceChange)'));
   assert.ok(!segment.includes('telemetryChange(reference.rangePct'));
+  assert.ok(!segment.includes('baseVolumeChange'));
+  assert.ok(!segment.includes('quoteVolumeChange'));
+  assert.ok(!segment.includes('liquidityChange'));
+  assert.ok(!segment.includes('marketCapChange'));
+  assert.ok(segment.includes('telemetryInlineValue(yerbAuto(ticker.baseVolume), null)'));
+  assert.ok(segment.includes('telemetryInlineValue(yerbAuto(ticker.quoteVolume), null)'));
+  assert.ok(segment.includes('telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + \' USDT\', null)'));
+  assert.ok(segment.includes('marketValuationCell(market, hasLiveData)'));
   assert.ok(segment.includes('telemetryChange(reference.marketCapUsdt, baselines?.reference?.marketCapUsdt)'));
-  assert.ok(segment.includes('marketValuationCell(market, hasLiveData, marketCapChange)'));
 });
 
 test('market detail removes 24H CHANGE trend but keeps pooled reserve baselines', async () => {

@@ -695,15 +695,10 @@ async function renderMarkets() {
   const rows = liveMarkets.map((market) => {
     const ticker = market.ticker || {};
     const hasLiveData = market.available !== false;
-    const baseline = marketBaselineFor(baselines, market);
     const displayedPriceChange = telemetryNumber(ticker.change24hPct);
     const changeClass = displayedPriceChange === null
       ? ''
       : (displayedPriceChange === 0 ? 'market-flat' : displayedPriceChange > 0 ? 'market-up' : 'market-down');
-    const baseVolumeChange = telemetryChange(ticker.baseVolume, baseline.baseVolume);
-    const quoteVolumeChange = telemetryChange(ticker.quoteVolume, baseline.quoteVolume);
-    const liquidityChange = telemetryChange(ticker.liquidityUsdt, baseline.liquidityUsdt);
-    const marketCapChange = telemetryChange(market.valuation?.marketCapUsdt, baseline.marketCapUsdt);
     const detailHref = '/markets/' + encodeURIComponent(market.exchange) + '/' + encodeURIComponent(market.base || '42') + '/' + encodeURIComponent(market.quote || 'USDT');
     const detailExternal = '';
     const quoteLabel = 'VOL ' + esc(market.quote || 'QUOTE');
@@ -716,10 +711,10 @@ async function renderMarkets() {
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
-      '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), baseVolumeChange) + '</span>' +
-      '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), quoteVolumeChange) + '</span>' +
-      '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', liquidityChange) + '</span>' +
-      marketValuationCell(market, hasLiveData, marketCapChange) +
+      '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), null) + '</span>' +
+      '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>' +
+      '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null) + '</span>' +
+      marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +
     '</div>';
