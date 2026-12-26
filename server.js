@@ -3274,6 +3274,7 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
       const fetchRows = (rowOffset, rowLimit) => eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + rowOffset + '/' + rowLimit);
       let txRows;
       let txidsTotal;
+      let txidsTotalAll = null;
       let pageOffset = offset;
       let p2pkTxids = null;
       if (hideZero) {
@@ -3287,6 +3288,7 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
           }
           return rows;
         });
+        txidsTotalAll = allRows.length;
         const recoveryOffset = Math.min(offset, Math.max(0, Math.ceil(allRows.length / limit) - 1) * limit);
         p2pkTxids = allRows.slice(recoveryOffset, recoveryOffset + limit)
           .map(row => row?.txid || row?.addresses).filter(Boolean);
@@ -3350,7 +3352,7 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
           source: 'eIquidus address index (eiquidus.42-coin.org)'
         } : null,
         transactions,
-        ...(hideZero ? { p2pkTxids } : {}),
+        ...(hideZero ? { p2pkTxids, txidsTotalAll } : {}),
         txids,
         txidsReturned: txids.length,
         txidsTotal,
@@ -4096,6 +4098,7 @@ async function handleApi(req, res, url) {
             history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();
             history.utxosReturned = history.utxos.length;
             history.utxosTotal = list.length;
+            if (hideZeroUtxo) history.utxosTotalAll = scannedList.length;
             history.utxoOffset = utxoOffset;
             history.utxoLimit = utxoLimit;
             if (!history.balance) {

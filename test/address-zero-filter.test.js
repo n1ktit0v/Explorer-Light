@@ -59,7 +59,9 @@ test('address filters are independent and apply before totals and pagination', a
   const gateway = createAiGateway({ rpc });
   const first = await gateway.invoke('get_address', { address, tx_limit: 2, utxo_limit: 2, hide_zero_tx: true, hide_zero_utxo: true });
   assert.equal(first.data.history.txidsTotal, 3);
+  assert.equal(first.data.history.txidsTotalAll, 5);
   assert.equal(first.data.history.utxosTotal, 3);
+  assert.equal(first.data.history.utxosTotalAll, 5);
   assert.deepEqual(first.data.history.txids, ['missing-new', 'keep-new']);
   assert.deepEqual(first.data.history.utxos.map(row => row.txid), ['missing-new', 'keep-new']);
   assert.equal(first.data.history.balance.balanceDuffs, '6');
@@ -71,10 +73,14 @@ test('address filters are independent and apply before totals and pagination', a
   assert.deepEqual(last.data.history.utxos.map(row => row.txid), ['keep-old']);
   const txOnly = await gateway.invoke('get_address', { address, tx_limit: 10, utxo_limit: 10, hide_zero_tx: true });
   assert.equal(txOnly.data.history.txidsTotal, 3);
+  assert.equal(txOnly.data.history.txidsTotalAll, 5);
   assert.equal(txOnly.data.history.utxosTotal, 5);
+  assert.equal(Object.hasOwn(txOnly.data.history, 'utxosTotalAll'), false);
   const utxoOnly = await gateway.invoke('get_address', { address, tx_limit: 10, utxo_limit: 10, hide_zero_utxo: true });
   assert.equal(utxoOnly.data.history.txidsTotal, 5);
+  assert.equal(Object.hasOwn(utxoOnly.data.history, 'txidsTotalAll'), false);
   assert.equal(utxoOnly.data.history.utxosTotal, 3);
+  assert.equal(utxoOnly.data.history.utxosTotalAll, 5);
   assert.equal(deltaCalls, 3);
   await assert.rejects(gateway.invoke('get_address', { address, hide_zero_tx: '1' }), /hide_zero_tx must be a boolean/);
 });
@@ -115,6 +121,7 @@ test('recent history hides verified zeros before slicing and keeps unavailable a
   const cache = (key, ttl, producer) => producer();
   const filtered = await recentAddressHistory(rpc, 'a', 0, 1, cache, true);
   assert.equal(filtered.txidsTotal, 2);
+  assert.equal(filtered.txidsTotalAll, 3);
   assert.deepEqual(filtered.txids, ['unavailable']);
   assert.equal(filtered.transactions[0].available, false);
   const second = await recentAddressHistory(rpc, 'a', 1, 1, cache, true);
@@ -124,6 +131,7 @@ test('recent history hides verified zeros before slicing and keeps unavailable a
   assert.deepEqual(recovery.p2pkTxids, ['zero']);
   const unfiltered = await recentAddressHistory(rpc, 'a', 0, 10, cache);
   assert.equal(unfiltered.txidsTotal, 3);
+  assert.equal(Object.hasOwn(unfiltered, 'txidsTotalAll'), false);
   assert.deepEqual(unfiltered.txids, ['unavailable', 'nonzero', 'zero']);
 });
 
@@ -159,6 +167,7 @@ test('external address filtering covers every index page and preserves unavailab
   const filtered = await context.externalAddressIndex('address', 0, 40, true);
   const expected = rows.filter((row, index) => !zeroIndexes.has(index));
   assert.equal(filtered.txidsTotal, 201);
+  assert.equal(filtered.txidsTotalAll, 205);
   assert.equal(filtered.txOffset, 0);
   assert.deepEqual(Array.from(filtered.txids), expected.slice(0, 40).map(row => row.txid));
   assert.deepEqual(Array.from(filtered.p2pkTxids), rows.slice(0, 40).map(row => row.txid));
@@ -172,6 +181,7 @@ test('external address filtering covers every index page and preserves unavailab
   assert.deepEqual(Array.from(last.p2pkTxids), rows.slice(200).map(row => row.txid));
   const unfiltered = await context.externalAddressIndex('address', 40, 40, false);
   assert.equal(unfiltered.txidsTotal, 205);
+  assert.equal(Object.hasOwn(unfiltered, 'txidsTotalAll'), false);
   assert.equal(unfiltered.txOffset, 40);
   assert.deepEqual(Array.from(unfiltered.txids), rows.slice(40, 80).map(row => row.txid));
   assert.equal(unfiltered.transactions.find(row => row.txid === 'tx40').amountYerb, '0.00000000');

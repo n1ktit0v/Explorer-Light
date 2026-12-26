@@ -108,6 +108,6 @@ export async function recentAddressHistory(rpc, address, offset, limit, cached, 
   const visibleRows = hideZero ? filterZeroActivity(rows) : rows;
   const pageOffset = Math.min(offset, Math.max(0, Math.ceil(visibleRows.length / limit) - 1) * limit);
   const pageRows = visibleRows.slice(pageOffset, pageOffset + limit);
-  return { transactions: pageRows, ...(hideZero ? { p2pkTxids } : {}), txids: pageRows.map(row => row.txid),
+  return { transactions: pageRows, ...(hideZero ? { p2pkTxids, txidsTotalAll: rows.length } : {}), txids: pageRows.map(row => row.txid),
     txidsTotal: visibleRows.length, txOffset: pageOffset, txidsAvailable: true, recentAvailable: true, startHeight: start, endHeight: tip };
 }

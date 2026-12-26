@@ -2244,6 +2244,11 @@ document.addEventListener('click', async (event) => {
   setTimeout(() => { if (button.isConnected) button.textContent = 'Copy'; }, 2000);
 });
 
+function addressCountSummary(total, visible, showRatio) {
+  if (!showRatio || total === null) return visible === null ? '—' : number(visible);
+  return number(total) + ' / ' + (visible === null ? '—' : number(visible));
+}
+
 function addressQuery(page, utxoPage, filters = {}) {
   const params = new URLSearchParams();
   params.set('page', String(page));
@@ -2307,6 +2312,11 @@ async function renderAddress(address) {
   const utxoTotal = data.history?.utxosTotal ?? null;
   const currentUtxoPage = Math.floor((data.history?.utxoOffset || 0) / 40) + 1;
   const utxoPages = Math.max(1, Math.ceil((utxoTotal || 0) / 40));
+  const totalTransactionsAll = data.history?.txidsTotalAll ?? null;
+  const utxoTotalAll = data.history?.utxosTotalAll ?? null;
+  const showTransactionRatio = filters.tx && totalTransactionsAll !== null;
+  const showUtxoRatio = filters.utxo && utxoTotalAll !== null;
+  const transactionNote = data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed';
   const pagination = data.history?.txidsAvailable
     ? addressPager(address, currentPage, totalPages, 'page', currentUtxoPage, 'activity', filters) : '';
   const utxoPagination = data.history?.utxosAvailable
@@ -2378,8 +2388,8 @@ async function renderAddress(address) {
     '<div class="address-summary">' + telemetryRail([
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8), noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8), note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
-      { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: totalTransactions === null ? '—' : number(totalTransactions), note: data.history?.limited || data.history?.recentAvailable ? 'latest 100 blocks' : data.history?.externalIndex ? 'external index' : 'indexed' },
-      { label: 'UTXOS', value: utxoTotal === null ? '—' : number(utxoTotal), note: 'unspent' }
+      { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: addressCountSummary(totalTransactionsAll, totalTransactions, showTransactionRatio), note: (showTransactionRatio ? 'total / visible · ' : '') + transactionNote },
+      { label: 'UTXOS', value: addressCountSummary(utxoTotalAll, utxoTotal, showUtxoRatio), note: (showUtxoRatio ? 'total / visible · ' : '') + 'unspent' }
     ]) + '</div>' +
     '<section class="split-ledger">' +
       '<div class="ledger-pane" id="activity">' +

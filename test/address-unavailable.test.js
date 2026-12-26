@@ -6,14 +6,14 @@ const source = await fs.readFile(new URL('../public/app.js', import.meta.url), '
 const headingSource = source.slice(source.indexOf('function railHeading'), source.indexOf('function panelHeading'));
 const headingContext = vm.createContext({ esc: String });
 vm.runInContext(headingSource, headingContext);
-const render = source.slice(source.indexOf('function addressQuery'), source.indexOf('function networkMapHasGeo'));
+const render = source.slice(source.indexOf('function addressCountSummary'), source.indexOf('function networkMapHasGeo'));
 async function pageDetails(data, search = '') {
   const app = { innerHTML: '' };
   let request = '';
   const context = vm.createContext({ app, URLSearchParams, location: { search, hash: '' }, document: {},
     api: async url => { request = url; return data; }, renderLoading() {}, setRpcState() {}, updateWatchedAddressNote() {}, watchedAddressNote: () => '',
     addressLabel: () => '', ledgerHeader: () => '', copyButton: () => '', railHeading: (...args) => args.join(' '),
-    telemetryRail: rows => rows.map(row => row.label + ': ' + row.value).join('\n'),
+    telemetryRail: rows => rows.map(row => row.label + ': ' + row.value + (row.note ? ' [' + row.note + ']' : '')).join('\n'),
     esc: String, number: String, yerb: value => Number(value || 0).toFixed(8),
     yerbAuto: value => { const n = Number(value); return Number.isFinite(n) && Math.abs(n) < 0.001 ? n.toFixed(8) : Number(value || 0).toFixed(3); } });
   await vm.runInContext(render + '\nrenderAddress("address")', context);
@@ -47,13 +47,13 @@ test('address zero filters persist through API requests, toggles and pagination'
   const data = { address: 'address', history: {
     balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
     txidsAvailable: true, utxosAvailable: true,
-    txids: ['zero', 'nonzero', 'missing'], txidsTotal: 123, txOffset: 40,
+    txids: ['zero', 'nonzero', 'missing'], txidsTotal: 123, txidsTotalAll: 150, txOffset: 40,
     transactions: [
       { txid: 'zero', available: true, amountYerb: '0.00000000', direction: 'unchanged' },
       { txid: 'nonzero', available: true, amountYerb: '1.00000000', direction: 'received' },
       { txid: 'missing', available: false }
     ],
-    utxosTotal: 456, utxoOffset: 80,
+    utxosTotal: 456, utxosTotalAll: 500, utxoOffset: 80,
     utxos: [
       { txid: 'u0', outputIndex: 0, satoshis: 0 },
       { txid: 'u1', outputIndex: 0, satoshis: 1 },
@@ -62,6 +62,8 @@ test('address zero filters persist through API requests, toggles and pagination'
   } };
   const { html, request } = await pageDetails(data, '?page=2&utxo_page=3&hide_zero_tx=1&hide_zero_utxo=1');
   assert.equal(request, '/api/address/address?page=2&utxo_page=3&hide_zero_tx=1&hide_zero_utxo=1');
+  assert.match(html, /TRANSACTIONS: 150 \/ 123 \[total \/ visible · indexed\]/);
+  assert.match(html, /UTXOS: 500 \/ 456 \[total \/ visible · unspent\]/);
   assert.match(html, /Show zero transactions/);
   assert.match(html, /Show zero outputs/);
   assert.equal((html.match(/aria-pressed="true"/g) || []).length, 2);
@@ -95,11 +97,30 @@ test('address zero filters persist through API requests, toggles and pagination'
   assert.doesNotMatch(missingRow, /0\.00000000/);
 });
 
+test('summary ratios are independent and unfiltered counts keep the original display', async () => {
+  const data = { address: 'address', history: {
+    balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
+    txidsAvailable: true, utxosAvailable: true,
+    txids: [], transactions: [], txidsTotal: 80, txidsTotalAll: 100,
+    utxos: [], utxosTotal: 40, utxosTotalAll: 50
+  } };
+  const txOnly = await page(data, '?hide_zero_tx=1');
+  assert.match(txOnly, /TRANSACTIONS: 100 \/ 80 \[total \/ visible · indexed\]/);
+  assert.match(txOnly, /UTXOS: 40 \[unspent\]/);
+  assert.doesNotMatch(txOnly, /UTXOS: 50 \/ 40/);
+  const plain = await page(data);
+  assert.match(plain, /TRANSACTIONS: 80 \[indexed\]/);
+  assert.match(plain, /UTXOS: 40 \[unspent\]/);
+  assert.doesNotMatch(plain, /total \/ visible/);
+});
+
 test('filtered empty states explain the active filter', async () => {
   const html = await page({ address: 'address', history: {
     balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' },
-    txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0
+    txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, txidsTotalAll: 100, utxosTotal: 0, utxosTotalAll: 50
   } }, '?hide_zero_tx=1&hide_zero_utxo=1');
+  assert.match(html, /TRANSACTIONS: 100 \/ 0 \[total \/ visible · indexed\]/);
+  assert.match(html, /UTXOS: 50 \/ 0 \[total \/ visible · unspent\]/);
   assert.match(html, /No transactions match this filter/);
   assert.match(html, /No unspent outputs match this filter/);
 });

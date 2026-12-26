@@ -420,6 +420,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       || Array.isArray(utxoList) || balanceValue !== null;
     let txidsAvailable = txidResult.status === 'fulfilled' && Array.isArray(txidResult.value);
     let addressTxids = txidsAvailable ? txidResult.value : [];
+    const txidsTotalAll = txidsAvailable ? addressTxids.length : null;
     const pageTxids = rows => {
       const offset = Math.min(requestedTxOffset, Math.max(0, Math.ceil(rows.length / txLimit) - 1) * txLimit);
       const end = rows.length - offset;
@@ -446,6 +447,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       utxoList = utxoList.map(row => ({ ...row, outputIndex: row.outputIndex ?? row.vout ?? null }));
     }
     const utxosAvailable = Array.isArray(utxoList);
+    const utxosTotalAll = utxosAvailable ? utxoList.length : null;
     const fallbackBalance = utxosAvailable && utxoList.every(row => Number.isSafeInteger(row.satoshis) && row.satoshis >= 0)
       ? utxoList.reduce((sum, row) => sum + BigInt(row.satoshis), 0n) : null;
     if (hideZeroUtxo && utxosAvailable) utxoList = filterZeroUtxos(utxoList);
@@ -486,7 +488,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
               balanceDuffs: fallbackBalance.toString(), balanceYerb: fromDuffs(fallbackBalance),
               receivedDuffs: receivedSnapshot?.receivedDuffs ?? null, receivedYerb: receivedSnapshot?.receivedYerb ?? null, source: 'unspent outputs'
             } : null,
-        ...(hideZeroTx ? { p2pkTxids: recoveryPage.rows } : {}),
+        ...(hideZeroTx ? { p2pkTxids: recoveryPage.rows, txidsTotalAll } : {}),
         txids,
         txidsReturned: txids.length,
         txidsTotal,
@@ -495,7 +497,9 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
         txLimit,
         utxos,
         utxosReturned: utxos.length,
-        utxosAvailable, utxosTotal, utxoOffset, utxoLimit,
+        utxosAvailable, utxosTotal,
+        ...(hideZeroUtxo ? { utxosTotalAll } : {}),
+        utxoOffset, utxoLimit,
         unavailableReason: indexed
           ? null
           : rpcReason(

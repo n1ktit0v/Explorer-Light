@@ -46,7 +46,8 @@ test('hiding zero transactions preserves P2PK unspent outputs', async () => {
       const objects = params[1] || [];
       scans.push(objects);
       result = { unspents: objects.includes('raw(' + p2pkScript + ')') ? [
-        { txid: 'utxo', vout: 0, amount: 1, height: 1, coinbase: false, scriptPubKey: { type: 'pubkey', hex: p2pkScript } }
+        { txid: 'utxo-zero', vout: 0, amount: 0, height: 1, coinbase: false, scriptPubKey: { type: 'pubkey', hex: p2pkScript } },
+        { txid: 'utxo', vout: 1, amount: 1, height: 1, coinbase: false, scriptPubKey: { type: 'pubkey', hex: p2pkScript } }
       ] : [] };
     } else if (method === 'getblockchaininfo') result = { initialblockdownload: true, blocks: 2, difficulty: 0 };
     else if (method === 'getnetworkhashps') result = 0;
@@ -99,16 +100,18 @@ test('hiding zero transactions preserves P2PK unspent outputs', async () => {
       return body.history;
     };
     const plain = await get('');
-    assert.equal(plain.utxosTotal, 1);
+    assert.equal(plain.utxosTotal, 2);
     const filtered = await get('?hide_zero_tx=1');
     assert.deepEqual(filtered.txids, ['nonzero']);
     assert.equal(filtered.txidsTotal, 1);
-    assert.equal(filtered.utxosTotal, 1);
+    assert.equal(filtered.txidsTotalAll, 2);
+    assert.equal(filtered.utxosTotal, 2);
     assert.equal(filtered.utxos[0].txid, 'utxo');
     assert.equal(Object.hasOwn(filtered, 'p2pkTxids'), false);
     const both = await get('?hide_zero_tx=1&hide_zero_utxo=1');
     assert.deepEqual(both.txids, ['nonzero']);
     assert.equal(both.utxosTotal, 1);
+    assert.equal(both.utxosTotalAll, 2);
     assert.equal(both.utxos[0].txid, 'utxo');
     assert.ok(scans.filter(objects => objects.includes('raw(' + p2pkScript + ')')).length >= 3);
   } finally {
