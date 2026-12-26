@@ -964,13 +964,13 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const tradeStreamStatus = tradesStatus
     ? tradesStatus.available === false
       ? 'source unavailable'
-      : tradesStatus.partial ? 'partial BSC log decode' : 'BSC Swap logs'
+      : tradesStatus.partial ? 'partial BSC logs' : 'BSC Swap logs'
     : '';
   const tradeEmptyMessage = tradesStatus
     ? tradesStatus.available === false
       ? 'Trade history unavailable: ' + (tradesStatus.error || 'source error')
       : tradesStatus.partial
-        ? 'Trade history is incomplete; some BSC logs could not be read.'
+        ? 'Trade history is incomplete' + (tradesStatus.error ? ': ' + tradesStatus.error : '; some BSC logs could not be read.')
         : 'No recent swaps returned by BSC logs.'
     : 'Trade history unavailable.';
   const maxBidTotal = Math.max(0.00000001, ...bids.map((order) => Number(order.total || 0)));

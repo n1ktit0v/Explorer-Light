@@ -46,7 +46,7 @@ function match() {
 }
 
 function loaderContext(rpcCall) {
-  return loadSection('async function bscGetLogs', 'async function pancakeswapMarketDetail', {
+  return loadSection('function bscErrorMessage', 'async function pancakeswapMarketDetail', {
     PANCAKE_SWAP_TOPIC: TOPIC,
     FORTY_TWO_BSC_ADDRESS: TOKEN,
     bscRpcCall: rpcCall
@@ -78,7 +78,7 @@ test('PancakeSwap log loading splits limited ranges and returns newest swaps fir
       const from = Number(query.fromBlock);
       const to = Number(query.toBlock);
       ranges.push([from, to]);
-      if (to - from + 1 > 5) throw new Error('limit exceeded');
+      if (to - from + 1 > 5) throw new Error('block range exceeds limit');
       return logs.filter(log => Number(log.blockNumber) >= from && Number(log.blockNumber) <= to);
     }
     throw new Error('unexpected method ' + method);
@@ -120,6 +120,8 @@ test('PancakeSwap detail caches successful trades and exposes source status', as
       loads += 1;
       return { page: 1, items: [], partial: false };
     },
+    pancakeswapPairMetadata: async pair => ({ pairAddress: pair.pairAddress, quoteToken: { symbol: 'WBNB' } }),
+    bscErrorMessage: error => String(error?.message || error),
     cached: createTimedCache(),
     console: { warn() {} }
   });
@@ -142,6 +144,8 @@ test('PancakeSwap detail reports RPC errors and does not cache failures', async 
       loads += 1;
       throw new Error('RPC offline');
     },
+    pancakeswapPairMetadata: async pair => ({ pairAddress: pair.pairAddress, quoteToken: { symbol: 'WBNB' } }),
+    bscErrorMessage: error => String(error?.message || error),
     cached: createTimedCache(),
     console: { warn() {} }
   });
@@ -151,11 +155,32 @@ test('PancakeSwap detail reports RPC errors and does not cache failures', async 
   assert.equal(loads, 2);
   assert.equal(first.trades, null);
   assert.equal(first.tradesStatus.available, false);
-  assert.match(first.tradesStatus.error, /BSC RPC/);
+  assert.match(first.tradesStatus.error, /BSC trade stream: RPC offline/);
   assert.equal(second.tradesStatus.available, false);
 });
 
-test('PancakeSwap rate limits are not recursively retried', async () => {
+test('PancakeSwap bare limit errors preserve partial results instead of exhausting the budget', async () => {
+  let logCalls = 0;
+  const context = loaderContext(async method => {
+    if (method === 'eth_call') return '0x' + '0'.repeat(24) + TOKEN;
+    if (method === 'eth_blockNumber') return '0x7530';
+    if (method === 'eth_getLogs') {
+      logCalls += 1;
+      if (logCalls > 2) throw new Error('limit exceeded');
+      return [];
+    }
+    throw new Error('unexpected method ' + method);
+  });
+  context.pair = { tickerId: '42_WBNB' };
+  context.match = match();
+  const result = await vm.runInContext('pancakeswapTradesFromLogs(pair, match)', context);
+  assert.equal(logCalls, 3);
+  assert.equal(result.partial, true);
+  assert.match(result.error, /limit exceeded/);
+  assert.doesNotMatch(result.error, /budget exhausted/);
+});
+
+test('PancakeSwap rate limits return partial status without recursive retries', async () => {
   let logCalls = 0;
   const context = loaderContext(async method => {
     if (method === 'eth_call') return '0x' + '0'.repeat(24) + TOKEN;
@@ -168,8 +193,29 @@ test('PancakeSwap rate limits are not recursively retried', async () => {
   });
   context.pair = { tickerId: '42_WBNB' };
   context.match = match();
-  await assert.rejects(vm.runInContext('pancakeswapTradesFromLogs(pair, match)', context), /403/);
+  const result = await vm.runInContext('pancakeswapTradesFromLogs(pair, match)', context);
+  assert.equal(result.partial, true);
+  assert.match(result.error, /403/);
+  assert.equal(result.items.length, 0);
   assert.equal(logCalls, 1);
+});
+
+test('PancakeSwap metadata falls back to the direct pair endpoint', async () => {
+  const context = loadSection('function pancakeswapAddressEquals', 'async function pancakeswapMarketSummary', {
+    pancakeswapBscPairs: async () => [],
+    dexscreenerGet: async () => ({ pairs: [{ pairAddress: '0xBBB', quoteToken: { symbol: 'WBNB' } }] })
+  });
+  context.pair = { pairAddress: '0xbbb', quoteSymbol: 'WBNB' };
+  const result = await vm.runInContext('pancakeswapPairMetadata(pair, false)', context);
+  assert.equal(result.pairAddress, '0xBBB');
+});
+
+test('BSC error messages keep diagnostics without credentials', () => {
+  const context = loadSection('function bscErrorMessage', 'async function bscGetLogs');
+  const message = vm.runInContext('bscErrorMessage(new Error("HTTP 403 https://user:pass@example.invalid/rpc?api_key=secret"))', context);
+  assert.match(message, /HTTP 403/);
+  assert.match(message, /\[rpc-url\]/);
+  assert.doesNotMatch(message, /user:pass|secret/);
 });
 
 test('market detail labels aggregate and stream sources independently', async () => {

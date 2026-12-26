@@ -2113,12 +2113,25 @@ function pancakeswapPairMatch(pairs, pair, allowQuoteFallback = true) {
   return rows.find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol) || null;
 }
 
+async function pancakeswapPairMetadata(pair, allowQuoteFallback = true) {
+  const pairAddress = pair.pairAddress;
+  if (!pairAddress) return null;
+  const match = pancakeswapPairMatch(await pancakeswapBscPairs(), pair, allowQuoteFallback);
+  if (match) return match;
+  const body = await dexscreenerGet('/latest/dex/pairs/bsc/' + pairAddress).catch(() => null);
+  const candidates = [
+    ...(Array.isArray(body?.pairs) ? body.pairs : []),
+    ...(body?.pair ? [body.pair] : [])
+  ];
+  return candidates.find(candidate => pancakeswapAddressEquals(candidate?.pairAddress, pairAddress)) || null;
+}
+
 async function pancakeswapMarketSummary(pair) {
   const listing = pancakeswapMarketListing(pair);
   if (!config.markets.enabled) return listing;
   return cached('market:pancakeswap:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
-      const match = pancakeswapPairMatch(await pancakeswapBscPairs(), pair);
+      const match = await pancakeswapPairMetadata(pair);
       const last = marketNumber(match?.priceNative);
       if (!(last > 0)) throw new Error('PancakeSwap: no live price for ' + pair.tickerId);
       const change24hPct = marketNumber(match?.priceChange?.h24);
@@ -2175,8 +2188,9 @@ const BSC_RPC_SEEDS = [
 ].filter((value, index, all) => value && all.indexOf(value) === index);
 
 async function bscRpcCall(method, params, spanBlocks = 8000) {
+  const errors = [];
   let lastError = null;
-  for (const seed of BSC_RPC_SEEDS) {
+  for (const [index, seed] of BSC_RPC_SEEDS.entries()) {
     try {
       const response = await fetch(seed, {
         method: 'POST',
@@ -2184,15 +2198,43 @@ async function bscRpcCall(method, params, spanBlocks = 8000) {
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
         signal: AbortSignal.timeout(10000)
       });
-      if (!response.ok) throw new Error('BSC RPC HTTP ' + response.status);
+      if (!response.ok) {
+        const error = new Error('HTTP ' + response.status);
+        error.status = response.status;
+        throw error;
+      }
       const body = await response.json();
-      if (body.error) throw new Error(body.error.message || 'BSC RPC error');
+      if (body.error) {
+        const error = new Error(body.error.message || 'BSC RPC error');
+        error.code = body.error.code ?? null;
+        throw error;
+      }
       return body.result;
     } catch (error) {
       lastError = error;
+      errors.push('#' + (index + 1) + ' ' + bscErrorMessage(error));
     }
   }
-  throw lastError || new Error('All BSC RPC seeds failed');
+  const error = new Error('BSC RPC ' + method + ' failed: ' + (errors.join(' | ') || 'no endpoints configured'));
+  error.code = lastError?.code ?? null;
+  error.status = lastError?.status ?? null;
+  throw error;
+}
+
+function bscErrorMessage(error) {
+  return String(error?.message || error || 'Unknown error')
+    .replace(/https?:\/\/[^\s]+/gi, '[rpc-url]')
+    .replace(/([?&](?:api[-_]?key|token|password)=)[^&\s]+/gi, '$1[redacted]')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+}
+
+function bscErrorKind(error) {
+  const message = bscErrorMessage(error);
+  if (/limit exceeded|rate limit|too many requests|HTTP 429|HTTP 403|\b429\b|\b403\b/i.test(message)) return 'rate';
+  if (/head|timeout|timed out/i.test(message)) return 'temporary';
+  if (/block range|range.*(?:exceed|limit|too)|too many blocks|exceeds.*block/i.test(message)) return 'range';
+  return 'fatal';
 }
 
 async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = null) {
@@ -2213,12 +2255,11 @@ async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = n
       return result;
     } catch (error) {
       lastError = error;
-      if (!/head|timeout|timed out/i.test(String(error?.message || error))) break;
+      if (bscErrorKind(error) !== 'temporary') break;
     }
   }
-  const message = String(lastError?.message || lastError);
   const range = toBlock - fromBlock + 1;
-  if (depth < 3 && range > 1 && /limit|range|too many|head|timeout|timed out/i.test(message)) {
+  if (depth < 3 && range > 1 && bscErrorKind(lastError) === 'range') {
     const middle = fromBlock + Math.floor(range / 2) - 1;
     const left = await bscGetLogs(pairAddress, fromBlock, middle, depth + 1, budget);
     const right = await bscGetLogs(pairAddress, middle + 1, toBlock, depth + 1, budget);
@@ -2269,15 +2310,25 @@ async function pancakeswapTradesFromLogs(pair, match) {
   const latestHex = await bscRpcCall('eth_blockNumber', []);
   const latest = Number(BigInt(latestHex || '0x0'));
   if (!(latest > 0)) throw new Error('BSC latest block is unavailable');
-  const CHUNK = 5000;
+  const CHUNK = 10000;
   const SPAN = 100000;
   const logs = [];
   const oldest = Math.max(0, latest - SPAN);
   const scanTip = Math.max(0, latest - 1);
   const budget = { remaining: 32 };
+  let partial = false;
+  let streamError = null;
   for (let to = scanTip; to >= oldest && logs.length < 200;) {
     const from = Math.max(oldest, to - CHUNK + 1);
-    const chunk = await bscGetLogs(pairAddress, from, to, 0, budget);
+    let chunk;
+    try {
+      chunk = await bscGetLogs(pairAddress, from, to, 0, budget);
+    } catch (error) {
+      if (bscErrorKind(error) !== 'rate') throw error;
+      partial = true;
+      streamError = bscErrorMessage(error);
+      break;
+    }
     logs.push(...chunk);
     if (from === oldest) break;
     to = from - 1;
@@ -2287,10 +2338,9 @@ async function pancakeswapTradesFromLogs(pair, match) {
     log
   ])).values()];
   const recent = uniqueLogs.sort(compareSwapLogsNewestFirst).slice(0, 100);
-  if (!recent.length) return { page: 1, items: [], partial: false };
+  if (!recent.length) return { page: 1, items: [], partial, error: streamError };
   const blockNumbers = [...new Set(recent.map(log => log.blockNumber))];
   const blockTimes = new Map();
-  let partial = false;
   for (let i = 0; i < blockNumbers.length; i += 5) {
     await Promise.all(blockNumbers.slice(i, i + 5).map(async blockHex => {
       try {
@@ -2332,7 +2382,7 @@ async function pancakeswapTradesFromLogs(pair, match) {
       });
     } catch { partial = true; }
   }
-  return { page: 1, items, partial };
+  return { page: 1, items, partial, error: streamError };
 }
 
 async function pancakeswapMarketDetail(pair) {
@@ -2346,7 +2396,7 @@ async function pancakeswapMarketDetail(pair) {
   };
   try {
     const pairAddress = summary.pairAddress || pair.pairAddress;
-    const match = pancakeswapPairMatch(await pancakeswapBscPairs(), { ...pair, pairAddress }, false);
+    const match = await pancakeswapPairMetadata({ ...pair, pairAddress }, false);
     if (!match?.pairAddress) throw new Error('PancakeSwap pair metadata unavailable');
     trades = await cached(
       'market:pancakeswap:trades:' + pair.tickerId + ':' + String(pairAddress).toLowerCase(),
@@ -2358,10 +2408,18 @@ async function pancakeswapMarketDetail(pair) {
       source: 'BSC Swap logs',
       available: loaded,
       partial: Boolean(trades?.partial),
-      error: loaded ? null : 'BSC RPC or pair metadata unavailable'
+      error: loaded ? (trades?.error || null) : 'BSC RPC or pair metadata unavailable'
     };
   } catch (error) {
-    console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', error?.code || error?.name || 'RPC error');
+    const message = bscErrorMessage(error);
+    trades = null;
+    tradesStatus = {
+      source: 'BSC Swap logs',
+      available: false,
+      partial: false,
+      error: 'BSC trade stream: ' + message
+    };
+    console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', message);
   }
   let high = null, low = null;
   const dayAgo = Math.floor(Date.now() / 1000) - 86400;
