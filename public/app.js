@@ -1597,6 +1597,7 @@ function wealthDistributionHtml(data) {
       const dash = share * circumference;
       const dataAttrs = 'data-seg-ring="' + seg.ring + '"'
         + (seg.ring === 'outer' ? ' data-seg-label="' + esc(seg.label) + '"' : '')
+        + (seg.address ? ' data-seg-address="' + esc(seg.address) + '"' : '')
         + (seg.idx !== undefined ? ' data-seg-idx="' + seg.idx + '"' : '')
         + (seg.threshold !== undefined ? ' data-seg-threshold="' + seg.threshold + '"' : '')
         + ' data-pct="' + seg.pct + '"';
@@ -1621,6 +1622,7 @@ function wealthDistributionHtml(data) {
     ring: 'outer',
     idx: index,
     label: item.address,
+    address: item.address,
     balance: BigInt(item.balanceSatoshis),
     color: addressColor(index),
     pct: percent(item.balanceSatoshis),
@@ -1646,7 +1648,7 @@ function wealthDistributionHtml(data) {
     + '</svg>';
   return '<section class="richlist-distribution" aria-label="Wealth distribution">'
     + '<div class="richlist-donut-head">'
-    + '<div class="richlist-donut-selection" aria-live="polite" hidden></div>'
+    + '<a class="richlist-donut-selection" aria-live="polite" hidden></a>'
     + '<button type="button" class="richlist-fullscreen-toggle" aria-pressed="false" aria-label="Show wealth distribution fullscreen">&#x26F6;</button>'
     + '</div>'
     + '<div class="richlist-chart-layout richlist-wealth-donut">' + donut + '</div>'
@@ -1659,6 +1661,9 @@ function bindWealthDonut() {
   const donut = section?.querySelector('.richlist-wealth-donut');
   if (!donut) return;
   const selection = section.querySelector('.richlist-donut-selection');
+  const head = section.querySelector('.richlist-donut-head');
+  const entersHead = event => Boolean(event.relatedTarget?.closest?.('.richlist-donut-head'));
+  const preserveAddressLink = () => Boolean(selection?.hasAttribute('href') && section.matches(':hover'));
   const pctLabel = donut.querySelector('.donut-hover-pct');
   const rows = app.querySelectorAll('tr[data-hover-ring]');
   const showPct = (v) => {
@@ -1673,14 +1678,17 @@ function bindWealthDonut() {
     if (selection) {
       selection.textContent = '';
       selection.title = '';
+      selection.removeAttribute('href');
       selection.hidden = true;
       selection.style.removeProperty('--donut-segment-color');
     }
   };
-  const showLabel = (value, color) => {
+  const showLabel = (value, color, address = '') => {
     if (!selection) return;
     selection.textContent = value;
     selection.title = value;
+    if (address) selection.setAttribute('href', '/address/' + encodeURIComponent(address));
+    else selection.removeAttribute('href');
     selection.hidden = !value;
     if (color) selection.style.setProperty('--donut-segment-color', color);
   };
@@ -1691,7 +1699,7 @@ function bindWealthDonut() {
     const label = seg.dataset.segRing === 'inner'
       ? seg.querySelector('title')?.textContent
       : seg.dataset.segLabel;
-    showLabel(label || '', seg.getAttribute('stroke'));
+    showLabel(label || '', seg.getAttribute('stroke'), seg.dataset.segAddress || '');
   };
   const outerSegment = (row) => donut.querySelector('circle[data-seg-ring="outer"][data-seg-idx="' + row.dataset.hoverIdx + '"]');
   const selectRow = (row) => {
@@ -1729,9 +1737,12 @@ function bindWealthDonut() {
   donut.querySelectorAll('circle[data-seg-ring]').forEach((seg) => {
     seg.addEventListener('pointerenter', () => selectSegment(seg));
     seg.addEventListener('pointerleave', (event) => {
-      if (event.pointerType !== 'touch') restore();
+      if (event.pointerType !== 'touch' && !entersHead(event) && !preserveAddressLink()) restore();
     });
     seg.addEventListener('click', () => pin(() => selectSegment(seg)));
+  });
+  donut.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'touch' && !entersHead(event) && !preserveAddressLink()) restore();
   });
   let touchSegment = null;
   let suppressTouchClick = false;
@@ -1778,11 +1789,17 @@ function bindWealthDonut() {
   }, true);
   rows.forEach((row) => {
     row.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') selectRow(row); });
-    row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
+    row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch' && !entersHead(event) && !preserveAddressLink()) restore(); });
     row.addEventListener('click', (event) => {
       if (event.target.closest?.('a, button, input, select, textarea')) return;
       pin(() => selectRow(row));
     });
+  });
+  section.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'touch') restore();
+  });
+  head?.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'touch') restore();
   });
   const fullscreenButton = section.querySelector('.richlist-fullscreen-toggle');
   let fullscreenOpen = false;

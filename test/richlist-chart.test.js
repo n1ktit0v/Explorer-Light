@@ -31,7 +31,7 @@ test('rejects inconsistent supply instead of showing misleading percentages', ()
   assert.throws(() => distribute([{rank:1,address:'a',balanceSatoshis:'2'}], '1'));
 });
 
-test('wealth donut pins address and Top N rows and clears on blank clicks', () => {
+test('wealth donut pins rows and links the address readout above it', () => {
   const start = source.indexOf('function addressColor(');
   const end = source.indexOf('function bindWealthDonut(', start);
   const context = vm.createContext({
@@ -48,7 +48,9 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   };
   const html = vm.runInContext('wealthDistributionHtml(' + JSON.stringify(data) + ')', context);
   assert.ok(html.indexOf('richlist-donut-selection') < html.indexOf('richlist-wealth-donut'));
+  assert.ok(html.includes('<a class="richlist-donut-selection"'));
   assert.ok(html.includes('data-seg-label="4NBb2UqC1PjbTBe3vVQAYBammCFJ8PWgXQ"'));
+  assert.ok(html.includes('data-seg-address="4NBb2UqC1PjbTBe3vVQAYBammCFJ8PWgXQ"'));
   assert.ok(html.includes('data-seg-ring="inner" data-seg-threshold="10"'));
   assert.ok(html.includes('Ranks 6–10'));
   assert.ok(html.includes('data-seg-label="Outside top 100"'));
@@ -71,7 +73,7 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   assert.ok(bind.includes('pin(() => selectSegment(seg))'));
   assert.ok(bind.includes('pin(() => selectRow(row))'));
   assert.ok(bind.includes("row.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') selectRow(row); });"));
-  assert.ok(bind.includes("row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
+  assert.ok(bind.includes("row.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch' && !entersHead(event) && !preserveAddressLink()) restore(); });"));
   assert.ok(bind.includes("row.addEventListener('click', (event) => {"));
   assert.ok(bind.includes("event.target.closest?.('a, button, input, select, textarea')"));
   assert.ok(bind.includes('const seg = outerSegment(row);'));
@@ -83,6 +85,13 @@ test('wealth donut pins address and Top N rows and clears on blank clicks', () =
   assert.ok(bind.includes("seg.querySelector('title')?.textContent"));
   assert.ok(bind.includes("selection.textContent = '';"));
   assert.ok(bind.includes("selection.title = '';"));
+  assert.ok(bind.includes("selection.removeAttribute('href')"));
+  assert.ok(bind.includes("selection.setAttribute('href', '/address/' + encodeURIComponent(address))"));
+  assert.ok(bind.includes("seg.dataset.segAddress || ''"));
+  assert.ok(bind.includes("head?.addEventListener('pointerleave'"));
+  assert.ok(bind.includes('const preserveAddressLink = () =>'));
+  assert.ok(bind.includes("donut.addEventListener('pointerleave'"));
+  assert.ok(bind.includes("section.addEventListener('pointerleave'"));
   assert.ok(bind.includes('selection.title = value;'));
   assert.ok(bind.includes('selection.hidden = true;'));
 });
@@ -92,6 +101,7 @@ test('donut readout reserves one line without a scrollbar', async () => {
   assert.match(css, /\.richlist-donut-selection\s*\{[^}]*height: 1.5em;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/s);
   assert.match(css, /\.richlist-donut-selection\[hidden\]\s*\{[^}]*display: block;[^}]*visibility: hidden;/s);
   assert.ok(css.includes('color: var(--donut-segment-color, var(--text));'));
+  assert.match(css, /\.richlist-donut-selection\[href\]\s*\{[^}]*cursor: pointer;[^}]*text-decoration: none;/s);
 });
 
 test('wealth distribution fullscreen toggle supports Escape and route cleanup', async () => {
