@@ -9958,6 +9958,7 @@ body.richlist-fullscreen-open { overflow: hidden; }
 .richlist-wealth-table { margin-top: 0; }
 .richlist-donut-selection { display: block; height: 1.5em; margin: 0 0 .75rem; overflow: hidden; color: var(--donut-segment-color, var(--text)); font: 12px/1.5 var(--mono); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .richlist-donut-selection[hidden] { display: block; visibility: hidden; }
+.richlist-donut-selection:not([href]):hover { color: var(--donut-segment-color, var(--text)); text-decoration: none; cursor: default; }
 .richlist-donut-selection[href] { cursor: pointer; text-decoration: none; }
 .richlist-donut-selection[href]:hover { text-decoration: underline; }
 .richlist-donut-selection[href]:focus-visible { outline: 1px solid var(--green-hot); outline-offset: 2px; }

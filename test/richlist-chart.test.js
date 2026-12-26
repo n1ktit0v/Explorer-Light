@@ -102,6 +102,7 @@ test('donut readout reserves one line without a scrollbar', async () => {
   assert.match(css, /\.richlist-donut-selection\[hidden\]\s*\{[^}]*display: block;[^}]*visibility: hidden;/s);
   assert.ok(css.includes('color: var(--donut-segment-color, var(--text));'));
   assert.match(css, /\.richlist-donut-selection\[href\]\s*\{[^}]*cursor: pointer;[^}]*text-decoration: none;/s);
+  assert.match(css, /\.richlist-donut-selection:not\(\[href\]\):hover\s*\{[^}]*color: var\(--donut-segment-color, var\(--text\)\);[^}]*text-decoration: none;[^}]*cursor: default;/s);
 });
 
 test('wealth distribution fullscreen toggle supports Escape and route cleanup', async () => {
