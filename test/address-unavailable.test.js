@@ -191,3 +191,27 @@ test('activity grid keeps compact hashes in a fifth evenly spaced column', async
   assert.match(hash[1], /white-space:\s*nowrap/);
   assert.match(hash[1], /overflow-wrap:\s*normal/);
 });
+
+test('activity confirmations use full singular and plural labels only there', async () => {
+  const first = 'a'.repeat(64);
+  const second = 'b'.repeat(64);
+  const utxo = 'c'.repeat(64);
+  const html = await page({ address: 'address', history: {
+    balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
+    txidsAvailable: true, utxosAvailable: true,
+    txids: [first, second], txidsTotal: 2,
+    transactions: [
+      { txid: first, available: true, amountYerb: '1.00000000', direction: 'received', confirmations: 1, height: 100, blockHash: 'd'.repeat(64) },
+      { txid: second, available: true, amountYerb: '2.00000000', direction: 'received', confirmations: 14, height: 101, blockHash: 'e'.repeat(64) }
+    ],
+    utxos: [{ txid: utxo, outputIndex: 0, satoshis: 1, height: 102, confirmations: 7 }], utxosTotal: 1
+  } });
+  const activity = html.split('<div class="ledger-pane" id="activity">')[1].split('<div class="ledger-pane" id="unspent">')[0];
+  const unspent = html.split('<div class="ledger-pane" id="unspent">')[1];
+  assert.ok(activity.includes('1 confirmation</a>'));
+  assert.ok(activity.includes('14 confirmations</a>'));
+  assert.ok(!activity.includes('1 conf</a>'));
+  assert.ok(!activity.includes('14 conf</a>'));
+  assert.ok(unspent.includes('7 conf</a>'));
+  assert.ok(!unspent.includes('7 confirmations</a>'));
+});

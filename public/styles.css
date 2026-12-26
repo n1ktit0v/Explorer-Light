@@ -10098,7 +10098,7 @@ body.richlist-fullscreen-open { overflow: hidden; }
   justify-self: stretch;
   line-height: 1.5;
 }
-@media (min-width: 901px) and (max-width: 1200px) {
+@media (min-width: 901px) and (max-width: 1300px) {
   #activity .utxo-ledger-row { column-gap: 7px; }
   #activity .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open),
   #activity .utxo-ledger-row .ledger-row-label,
@@ -10106,10 +10106,14 @@ body.richlist-fullscreen-open { overflow: hidden; }
   #activity .utxo-ledger-row code { font-size: 8px; }
   #activity .utxo-ledger-row > strong { font-size: 9px; }
   #activity .utxo-ledger-row .ledger-index {
-    max-width: clamp(80px, 10vw, 120px);
+    max-width: clamp(80px, 11vw, 140px);
     white-space: normal;
     line-height: 1.35;
   }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  #activity .utxo-ledger-row { grid-template-columns: repeat(4, auto); }
+  #activity .utxo-ledger-row .row-hash { grid-column: 1 / -1; width: 100%; text-align: left; }
 }
 #unspent .utxo-ledger-row {
   grid-template-columns: repeat(6, auto);
