@@ -143,3 +143,35 @@ test('filtered empty states explain the active filter', async () => {
   assert.match(html, /No transactions match this filter/);
   assert.match(html, /No unspent outputs match this filter/);
 });
+
+test('unspent output hashes are complete while activity hashes stay compact', async () => {
+  const activityTxid = 'a'.repeat(64);
+  const utxoTxid = 'b'.repeat(64);
+  const html = await page({ address: 'address', history: {
+    balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
+    txidsAvailable: true, utxosAvailable: true,
+    txids: [activityTxid], txidsTotal: 1,
+    transactions: [{ txid: activityTxid, available: true, amountYerb: '1.00000000', direction: 'received' }],
+    utxos: [{ txid: utxoTxid, outputIndex: 0, satoshis: 1, height: 1 }], utxosTotal: 1
+  } });
+  const activity = html.split('<div class="ledger-pane" id="activity">')[1].split('<div class="ledger-pane" id="unspent">')[0];
+  const unspent = html.split('<div class="ledger-pane" id="unspent">')[1];
+  assert.ok(activity.includes(activityTxid.slice(0, 16) + '…' + activityTxid.slice(-16)));
+  assert.ok(!activity.includes('>' + activityTxid + '</code>'));
+  assert.ok(unspent.includes('>' + utxoTxid + '</code>'));
+  assert.ok(!unspent.includes(utxoTxid.slice(0, 16) + '…' + utxoTxid.slice(-16)));
+});
+
+test('unspent output grid aligns metadata and gives hashes a full-width wrapping row', async () => {
+  const styles = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const row = styles.match(/#unspent \.utxo-ledger-row\s*\{([^}]+)\}/);
+  assert.ok(row);
+  assert.match(row[1], /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(row[1], /column-gap:\s*12px/);
+  const hash = styles.match(/#unspent \.utxo-ledger-row \.row-hash\s*\{([^}]+)\}/);
+  assert.ok(hash);
+  assert.match(hash[1], /grid-column:\s*1\s*\/\s*-1/);
+  assert.match(hash[1], /text-overflow:\s*clip/);
+  assert.match(hash[1], /white-space:\s*normal/);
+  assert.match(hash[1], /overflow-wrap:\s*anywhere/);
+});

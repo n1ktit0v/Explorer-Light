@@ -10071,6 +10071,31 @@ body.richlist-fullscreen-open { overflow: hidden; }
 .address-tx-content code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .address-tx-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 1.7; }
 .address-activity-note { font-size: 13px; line-height: 1.6; opacity: .8; }
+#unspent .utxo-ledger-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+#unspent .utxo-ledger-row > :nth-child(-n+5) {
+  min-width: 0;
+  justify-self: center;
+  text-align: center;
+}
+#unspent .utxo-ledger-row > strong { white-space: nowrap; }
+#unspent .utxo-ledger-row .row-hash {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-self: stretch;
+  line-height: 1.5;
+}
 @media (max-width: 700px) {
   .rail-heading > .rail-heading-side { align-items: flex-start; }
   .address-zero-filter { justify-content: flex-start; }
