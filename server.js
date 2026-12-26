@@ -3929,36 +3929,41 @@ async function handleApi(req, res, url) {
 
     const withSpendStatus = async (tx) => enrichTransactionSpendStatus(rpc, await withSize(tx));
     const txid = decodeURIComponent(url.pathname.slice('/api/tx/'.length)).toLowerCase();
+    const findBlockTransaction = async (blockHash) => {
+      const block = await callVerbose(rpc, 'getblock', blockHash, 2);
+      if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
+      const tx = block && Array.isArray(block.tx)
+        ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
+        : null;
+      return { block, tx };
+    };
+    const enrichBlockTransaction = async (block, tx, blockHash) => {
+      const enriched = await enrichTransaction(rpc, {
+        ...tx,
+        blockhash: tx.blockhash || block.hash || blockHash,
+        confirmations: tx.confirmations ?? block.confirmations,
+        blocktime: tx.blocktime || block.time,
+        pos: String(block.flags || '').includes('proof-of-stake')
+      }, cachedPreviousOutput);
+      return normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon);
+    };
     // Attach the block consensus (PoW/PoS) so PoS stake transactions are not labeled as plain transfers.
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
 
     const knownBlock = (url.searchParams.get('block') || '').toLowerCase();
     if (knownBlock) {
       if (!isHash(knownBlock)) return sendJson(res, 400, { error: 'Invalid block hash.' });
-      let block = null;
+      let resolved = null;
       try {
-        block = await callVerbose(rpc, 'getblock', knownBlock, 2);
+        resolved = await findBlockTransaction(knownBlock);
       } catch (error) {
         // Unknown/stale block hash in ?block= — fall through to direct lookup below.
         console.warn('getblock failed for ?block=' + knownBlock + ': ' + (error?.message || error));
-        block = null;
+        resolved = null;
       }
-      if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
-      const tx = block && Array.isArray(block.tx)
-        ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
-        : null;
-      if (tx) {
-        const enriched = await enrichTransaction(rpc, {
-          ...tx,
-          blockhash: tx.blockhash || block.hash || knownBlock,
-          confirmations: tx.confirmations ?? block.confirmations,
-          blocktime: tx.blocktime || block.time,
-          pos: String(block.flags || '').includes('proof-of-stake')
-        }, cachedPreviousOutput);
-        return sendJson(res, 200, normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon));
-      }
+      if (resolved?.tx) return sendJson(res, 200, await enrichBlockTransaction(resolved.block, resolved.tx, knownBlock));
       // Older Core builds may list block transactions as bare txid strings.
-      const listed = block && Array.isArray(block.tx) && block.tx.some((item) => typeof item === 'string' && item === txid);
+      const listed = resolved?.block && Array.isArray(resolved.block.tx) && resolved.block.tx.some((item) => typeof item === 'string' && item === txid);
       if (!listed) return sendJson(res, 404, { error: 'Transaction was not found in the supplied block.' });
     }
 
@@ -3968,6 +3973,18 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
+        const external = config.externalAddressIndex.enabled
+          ? await cached('tx-ext-block:' + txid, 300000, () => eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(txid))).catch(() => null)
+          : null;
+        const fallbackBlock = String(external?.tx?.blockhash || external?.blockhash || '').toLowerCase();
+        if (isHash(fallbackBlock)) {
+          try {
+            const resolved = await findBlockTransaction(fallbackBlock);
+            if (resolved.tx) return sendJson(res, 200, await enrichBlockTransaction(resolved.block, resolved.tx, fallbackBlock));
+          } catch (fallbackError) {
+            console.warn('block fallback failed for ' + txid + ': ' + (fallbackError?.message || fallbackError));
+          }
+        }
         error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';
       }
       throw error;
