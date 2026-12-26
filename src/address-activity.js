@@ -103,9 +103,11 @@ export async function recentAddressHistory(rpc, address, offset, limit, cached, 
       confirmations: Math.max(0, tip - block.height + 1), direction: net < 0n ? 'sent' : net > 0n ? 'received' : 'unchanged',
       amountYerb: (absolute / 100000000n).toString() + '.' + (absolute % 100000000n).toString().padStart(8, '0') });
   }
+  const recoveryOffset = Math.min(offset, Math.max(0, Math.ceil(rows.length / limit) - 1) * limit);
+  const p2pkTxids = hideZero ? rows.slice(recoveryOffset, recoveryOffset + limit).map(row => row.txid) : null;
   const visibleRows = hideZero ? filterZeroActivity(rows) : rows;
   const pageOffset = Math.min(offset, Math.max(0, Math.ceil(visibleRows.length / limit) - 1) * limit);
   const pageRows = visibleRows.slice(pageOffset, pageOffset + limit);
-  return { transactions: pageRows, txids: pageRows.map(row => row.txid),
+  return { transactions: pageRows, ...(hideZero ? { p2pkTxids } : {}), txids: pageRows.map(row => row.txid),
     txidsTotal: visibleRows.length, txOffset: pageOffset, txidsAvailable: true, recentAvailable: true, startHeight: start, endHeight: tip };
 }

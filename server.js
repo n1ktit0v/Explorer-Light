@@ -3275,6 +3275,7 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
       let txRows;
       let txidsTotal;
       let pageOffset = offset;
+      let p2pkTxids = null;
       if (hideZero) {
         const allRows = await cached('ext-txrows:' + candidate, 300000, async () => {
           const rows = [];
@@ -3286,6 +3287,9 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
           }
           return rows;
         });
+        const recoveryOffset = Math.min(offset, Math.max(0, Math.ceil(allRows.length / limit) - 1) * limit);
+        p2pkTxids = allRows.slice(recoveryOffset, recoveryOffset + limit)
+          .map(row => row?.txid || row?.addresses).filter(Boolean);
         const visibleRows = allRows.filter(row => {
           const sent = coinToDuffs(row?.sent);
           const received = coinToDuffs(row?.received);
@@ -3346,6 +3350,7 @@ async function externalAddressIndex(address, offset, limit, hideZero = false) {
           source: 'eIquidus address index (eiquidus.42-coin.org)'
         } : null,
         transactions,
+        ...(hideZero ? { p2pkTxids } : {}),
         txids,
         txidsReturned: txids.length,
         txidsTotal,
@@ -4057,9 +4062,11 @@ async function handleApi(req, res, url) {
     // P2PK addresses are invisible to addr()/hash160 raw() scans; recover the pubkey from the
     // address history and re-run the full scan including the pay-to-pubkey script.
     const history = result.data.history;
-    if (history.utxosAvailable && Array.isArray(history.txids) && history.txids.length) {
+    const recoveryTxids = Array.isArray(history.p2pkTxids) ? history.p2pkTxids : history.txids;
+    delete history.p2pkTxids;
+    if (history.utxosAvailable && Array.isArray(recoveryTxids) && recoveryTxids.length) {
       try {
-        const p2pkScript = await p2pkScriptForAddress(rpc, address, history.txids);
+        const p2pkScript = await p2pkScriptForAddress(rpc, address, recoveryTxids);
         if (p2pkScript) {
           const scanObjects = ['addr(' + address + ')'];
           const falconForm = falconAddressFromP2sh(address, config.falcon);

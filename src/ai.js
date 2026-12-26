@@ -420,6 +420,12 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       || Array.isArray(utxoList) || balanceValue !== null;
     let txidsAvailable = txidResult.status === 'fulfilled' && Array.isArray(txidResult.value);
     let addressTxids = txidsAvailable ? txidResult.value : [];
+    const pageTxids = rows => {
+      const offset = Math.min(requestedTxOffset, Math.max(0, Math.ceil(rows.length / txLimit) - 1) * txLimit);
+      const end = rows.length - offset;
+      return { rows: rows.slice(Math.max(0, end - txLimit), end).reverse(), offset };
+    };
+    const recoveryPage = pageTxids(addressTxids);
     if (hideZeroTx && txidsAvailable && addressTxids.length) {
       let deltas;
       try {
@@ -432,12 +438,10 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
         addressTxids = [];
       }
     }
+    const filteredPage = pageTxids(addressTxids);
     const txidsTotal = txidsAvailable ? addressTxids.length : null;
-    const txOffset = Math.min(requestedTxOffset, Math.max(0, Math.ceil((txidsTotal || 0) / txLimit) - 1) * txLimit);
-    const txEnd = (txidsTotal || 0) - txOffset;
-    const txids = txidsAvailable
-      ? addressTxids.slice(Math.max(0, txEnd - txLimit), txEnd).reverse()
-      : [];
+    const txOffset = filteredPage.offset;
+    const txids = txidsAvailable ? filteredPage.rows : [];
     if (Array.isArray(utxoList)) {
       utxoList = utxoList.map(row => ({ ...row, outputIndex: row.outputIndex ?? row.vout ?? null }));
     }
@@ -482,6 +486,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
               balanceDuffs: fallbackBalance.toString(), balanceYerb: fromDuffs(fallbackBalance),
               receivedDuffs: receivedSnapshot?.receivedDuffs ?? null, receivedYerb: receivedSnapshot?.receivedYerb ?? null, source: 'unspent outputs'
             } : null,
+        ...(hideZeroTx ? { p2pkTxids: recoveryPage.rows } : {}),
         txids,
         txidsReturned: txids.length,
         txidsTotal,

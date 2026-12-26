@@ -67,6 +67,7 @@ test('address filters are independent and apply before totals and pagination', a
   assert.equal(last.data.history.txOffset, 2);
   assert.equal(last.data.history.utxoOffset, 2);
   assert.deepEqual(last.data.history.txids, ['keep-old']);
+  assert.deepEqual(last.data.history.p2pkTxids, ['zero-old']);
   assert.deepEqual(last.data.history.utxos.map(row => row.txid), ['keep-old']);
   const txOnly = await gateway.invoke('get_address', { address, tx_limit: 10, utxo_limit: 10, hide_zero_tx: true });
   assert.equal(txOnly.data.history.txidsTotal, 3);
@@ -118,6 +119,9 @@ test('recent history hides verified zeros before slicing and keeps unavailable a
   assert.equal(filtered.transactions[0].available, false);
   const second = await recentAddressHistory(rpc, 'a', 1, 1, cache, true);
   assert.deepEqual(second.txids, ['nonzero']);
+  const recovery = await recentAddressHistory(rpc, 'a', 2, 1, cache, true);
+  assert.deepEqual(recovery.txids, ['nonzero']);
+  assert.deepEqual(recovery.p2pkTxids, ['zero']);
   const unfiltered = await recentAddressHistory(rpc, 'a', 0, 10, cache);
   assert.equal(unfiltered.txidsTotal, 3);
   assert.deepEqual(unfiltered.txids, ['unavailable', 'nonzero', 'zero']);
@@ -157,6 +161,7 @@ test('external address filtering covers every index page and preserves unavailab
   assert.equal(filtered.txidsTotal, 201);
   assert.equal(filtered.txOffset, 0);
   assert.deepEqual(Array.from(filtered.txids), expected.slice(0, 40).map(row => row.txid));
+  assert.deepEqual(Array.from(filtered.p2pkTxids), rows.slice(0, 40).map(row => row.txid));
   assert.equal(filtered.transactions.find(row => row.txid === 'tx41').available, false);
   assert.equal(filtered.transactions.find(row => row.txid === 'tx41').amountYerb, null);
   assert.equal(filtered.balance.balanceYerb, '6.00000000');
@@ -164,6 +169,7 @@ test('external address filtering covers every index page and preserves unavailab
   assert.equal(last.txidsTotal, 201);
   assert.equal(last.txOffset, 200);
   assert.deepEqual(Array.from(last.txids), expected.slice(200).map(row => row.txid));
+  assert.deepEqual(Array.from(last.p2pkTxids), rows.slice(200).map(row => row.txid));
   const unfiltered = await context.externalAddressIndex('address', 40, 40, false);
   assert.equal(unfiltered.txidsTotal, 205);
   assert.equal(unfiltered.txOffset, 40);
