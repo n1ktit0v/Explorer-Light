@@ -282,3 +282,16 @@ test('tour and reset buttons share the same visual treatment', async () => {
   assert.match(css, /\.network-map-rail-left \.map-tour-controls #map-tour-toggle\s*\{[^}]*width: 100%;[^}]*padding-inline: 6px;/s);
   assert.match(css, /@media \(max-width: 720px\)\s*\{\s*#map-tour-toggle\s*\{[^}]*height: 34px;/s);
 });
+
+test('map detail allows text selection while the canvas stays non-selectable', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const detail = css.match(/\.network-map-detail\s*\{([^}]+)\}/);
+  const canvas = css.match(/\.network-map-canvas\s*\{([^}]+)\}/);
+  assert.ok(detail);
+  assert.ok(canvas);
+  assert.match(detail[1], /user-select:\s*text/);
+  assert.match(detail[1], /cursor:\s*text/);
+  assert.match(canvas[1], /user-select:\s*none/);
+  assert.ok(app.includes("if (event.target.closest('.network-pin, .network-map-controls, .network-map-detail,"));
+});

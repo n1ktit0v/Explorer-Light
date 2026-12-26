@@ -2195,6 +2195,8 @@ tbody tr:hover {
   max-height: calc(100% - 36px);
   padding: 18px;
   overflow: auto;
+  user-select: text;
+  cursor: text;
   z-index: 12;
   border: 1px solid var(--line-strong);
   background: var(--panel-solid);
