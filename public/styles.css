@@ -10072,29 +10072,40 @@ body.richlist-fullscreen-open { overflow: hidden; }
 .address-tx-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 1.7; }
 .address-activity-note { font-size: 13px; line-height: 1.6; opacity: .8; }
 #unspent .utxo-ledger-row {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
   column-gap: 12px;
   row-gap: 6px;
   padding-top: 8px;
   padding-bottom: 8px;
 }
-#unspent .utxo-ledger-row > :nth-child(-n+5) {
+#unspent .utxo-ledger-row > :nth-child(-n+6) {
   min-width: 0;
   justify-self: center;
   text-align: center;
 }
 #unspent .utxo-ledger-row > strong { white-space: nowrap; }
+#unspent .utxo-ledger-row .ghost-pad { display: none; }
 #unspent .utxo-ledger-row .row-hash {
-  grid-column: 1 / -1;
-  width: 100%;
+  grid-column: 6;
+  width: auto;
   min-width: 0;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: center;
   justify-self: stretch;
   line-height: 1.5;
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  #unspent .utxo-ledger-row { column-gap: 8px; }
+  #unspent .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open),
+  #unspent .utxo-ledger-row .ledger-row-label,
+  #unspent .utxo-ledger-row .row-block,
+  #unspent .utxo-ledger-row a.row-conf,
+  #unspent .utxo-ledger-row code { font-size: 8px; }
+  #unspent .utxo-ledger-row > strong { font-size: 9px; }
 }
 @media (max-width: 700px) {
   .rail-heading > .rail-heading-side { align-items: flex-start; }
@@ -10107,6 +10118,8 @@ body.richlist-fullscreen-open { overflow: hidden; }
   .utxo-ledger-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto !important; gap: 8px 14px; }
   .utxo-ledger-row .row-hash { grid-column: 1 / -1; }
   .utxo-ledger-row code { overflow: hidden; text-overflow: ellipsis; }
+  #unspent .utxo-ledger-row { justify-content: initial; }
+  #unspent .utxo-ledger-row .row-hash { grid-column: 1 / -1; width: 100%; justify-self: stretch; text-align: left; }
   .asset-facts-rail code, .detail-hash { overflow-wrap: anywhere; }
 }
 @media (max-width: 700px) {

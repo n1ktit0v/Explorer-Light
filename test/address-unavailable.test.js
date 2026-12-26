@@ -144,7 +144,7 @@ test('filtered empty states explain the active filter', async () => {
   assert.match(html, /No unspent outputs match this filter/);
 });
 
-test('unspent output hashes are complete while activity hashes stay compact', async () => {
+test('unspent output and activity hashes use the compact form', async () => {
   const activityTxid = 'a'.repeat(64);
   const utxoTxid = 'b'.repeat(64);
   const html = await page({ address: 'address', history: {
@@ -158,20 +158,21 @@ test('unspent output hashes are complete while activity hashes stay compact', as
   const unspent = html.split('<div class="ledger-pane" id="unspent">')[1];
   assert.ok(activity.includes(activityTxid.slice(0, 16) + '…' + activityTxid.slice(-16)));
   assert.ok(!activity.includes('>' + activityTxid + '</code>'));
-  assert.ok(unspent.includes('>' + utxoTxid + '</code>'));
-  assert.ok(!unspent.includes(utxoTxid.slice(0, 16) + '…' + utxoTxid.slice(-16)));
+  assert.ok(unspent.includes(utxoTxid.slice(0, 16) + '…' + utxoTxid.slice(-16)));
+  assert.ok(!unspent.includes('>' + utxoTxid + '</code>'));
 });
 
-test('unspent output grid aligns metadata and gives hashes a full-width wrapping row', async () => {
+test('unspent output grid keeps compact hashes in a sixth evenly spaced column', async () => {
   const styles = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const row = styles.match(/#unspent \.utxo-ledger-row\s*\{([^}]+)\}/);
   assert.ok(row);
-  assert.match(row[1], /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(row[1], /grid-template-columns:\s*repeat\(6,\s*auto\)/);
+  assert.match(row[1], /justify-content:\s*space-between/);
   assert.match(row[1], /column-gap:\s*12px/);
   const hash = styles.match(/#unspent \.utxo-ledger-row \.row-hash\s*\{([^}]+)\}/);
   assert.ok(hash);
-  assert.match(hash[1], /grid-column:\s*1\s*\/\s*-1/);
-  assert.match(hash[1], /text-overflow:\s*clip/);
-  assert.match(hash[1], /white-space:\s*normal/);
-  assert.match(hash[1], /overflow-wrap:\s*anywhere/);
+  assert.match(hash[1], /grid-column:\s*6/);
+  assert.match(hash[1], /text-overflow:\s*ellipsis/);
+  assert.match(hash[1], /white-space:\s*nowrap/);
+  assert.match(hash[1], /overflow-wrap:\s*normal/);
 });

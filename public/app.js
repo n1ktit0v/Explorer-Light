@@ -2381,7 +2381,7 @@ async function renderAddress(address) {
           '<span class="ledger-row-label">UTXO</span>' +
           '<strong>' + (Number.isSafeInteger(utxo.satoshis) ? yerb(utxo.satoshis / 100000000, 8) : '—') + '</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
-          '<code class="row-hash" title="' + esc(utxo.txid) + '">' + esc(utxo.txid) + '</code>' +
+          '<code class="row-hash" title="' + esc(utxo.txid) + '">' + esc(utxo.txid.slice(0, 16) + '\u2026' + utxo.txid.slice(-16)) + '</code>' +
         '</div>'
       ).join('')
     : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? (filters.utxo ? 'No unspent outputs match this filter.' : 'No unspent outputs.') : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
