@@ -1,4 +1,5 @@
 import { decodeBlockTransactions, fromDuffs } from './chain-tools.js';
+import { filterZeroTxids, filterZeroUtxos } from './address-activity.js';
 import { config } from './config.js';
 import { base58CheckDecode, base58CheckEncode, falconAddressVersion } from './falcon.js';
 import { batchVerbose, callVerbose, RpcError } from './rpc.js';
@@ -46,6 +47,14 @@ function intArg(value, fallback, min, max, name) {
     });
   }
   return parsed;
+}
+
+function booleanArg(value, name) {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') {
+    throw new AiToolError(name + ' must be a boolean.', { code: 'INVALID_ARGUMENT' });
+  }
+  return value;
 }
 
 function numberArg(value, name) {
@@ -144,7 +153,9 @@ export const AI_TOOL_DEFINITIONS = Object.freeze([
         tx_limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
         tx_offset: { type: 'integer', minimum: 0, default: 0 },
         utxo_limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
-        utxo_offset: { type: 'integer', minimum: 0, default: 0 }
+        utxo_offset: { type: 'integer', minimum: 0, default: 0 },
+        hide_zero_tx: { type: 'boolean', default: false },
+        hide_zero_utxo: { type: 'boolean', default: false }
       },
       required: ['address'],
       additionalProperties: false
@@ -338,6 +349,8 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
     const requestedTxOffset = intArg(args.tx_offset, 0, 0, Number.MAX_SAFE_INTEGER, 'tx_offset');
     const utxoLimit = intArg(args.utxo_limit, 50, 1, 200, 'utxo_limit');
     const requestedUtxoOffset = intArg(args.utxo_offset, 0, 0, Number.MAX_SAFE_INTEGER, 'utxo_offset');
+    const hideZeroTx = booleanArg(args.hide_zero_tx, 'hide_zero_tx');
+    const hideZeroUtxo = booleanArg(args.hide_zero_utxo, 'hide_zero_utxo');
     const start = args.start_height === undefined
       ? null
       : intArg(args.start_height, null, 0, Number.MAX_SAFE_INTEGER, 'start_height');
@@ -405,25 +418,37 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
 
     const indexed = [balanceResult, txidResult, utxoResult].some((result) => result.status === 'fulfilled')
       || Array.isArray(utxoList) || balanceValue !== null;
-    const txidsAvailable = txidResult.status === 'fulfilled' && Array.isArray(txidResult.value);
-    const txidsTotal = txidsAvailable ? txidResult.value.length : null;
+    let txidsAvailable = txidResult.status === 'fulfilled' && Array.isArray(txidResult.value);
+    let addressTxids = txidsAvailable ? txidResult.value : [];
+    if (hideZeroTx && txidsAvailable && addressTxids.length) {
+      let deltas;
+      try {
+        deltas = await cache('address-deltas:' + address + ':' + (start !== null ? start + ':' + end : 'all'), 15000,
+          () => rpc.call('getaddressdeltas', [addressParams]));
+      } catch {}
+      if (Array.isArray(deltas)) addressTxids = filterZeroTxids(addressTxids, deltas, address);
+      else {
+        txidsAvailable = false;
+        addressTxids = [];
+      }
+    }
+    const txidsTotal = txidsAvailable ? addressTxids.length : null;
     const txOffset = Math.min(requestedTxOffset, Math.max(0, Math.ceil((txidsTotal || 0) / txLimit) - 1) * txLimit);
     const txEnd = (txidsTotal || 0) - txOffset;
     const txids = txidsAvailable
-      ? txidResult.value.slice(Math.max(0, txEnd - txLimit), txEnd).reverse()
+      ? addressTxids.slice(Math.max(0, txEnd - txLimit), txEnd).reverse()
       : [];
     if (Array.isArray(utxoList)) {
       utxoList = utxoList.map(row => ({ ...row, outputIndex: row.outputIndex ?? row.vout ?? null }));
     }
     const utxosAvailable = Array.isArray(utxoList);
+    const fallbackBalance = utxosAvailable && utxoList.every(row => Number.isSafeInteger(row.satoshis) && row.satoshis >= 0)
+      ? utxoList.reduce((sum, row) => sum + BigInt(row.satoshis), 0n) : null;
+    if (hideZeroUtxo && utxosAvailable) utxoList = filterZeroUtxos(utxoList);
     const utxosTotal = utxosAvailable ? utxoList.length : null;
     const utxoOffset = Math.min(requestedUtxoOffset, Math.max(0, Math.ceil((utxosTotal || 0) / utxoLimit) - 1) * utxoLimit);
     const utxoEnd = (utxosTotal || 0) - utxoOffset;
     const utxos = utxosAvailable ? utxoList.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse() : [];
-
-    // Sum the complete UTXO result before slicing pages; lifetime history may time out independently.
-    const fallbackBalance = utxosAvailable && utxoList.every(row => Number.isSafeInteger(row.satoshis) && row.satoshis >= 0)
-      ? utxoList.reduce((sum, row) => sum + BigInt(row.satoshis), 0n) : null;
 
     let receivedSnapshot = null;
     if (utxoOnly) {

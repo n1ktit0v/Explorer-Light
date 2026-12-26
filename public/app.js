@@ -2243,16 +2243,45 @@ document.addEventListener('click', async (event) => {
   setTimeout(() => { if (button.isConnected) button.textContent = 'Copy'; }, 2000);
 });
 
-function addressPager(address, page, pages, key, otherPage, anchor) {
+function addressQuery(page, utxoPage, filters = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('utxo_page', String(utxoPage));
+  if (filters.tx) params.set('hide_zero_tx', '1');
+  if (filters.utxo) params.set('hide_zero_utxo', '1');
+  return params.toString();
+}
+
+function addressPager(address, page, pages, key, otherPage, anchor, filters = {}) {
   const otherKey = key === 'page' ? 'utxo_page' : 'page';
   const base = '/address/' + encodeURIComponent(address);
-  const href = target => base + '?' + key + '=' + target + '&' + otherKey + '=' + otherPage + '#' + anchor;
+  const href = target => {
+    const txPage = key === 'page' ? target : otherPage;
+    const utxoPage = key === 'utxo_page' ? target : otherPage;
+    return base + '?' + addressQuery(txPage, utxoPage, filters) + '#' + anchor;
+  };
   const link = (target, label, enabled) => enabled ? '<a href="' + href(target) + '">' + label + '</a>' : '<span aria-disabled="true">' + label + '</span>';
+  const filterInputs = (filters.tx ? '<input type="hidden" name="hide_zero_tx" value="1">' : '')
+    + (filters.utxo ? '<input type="hidden" name="hide_zero_utxo" value="1">' : '');
   return '<nav class="rail-pagination address-pagination" aria-label="' + (key === 'page' ? 'Transaction' : 'Unspent output') + ' pages">' +
     link(1, 'First', page > 1) + link(page - 1, '← Prev', page > 1) +
     '<form method="get" action="' + base + '#' + anchor + '"><label>Page <input aria-label="' + (key === 'page' ? 'Transaction' : 'Unspent output') + ' page" type="number" name="' + key + '" min="1" max="' + pages + '" value="' + page + '"></label>' +
-    '<span> / ' + number(pages) + '</span><input type="hidden" name="' + otherKey + '" value="' + otherPage + '"><button type="submit">Go</button></form>' +
+    '<span> / ' + number(pages) + '</span><input type="hidden" name="' + otherKey + '" value="' + otherPage + '">' + filterInputs + '<button type="submit">Go</button></form>' +
     link(page + 1, 'Next →', page < pages) + link(pages, 'Last', page < pages) + '</nav>';
+}
+
+function addressZeroToggle(address, kind, active, page, utxoPage, filters) {
+  const nextFilters = { ...filters, [kind]: !active };
+  const txPage = kind === 'tx' ? 1 : page;
+  const nextUtxoPage = kind === 'utxo' ? 1 : utxoPage;
+  const anchor = kind === 'tx' ? 'activity' : 'unspent';
+  const noun = kind === 'tx' ? 'transactions' : 'outputs';
+  const base = '/address/' + encodeURIComponent(address);
+  const href = base + '?' + addressQuery(txPage, nextUtxoPage, nextFilters) + '#' + anchor;
+  const label = (active ? 'Show zero ' : 'Hide zero ') + noun;
+  const title = active ? 'Show all ' + noun + ', including verified zero values.'
+    : 'Hide verified zero-value ' + noun + '. Unavailable amounts stay visible.';
+  return '<div class="address-zero-filter"><a class="address-zero-toggle" role="button" aria-pressed="' + active + '" href="' + href + '" title="' + title + '">' + label + '</a></div>';
 }
 
 async function renderAddress(address) {
@@ -2263,7 +2292,8 @@ async function renderAddress(address) {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
   const rawUtxoPage = Number(params.get('utxo_page') || 1);
   const utxoPage = Number.isSafeInteger(rawUtxoPage) && rawUtxoPage > 0 && rawUtxoPage <= 1000000 ? rawUtxoPage : 1;
-  const data = await api('/api/address/' + encodeURIComponent(address) + '?page=' + page + '&utxo_page=' + utxoPage);
+  const filters = { tx: params.get('hide_zero_tx') === '1', utxo: params.get('hide_zero_utxo') === '1' };
+  const data = await api('/api/address/' + encodeURIComponent(address) + '?' + addressQuery(page, utxoPage, filters));
   setRpcState('online', 'Core online');
   document.title = 'Address ' + data.address + ' · 42-coin Explorer';
 
@@ -2273,13 +2303,13 @@ async function renderAddress(address) {
   const txOffset = data.history?.txOffset || 0;
   const currentPage = Math.floor(txOffset / 40) + 1;
   const totalPages = Math.max(1, Math.ceil((totalTransactions || 0) / 40));
-  const pagination = data.history?.txidsAvailable
-    ? addressPager(address, currentPage, totalPages, 'page', utxoPage, 'activity') : '';
   const utxoTotal = data.history?.utxosTotal ?? null;
   const currentUtxoPage = Math.floor((data.history?.utxoOffset || 0) / 40) + 1;
   const utxoPages = Math.max(1, Math.ceil((utxoTotal || 0) / 40));
+  const pagination = data.history?.txidsAvailable
+    ? addressPager(address, currentPage, totalPages, 'page', currentUtxoPage, 'activity', filters) : '';
   const utxoPagination = data.history?.utxosAvailable
-    ? addressPager(address, currentUtxoPage, utxoPages, 'utxo_page', currentPage, 'unspent') : '';
+    ? addressPager(address, currentUtxoPage, utxoPages, 'utxo_page', currentPage, 'unspent', filters) : '';
   const details = new Map((data.history?.transactions || []).map(row => [row.txid, row]));
   const utxos = Array.isArray(data.history?.utxos) ? data.history.utxos : [];
   const txRows = txids.length
@@ -2309,7 +2339,7 @@ async function renderAddress(address) {
         '<code class="row-hash" title="' + esc(txid) + '">' + esc(txid.slice(0, 16) + '\u2026' + txid.slice(-16)) + '</code>' +
         '</div></div>';
     }).join('')
-    : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? 'No indexed transactions.' : 'Transaction history unavailable.') + '</div>';
+    : '<div class="ledger-empty">' + (data.history?.txidsAvailable ? (filters.tx ? 'No transactions match this filter.' : 'No indexed transactions.') : 'Transaction history unavailable.') + '</div>';
 
   const utxoOffset = data.history?.utxoOffset || 0;
   const utxoRows = utxos.length
@@ -2323,12 +2353,12 @@ async function renderAddress(address) {
             return '<a class="row-block" href="/block/' + utxo.height + '">' + label + '</a>';
           })() : '<span>\u2014</span>') +
           '<span class="ledger-row-label">UTXO</span>' +
-          '<strong>' + yerb(Number(utxo.satoshis || 0) / 100000000, 8) + '</strong>' +
+          '<strong>' + (Number.isSafeInteger(utxo.satoshis) ? yerb(utxo.satoshis / 100000000, 8) : '—') + '</strong>' +
           '<span class="row-vout">vout ' + number(utxo.outputIndex) + '</span>' +
           '<code class="row-hash" title="' + esc(utxo.txid) + '">' + esc(utxo.txid.slice(0, 16) + '\u2026' + utxo.txid.slice(-16)) + '</code>' +
         '</div>'
       ).join('')
-    : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? 'No unspent outputs.' : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
+    : '<div class="ledger-empty">' + (data.history?.utxosAvailable ? (filters.utxo ? 'No unspent outputs match this filter.' : 'No unspent outputs.') : 'Unspent output list needs Core scantxoutset (or addressindex); the balance above equals their total.') + '</div>';
 
   const historyNotice = data.history?.limited
     ? '<div class="ledger-warning">Full transaction history is limited to the latest 100 blocks for this high-volume address. Current balance uses confirmed unspent outputs. ' + (data.history?.receivedSnapshot ? 'Lifetime received includes change and is saved through block ' + number(data.history.receivedSnapshot.height) + '.' : 'Lifetime received is being calculated in the background.') + '</div>'
@@ -2353,12 +2383,14 @@ async function renderAddress(address) {
     '<section class="split-ledger">' +
       '<div class="ledger-pane" id="activity">' +
         railHeading('ACTIVITY', 'Address transactions', totalTransactions === null ? 'History unavailable' : number(totalTransactions) + ((data.history?.limited || data.history?.recentAvailable) ? ' in blocks ' + number(data.history.startHeight) + '–' + number(data.history.endHeight) : ' indexed') + ' · newest first') +
+        (data.history?.txidsAvailable ? addressZeroToggle(address, 'tx', filters.tx, currentPage, currentUtxoPage, filters) : '') +
         pagination +
         '<div class="ledger-list">' + txRows + '</div>' +
         pagination +
       '</div>' +
       '<div class="ledger-pane" id="unspent">' +
         railHeading('AVAILABLE VALUE', 'Unspent outputs', utxoTotal === null ? 'Unavailable' : number(utxoTotal) + ' UTXOs') +
+        (data.history?.utxosAvailable ? addressZeroToggle(address, 'utxo', filters.utxo, currentPage, currentUtxoPage, filters) : '') +
         utxoPagination + '<div class="ledger-list">' + utxoRows + '</div>' + utxoPagination +
       '</div>' +
     '</section>' +

@@ -3,17 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-const render = source.slice(source.indexOf('async function renderAddress(address)'), source.indexOf('function networkMapHasGeo'));
-async function page(data) {
+const render = source.slice(source.indexOf('function addressQuery'), source.indexOf('function networkMapHasGeo'));
+async function pageDetails(data, search = '') {
   const app = { innerHTML: '' };
-  const context = vm.createContext({ app, URLSearchParams, location: { search: '', hash: '' }, document: {},
-    api: async () => data, renderLoading() {}, setRpcState() {}, updateWatchedAddressNote() {}, watchedAddressNote: () => '',
-    addressLabel: () => '', addressPager: () => '', ledgerHeader: () => '', copyButton: () => '', railHeading: (...args) => args.join(' '),
+  let request = '';
+  const context = vm.createContext({ app, URLSearchParams, location: { search, hash: '' }, document: {},
+    api: async url => { request = url; return data; }, renderLoading() {}, setRpcState() {}, updateWatchedAddressNote() {}, watchedAddressNote: () => '',
+    addressLabel: () => '', ledgerHeader: () => '', copyButton: () => '', railHeading: (...args) => args.join(' '),
     telemetryRail: rows => rows.map(row => row.label + ': ' + row.value).join('\n'),
     esc: String, number: String, yerb: value => Number(value || 0).toFixed(8),
     yerbAuto: value => { const n = Number(value); return Number.isFinite(n) && Math.abs(n) < 0.001 ? n.toFixed(8) : Number(value || 0).toFixed(3); } });
   await vm.runInContext(render + '\nrenderAddress("address")', context);
-  return app.innerHTML;
+  return { html: app.innerHTML, request };
+}
+async function page(data, search = '') {
+  return (await pageDetails(data, search)).html;
 }
 test('unavailable address data is distinct from verified zero balances and empty indexes', async () => {
   const unavailable = await page({ address: 'address', history: { balance: null } });
@@ -24,4 +28,68 @@ test('unavailable address data is distinct from verified zero balances and empty
   const empty = await page({ address: 'address', history: { balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' }, txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0 } });
   assert.match(empty, /BALANCE: 0\.00/);
   assert.match(empty, /No unspent outputs/);
+  assert.match(empty, /Hide zero transactions/);
+  assert.match(empty, /Hide zero outputs/);
+  assert.equal((empty.match(/aria-pressed="false"/g) || []).length, 2);
+});
+
+test('address zero filters persist through API requests, toggles and pagination', async () => {
+  const data = { address: 'address', history: {
+    balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
+    txidsAvailable: true, utxosAvailable: true,
+    txids: ['zero', 'nonzero', 'missing'], txidsTotal: 123, txOffset: 40,
+    transactions: [
+      { txid: 'zero', available: true, amountYerb: '0.00000000', direction: 'unchanged' },
+      { txid: 'nonzero', available: true, amountYerb: '1.00000000', direction: 'received' },
+      { txid: 'missing', available: false }
+    ],
+    utxosTotal: 456, utxoOffset: 80,
+    utxos: [
+      { txid: 'u0', outputIndex: 0, satoshis: 0 },
+      { txid: 'u1', outputIndex: 0, satoshis: 1 },
+      { txid: 'um', outputIndex: 1 }
+    ]
+  } };
+  const { html, request } = await pageDetails(data, '?page=2&utxo_page=3&hide_zero_tx=1&hide_zero_utxo=1');
+  assert.equal(request, '/api/address/address?page=2&utxo_page=3&hide_zero_tx=1&hide_zero_utxo=1');
+  assert.match(html, /Show zero transactions/);
+  assert.match(html, /Show zero outputs/);
+  assert.equal((html.match(/aria-pressed="true"/g) || []).length, 2);
+  const toggleHrefs = [...html.matchAll(/<a class="address-zero-toggle"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(toggleHrefs.length, 2);
+  const txToggle = new URL(toggleHrefs[0], 'http://local');
+  assert.equal(txToggle.searchParams.get('page'), '1');
+  assert.equal(txToggle.searchParams.get('utxo_page'), '3');
+  assert.equal(txToggle.searchParams.has('hide_zero_tx'), false);
+  assert.equal(txToggle.searchParams.get('hide_zero_utxo'), '1');
+  assert.equal(txToggle.hash, '#activity');
+  const utxoToggle = new URL(toggleHrefs[1], 'http://local');
+  assert.equal(utxoToggle.searchParams.get('page'), '2');
+  assert.equal(utxoToggle.searchParams.get('utxo_page'), '1');
+  assert.equal(utxoToggle.searchParams.get('hide_zero_tx'), '1');
+  assert.equal(utxoToggle.searchParams.has('hide_zero_utxo'), false);
+  assert.equal(utxoToggle.hash, '#unspent');
+  const navs = html.match(/<nav class="rail-pagination address-pagination"[\s\S]*?<\/nav>/g) || [];
+  assert.equal(navs.length, 4);
+  for (const nav of navs) {
+    assert.match(nav, /type="hidden" name="hide_zero_tx" value="1"/);
+    assert.match(nav, /type="hidden" name="hide_zero_utxo" value="1"/);
+    for (const match of nav.matchAll(/href="([^"]+)"/g)) {
+      const href = new URL(match[1], 'http://local');
+      assert.equal(href.searchParams.get('hide_zero_tx'), '1');
+      assert.equal(href.searchParams.get('hide_zero_utxo'), '1');
+    }
+  }
+  const missingRow = html.split('<div class="ledger-row utxo-ledger-row row-link"').find(row => row.includes('title="um"'));
+  assert.match(missingRow, /<strong>—<\/strong>/);
+  assert.doesNotMatch(missingRow, /0\.00000000/);
+});
+
+test('filtered empty states explain the active filter', async () => {
+  const html = await page({ address: 'address', history: {
+    balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' },
+    txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0
+  } }, '?hide_zero_tx=1&hide_zero_utxo=1');
+  assert.match(html, /No transactions match this filter/);
+  assert.match(html, /No unspent outputs match this filter/);
 });

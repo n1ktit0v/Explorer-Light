@@ -87,9 +87,9 @@ test('address API falls back to the external eIquidus index when Core address RP
   const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(config.includes("apiBase: process.env.ADDRESS_INDEX_API_BASE || 'https://eiquidus.42-coin.org'"));
-  assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);"));
+  assert.ok(server.includes("const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40, hideZeroTx);"));
   assert.ok(server.includes("eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate))"));
-  assert.ok(server.includes("eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + offset + '/' + limit)"));
+  assert.ok(server.includes("const fetchRows = (rowOffset, rowLimit) => eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + rowOffset + '/' + rowLimit);"));
   assert.ok(server.includes("source: 'eIquidus address index (eiquidus.42-coin.org)'"));
   assert.ok(server.includes('const coinToDuffs = value => {'));
   assert.ok(server.includes('const externalRows = new Map(txRows.map(row => [row?.txid, row]));'));

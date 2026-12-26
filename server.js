@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { AiToolError, AI_API_VERSION, AI_PROTOCOL, AI_TOOL_DEFINITIONS, createAiGateway } from './src/ai.js';
 import { lastXeggeXSend } from './src/address-watch.js';
 import { normalizeWalletRichlist, readRichlist } from './src/richlist.js';
-import { addressActivity, recentAddressHistory } from './src/address-activity.js';
+import { addressActivity, filterZeroUtxos, recentAddressHistory } from './src/address-activity.js';
 import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
 import { ImageCache } from './src/image-cache.js';
@@ -3252,7 +3252,7 @@ async function p2pkScriptForAddress(rpc, address, txids) {
   return null;
 }
 
-async function externalAddressIndex(address, offset, limit) {
+async function externalAddressIndex(address, offset, limit, hideZero = false) {
   if (!config.externalAddressIndex.enabled) return null;
   // eIquidus indexes falcon-reinterpreted addresses (same payload, version 95);
   // try the original form first, then the falcon form.
@@ -3263,73 +3263,98 @@ async function externalAddressIndex(address, offset, limit) {
     try {
       const info = await eiquidusFetchJson('/ext/getaddress/' + encodeURIComponent(candidate));
       if (!info || info.error || !info.address) continue;
-      const txsBody = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + offset + '/' + limit);
-    const txRows = Array.isArray(txsBody) ? txsBody : [];
-    const txids = txRows.map(row => row?.txid || row?.addresses).filter(Boolean);
-    // eIquidus ext/getaddress reports amounts in whole coins (e.g. "4.66247931", "0E-8").
-    const coinToDuffs = value => {
-      const parsed = Number(String(value ?? '').trim());
-      if (!Number.isFinite(parsed) || parsed < 0) return null;
-      try { return String(toDuffs(parsed)); } catch { return null; }
-    };
-    const coinToYerb = value => {
-      const duffs = coinToDuffs(value);
-      return duffs !== null ? fromDuffs(BigInt(duffs)) : null;
-    };
-    const externalRows = new Map(txRows.map(row => [row?.txid, row]));
-    const localDetails = await localAddressTxDetails(address, txids);
-    const transactions = localDetails.map(detail => {
-      const row = externalRows.get(detail.txid);
-      if (detail.available || !row) return detail;
-      const sent = coinToYerb(row.sent);
-      const received = coinToYerb(row.received);
-      const amount = received !== null && Number(received) > 0 ? received : sent;
-      return {
-        ...detail,
-        available: true,
-        time: row.timestamp ?? detail.time ?? null,
-        direction: Number(row.sent || 0) > 0 && Number(row.received || 0) === 0 ? 'sent'
-          : Number(row.received || 0) > 0 && Number(row.sent || 0) === 0 ? 'received'
-          : 'unchanged',
-        amountYerb: amount ?? '0.00000000'
+      // eIquidus ext/getaddress reports amounts in whole coins (e.g. "4.66247931", "0E-8").
+      const coinToDuffs = value => {
+        const text = String(value ?? '').trim();
+        if (!text) return null;
+        const parsed = Number(text);
+        if (!Number.isFinite(parsed) || parsed < 0) return null;
+        try { return String(toDuffs(parsed)); } catch { return null; }
       };
-    });
-    const balanceDuffs = coinToDuffs(info.balance);
-    const receivedDuffs = coinToDuffs(info.received);
-    // eIquidus exposes no total count; when the requested page is full, count the rest by
-    // paging (100/request, capped) and cache it so pagination reflects the real total.
-    let txidsTotal = offset + txids.length;
-    if (txids.length === limit) {
-      const counted = await cached('ext-txcount:' + candidate, 300000, async () => {
-        let count = 0;
-        while (count < 5000) {
-          const rows = await eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + count + '/100');
-          const n = Array.isArray(rows) ? rows.length : 0;
-          count += n;
-          if (n < 100) return count;
+      const fetchRows = (rowOffset, rowLimit) => eiquidusFetchJson('/ext/getaddresstxs/' + encodeURIComponent(candidate) + '/' + rowOffset + '/' + rowLimit);
+      let txRows;
+      let txidsTotal;
+      let pageOffset = offset;
+      if (hideZero) {
+        const allRows = await cached('ext-txrows:' + candidate, 300000, async () => {
+          const rows = [];
+          while (rows.length < 5000) {
+            const body = await fetchRows(rows.length, 100);
+            if (!Array.isArray(body)) throw new Error('Address history page unavailable');
+            rows.push(...body);
+            if (body.length < 100) return rows;
+          }
+          return rows;
+        });
+        const visibleRows = allRows.filter(row => {
+          const sent = coinToDuffs(row?.sent);
+          const received = coinToDuffs(row?.received);
+          return sent === null || received === null || BigInt(sent) !== BigInt(received);
+        });
+        txidsTotal = visibleRows.length;
+        pageOffset = Math.min(offset, Math.max(0, Math.ceil(txidsTotal / limit) - 1) * limit);
+        txRows = visibleRows.slice(pageOffset, pageOffset + limit);
+      } else {
+        const txsBody = await fetchRows(offset, limit);
+        txRows = Array.isArray(txsBody) ? txsBody : [];
+        txidsTotal = offset + txRows.length;
+        // eIquidus exposes no total count; when the requested page is full, count the rest by
+        // paging (100/request, capped) and cache it so pagination reflects the real total.
+        if (txRows.length === limit) {
+          const counted = await cached('ext-txcount:' + candidate, 300000, async () => {
+            let count = 0;
+            while (count < 5000) {
+              const rows = await fetchRows(count, 100);
+              const n = Array.isArray(rows) ? rows.length : 0;
+              count += n;
+              if (n < 100) return count;
+            }
+            return 5000;
+          });
+          if (Number.isFinite(counted) && counted > txidsTotal) txidsTotal = counted;
         }
-        return 5000;
+      }
+      const txids = txRows.map(row => row?.txid || row?.addresses).filter(Boolean);
+      const externalRows = new Map(txRows.map(row => [row?.txid, row]));
+      const localDetails = await localAddressTxDetails(address, txids);
+      const transactions = localDetails.map(detail => {
+        const row = externalRows.get(detail.txid);
+        if (detail.available || !row) return detail;
+        const sentDuffs = coinToDuffs(row.sent);
+        const receivedDuffs = coinToDuffs(row.received);
+        const sent = sentDuffs !== null ? fromDuffs(BigInt(sentDuffs)) : null;
+        const received = receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null;
+        const amount = receivedDuffs !== null && BigInt(receivedDuffs) > 0n ? received : sent;
+        return {
+          ...detail,
+          available: sentDuffs !== null || receivedDuffs !== null,
+          time: row.timestamp ?? detail.time ?? null,
+          direction: Number(row.sent || 0) > 0 && Number(row.received || 0) === 0 ? 'sent'
+            : Number(row.received || 0) > 0 && Number(row.sent || 0) === 0 ? 'received'
+            : 'unchanged',
+          amountYerb: amount
+        };
       });
-      if (Number.isFinite(counted) && counted > txidsTotal) txidsTotal = counted;
-    }
-    return {
-      balance: balanceDuffs !== null ? {
-        balanceDuffs,
-        balanceYerb: fromDuffs(BigInt(balanceDuffs)),
-        receivedDuffs,
-        receivedYerb: receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null,
-        source: 'eIquidus address index (eiquidus.42-coin.org)'
-      } : null,
-      transactions,
-      txids,
-      txidsReturned: txids.length,
-      txidsTotal,
-      txidsAvailable: true,
-      txOffset: offset,
-      txLimit: limit,
-      recentAvailable: false,
-      externalIndex: true
-    };
+      const balanceDuffs = coinToDuffs(info.balance);
+      const receivedDuffs = coinToDuffs(info.received);
+      return {
+        balance: balanceDuffs !== null ? {
+          balanceDuffs,
+          balanceYerb: fromDuffs(BigInt(balanceDuffs)),
+          receivedDuffs,
+          receivedYerb: receivedDuffs !== null ? fromDuffs(BigInt(receivedDuffs)) : null,
+          source: 'eIquidus address index (eiquidus.42-coin.org)'
+        } : null,
+        transactions,
+        txids,
+        txidsReturned: txids.length,
+        txidsTotal,
+        txidsAvailable: true,
+        txOffset: pageOffset,
+        txLimit: limit,
+        recentAvailable: false,
+        externalIndex: true
+      };
     } catch {
       continue;
     }
@@ -3985,12 +4010,21 @@ async function handleApi(req, res, url) {
     if (!Number.isSafeInteger(utxoPage) || utxoPage < 1 || utxoPage > 1000000) {
       return sendJson(res, 400, { error: 'Invalid unspent-output page.' });
     }
+    const zeroTxParam = url.searchParams.get('hide_zero_tx');
+    const zeroUtxoParam = url.searchParams.get('hide_zero_utxo');
+    if (![null, '0', '1'].includes(zeroTxParam) || ![null, '0', '1'].includes(zeroUtxoParam)) {
+      return sendJson(res, 400, { error: 'Invalid address zero-value filter.' });
+    }
+    const hideZeroTx = zeroTxParam === '1';
+    const hideZeroUtxo = zeroUtxoParam === '1';
     const result = await ai.invoke('get_address', {
       address,
       tx_limit: 40,
       tx_offset: (requestedPage - 1) * 40,
       utxo_limit: 40,
-      utxo_offset: (utxoPage - 1) * 40
+      utxo_offset: (utxoPage - 1) * 40,
+      hide_zero_tx: hideZeroTx,
+      hide_zero_utxo: hideZeroUtxo
     });
 
     if (!result.data?.isValid) {
@@ -4005,11 +4039,11 @@ async function handleApi(req, res, url) {
           && (history.utxosTotal || 0) === 0);
       // t42 has no getaddresstxids: even with a working UTXO scan, take tx history from the external index.
       if (history.limited || coreEmpty || !history.txidsAvailable) {
-        const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40);
+        const external = await externalAddressIndex(address, (requestedPage - 1) * 40, 40, hideZeroTx);
         if (external) {
           Object.assign(result.data.history, external);
         } else {
-          Object.assign(result.data.history, await recentAddressHistory(rpc, address, (requestedPage - 1) * 40, 40, cachedPreviousOutput));
+          Object.assign(result.data.history, await recentAddressHistory(rpc, address, (requestedPage - 1) * 40, 40, cachedPreviousOutput, hideZeroTx));
           if (!result.data.history.balance) {
             result.data.history.balance = await addressBalanceFromRichlist(rpc, address);
           }
@@ -4039,7 +4073,7 @@ async function handleApi(req, res, url) {
           const scan = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(scan?.unspents) ? scan.unspents : [];
           if (unspents.length) {
-            const list = unspents.map(row => ({
+            const scannedList = unspents.map(row => ({
               txid: row.txid,
               vout: row.vout,
               outputIndex: row.vout,
@@ -4048,8 +4082,9 @@ async function handleApi(req, res, url) {
               satoshis: Math.round(Number(row.amount) * 1e8),
               scriptPubKey: row.scriptPubKey
             }));
+            const list = hideZeroUtxo ? filterZeroUtxos(scannedList) : scannedList;
             const utxoLimit = 40;
-            const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, list.length - 1));
+            const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, Math.ceil(list.length / utxoLimit) - 1) * utxoLimit);
             const utxoEnd = list.length - utxoOffset;
             history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();
             history.utxosReturned = history.utxos.length;

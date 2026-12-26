@@ -2,6 +2,38 @@ import { callVerbose } from './rpc.js';
 import { config } from './config.js';
 import { scriptAddresses } from './falcon.js';
 
+export function isVerifiedZeroUtxo(row) {
+  return Number.isSafeInteger(row?.satoshis) && row.satoshis === 0;
+}
+
+export function filterZeroUtxos(rows) {
+  return rows.filter(row => !isVerifiedZeroUtxo(row));
+}
+
+export function isVerifiedZeroActivity(row) {
+  return row?.available === true && typeof row.amountYerb === 'string' && /^0+(?:\.0+)?$/.test(row.amountYerb);
+}
+
+export function filterZeroActivity(rows) {
+  return rows.filter(row => !isVerifiedZeroActivity(row));
+}
+
+export function filterZeroTxids(txids, deltas, address) {
+  const wanted = new Set(txids);
+  const totals = new Map();
+  for (const delta of deltas) {
+    if (delta?.address !== address || !wanted.has(delta.txid)) continue;
+    const row = totals.get(delta.txid) || { net: 0n, verified: true };
+    if (Number.isSafeInteger(delta.satoshis)) row.net += BigInt(delta.satoshis);
+    else row.verified = false;
+    totals.set(delta.txid, row);
+  }
+  return txids.filter(txid => {
+    const row = totals.get(txid);
+    return !row || !row.verified || row.net !== 0n;
+  });
+}
+
 // Native address-index deltas include change; report the net balance change.
 export async function addressActivity(rpc, address, txids, cached, range = null) {
   if (!txids.length) return [];
@@ -44,7 +76,7 @@ export async function addressActivity(rpc, address, txids, cached, range = null)
 }
 
 // A fixed block scan avoids lifetime address-index queries, even on older Core builds.
-export async function recentAddressHistory(rpc, address, offset, limit, cached) {
+export async function recentAddressHistory(rpc, address, offset, limit, cached, hideZero = false) {
   const tip = await cached('recent-address-tip', 10000, () => rpc.call('getblockcount'));
   const start = Math.max(0, tip - 99);
   const blocks = await cached('recent-address-blocks:' + tip, 30000, async () => {
@@ -71,7 +103,9 @@ export async function recentAddressHistory(rpc, address, offset, limit, cached) 
       confirmations: Math.max(0, tip - block.height + 1), direction: net < 0n ? 'sent' : net > 0n ? 'received' : 'unchanged',
       amountYerb: (absolute / 100000000n).toString() + '.' + (absolute % 100000000n).toString().padStart(8, '0') });
   }
-  const pageOffset = Math.min(offset, Math.max(0, Math.ceil(rows.length / limit) - 1) * limit);
-  return { transactions: rows.slice(pageOffset, pageOffset + limit), txids: rows.slice(pageOffset, pageOffset + limit).map(row => row.txid),
-    txidsTotal: rows.length, txOffset: pageOffset, txidsAvailable: true, recentAvailable: true, startHeight: start, endHeight: tip };
+  const visibleRows = hideZero ? filterZeroActivity(rows) : rows;
+  const pageOffset = Math.min(offset, Math.max(0, Math.ceil(visibleRows.length / limit) - 1) * limit);
+  const pageRows = visibleRows.slice(pageOffset, pageOffset + limit);
+  return { transactions: pageRows, txids: pageRows.map(row => row.txid),
+    txidsTotal: visibleRows.length, txOffset: pageOffset, txidsAvailable: true, recentAvailable: true, startHeight: start, endHeight: tip };
 }
