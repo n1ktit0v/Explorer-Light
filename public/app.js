@@ -2374,7 +2374,7 @@ async function renderAddress(address) {
           '<span class="ledger-index">' + String(utxoOffset + index + 1).padStart(2, '0') + '</span>' +
           (utxo.height ? (() => {
             const label = utxo.confirmations != null
-              ? (() => { const cn = String(Math.max(0, Math.floor(Number(utxo.confirmations) || 0))); return '<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - cn.length)) + '</span>' + cn + ' conf'; })()
+              ? (() => { const cn = String(Math.max(0, Math.floor(Number(utxo.confirmations) || 0))); return '<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - cn.length)) + '</span>' + cn + ' ' + (cn === '1' ? 'confirmation' : 'confirmations'); })()
               : (() => { const bn = String(Math.max(0, Math.floor(Number(utxo.height) || 0))); return 'block #<span class="ghost-pad">' + '0'.repeat(Math.max(0, 7 - bn.length)) + '</span>' + bn; })();
             return '<a class="row-block" href="/block/' + utxo.height + '">' + label + '</a>';
           })() : '<span>\u2014</span>') +

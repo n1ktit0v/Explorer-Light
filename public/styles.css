@@ -10142,7 +10142,7 @@ body.richlist-fullscreen-open { overflow: hidden; }
   justify-self: stretch;
   line-height: 1.5;
 }
-@media (min-width: 901px) and (max-width: 1100px) {
+@media (min-width: 901px) and (max-width: 1200px) {
   #unspent .utxo-ledger-row { column-gap: 8px; }
   #unspent .utxo-ledger-row > span:not(.ledger-row-label):not(.ledger-open),
   #unspent .utxo-ledger-row .ledger-row-label,
@@ -10150,6 +10150,10 @@ body.richlist-fullscreen-open { overflow: hidden; }
   #unspent .utxo-ledger-row a.row-conf,
   #unspent .utxo-ledger-row code { font-size: 8px; }
   #unspent .utxo-ledger-row > strong { font-size: 9px; }
+}
+@media (min-width: 901px) and (max-width: 1000px) {
+  #unspent .utxo-ledger-row { grid-template-columns: repeat(5, auto); }
+  #unspent .utxo-ledger-row .row-hash { grid-column: 1 / -1; width: 100%; text-align: left; }
 }
 @media (max-width: 700px) {
   .rail-heading > .rail-heading-side { align-items: flex-start; }
