@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { AiToolError, AI_API_VERSION, AI_PROTOCOL, AI_TOOL_DEFINITIONS, createAiGateway } from './src/ai.js';
 import { lastXeggeXSend } from './src/address-watch.js';
-import { normalizeWalletRichlist, readRichlist } from './src/richlist.js';
+import { normalizeWalletRichlist, readRichlist, validateRichlist } from './src/richlist.js';
 import { addressActivity, filterZeroUtxos, recentAddressHistory } from './src/address-activity.js';
 import { DiskImageCache } from './src/disk-image-cache.js';
 import { metadataImageTarget } from './src/ipfs-metadata.js';
@@ -3012,6 +3012,7 @@ function startMarketHistorySnapshots() {
 async function addressRichlistSnapshot(rpcClient) {
   return cached('address-richlist-balance', 60000, async () => {
     const raw = await rpcClient.call('getrichlist', [100]);
+    if (Array.isArray(raw?.items)) return validateRichlist(raw);
     const height = await rpcClient.call('getblockcount');
     const bestblock = await rpcClient.call('getblockhash', [height]);
     return normalizeWalletRichlist(raw, height, bestblock);
@@ -3037,11 +3038,15 @@ async function addressBalanceFromRichlist(rpcClient, address) {
 
 async function addressRichlistRank(rpcClient, address) {
   try {
-    const snapshot = await addressRichlistSnapshot(rpcClient);
-    const row = snapshot.items.find(item => item.address === address);
-    return { available: true, rank: row?.rank ?? null };
+    const external = await externalRichlistSnapshot();
+    const items = external
+      ? await mergedRichlistItems(external, rpcClient)
+      : (await addressRichlistSnapshot(rpcClient)).items;
+    const key = richlistPayloadKey(address);
+    const row = items.find(item => richlistPayloadKey(item.address) === key);
+    return { available: true, rank: row?.rank ?? null, source: external ? 'merged' : 'core' };
   } catch {
-    return { available: false, rank: null };
+    return { available: false, rank: null, source: null };
   }
 }
 
@@ -3171,6 +3176,41 @@ async function externalRichlistSnapshot() {
     }
     return null;
   }).catch(() => null);
+}
+
+// Dedup by base58 payload, not by address string: the external index uses the
+// falcon form (version 95, "9...") of the same 20-byte hash that Core reports
+// as P2SH ("f..."), so string keys would list one holder twice.
+function richlistPayloadKey(address) {
+  const decoded = base58CheckDecode(String(address || ''));
+  return decoded ? decoded.payload.toString('hex') : String(address);
+}
+
+async function mergedRichlistItems(external, rpc) {
+  const merged = new Map();
+  for (const item of external.items) merged.set(richlistPayloadKey(item.address), item);
+  // Merge in the Core getrichlist rows so P2SH holders are not lost. Keep the raw
+  // addresses (no falcon reinterpretation) so the list matches Core output.
+  try {
+    const local = await cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]));
+    const localRows = Array.isArray(local?.richlist)
+      ? local.richlist
+      : Array.isArray(local?.items) ? local.items : [];
+    for (const row of localRows) {
+      const address = String(row?.address || '');
+      if (!address || merged.has(richlistPayloadKey(address))) continue;
+      try {
+        const balanceSatoshis = typeof row?.balanceSatoshis === 'string'
+          ? row.balanceSatoshis
+          : String(toDuffs(row.balance));
+        merged.set(richlistPayloadKey(address), { address, balanceSatoshis });
+      } catch { /* skip unparseable balance */ }
+    }
+  } catch { /* external index only */ }
+  return [...merged.values()]
+    .sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1))
+    .slice(0, 100)
+    .map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis }));
 }
 
 // Wealth distribution buckets (Top 10/100/1000) from the Core UTXO-set richlist.
@@ -3679,33 +3719,8 @@ async function handleApi(req, res, url) {
       try {
         const height = await rpc.call('getblockcount');
         const bestblock = await rpc.call('getblockhash', [height]);
-        // Dedup by base58 payload, not by address string: the external index uses the
-        // falcon form (version 95, "9...") of the same 20-byte hash that Core reports
-        // as P2SH ("f..."), so string keys would list one holder twice.
-        const payloadKey = (address) => {
-          const decoded = base58CheckDecode(String(address || ''));
-          return decoded ? decoded.payload.toString('hex') : String(address);
-        };
-        const merged = new Map();
-        for (const item of external.items) merged.set(payloadKey(item.address), item);
-        // Merge in the Core getrichlist rows so P2SH holders are not lost. Keep the raw
-        // addresses (no falcon reinterpretation) so the list matches Core output.
-        try {
-          const local = await cached('richlist-rpc-merge', 60000, () => rpc.call('getrichlist', [100]));
-          const localRows = Array.isArray(local?.richlist) ? local.richlist : [];
-          for (const row of localRows) {
-            const address = String(row?.address || '');
-            if (!address || merged.has(payloadKey(address))) continue;
-            try {
-              merged.set(payloadKey(address), { address, balanceSatoshis: String(toDuffs(row.balance)) });
-            } catch { /* skip unparseable balance */ }
-          }
-        } catch { /* external index only */ }
+        const items = await mergedRichlistItems(external, rpc);
         const supply = await coreSupplyYerb();
-        const items = [...merged.values()]
-          .sort((a, b) => (BigInt(b.balanceSatoshis) - BigInt(a.balanceSatoshis) > 0n ? 1 : -1))
-          .slice(0, 100)
-          .map((item, index) => ({ rank: index + 1, address: item.address, balanceSatoshis: item.balanceSatoshis }));
         // Last-active timestamp per listed address from the external index (newest tx), batched + cached.
         for (let i = 0; i < items.length; i += 10) {
           await Promise.all(items.slice(i, i + 10).map(async (item) => {
@@ -4171,6 +4186,7 @@ async function handleApi(req, res, url) {
     const richlistRank = await richlistRankPromise;
     result.data.richlistRank = richlistRank.rank;
     result.data.richlistRankAvailable = richlistRank.available;
+    result.data.richlistRankSource = richlistRank.source;
     return sendJson(res, 200, result.data);
   }
 

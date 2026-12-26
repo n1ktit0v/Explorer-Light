@@ -115,7 +115,7 @@ test('summary ratios are independent and unfiltered counts keep the original dis
 });
 
 test('address telemetry distinguishes ranked, outside and unavailable richlist snapshots', async () => {
-  const data = (rank, available) => ({ address: 'address', richlistRank: rank, richlistRankAvailable: available, history: {
+  const data = (rank, available, source = 'core') => ({ address: 'address', richlistRank: rank, richlistRankAvailable: available, richlistRankSource: source, history: {
     balance: { balanceYerb: '6.00000000', receivedYerb: '6.00000000' },
     txidsAvailable: true, utxosAvailable: true,
     txids: [], transactions: [], txidsTotal: 0,
@@ -125,6 +125,10 @@ test('address telemetry distinguishes ranked, outside and unavailable richlist s
   assert.match(ranked, /RICH LIST RANK: 7 \[Core top 100\]/);
   const outside = await page(data(null, true));
   assert.match(outside, /RICH LIST RANK: — \[outside Core top 100\]/);
+  const merged = await page(data(4, true, 'merged'));
+  assert.match(merged, /RICH LIST RANK: 4 \[Richlist top 100\]/);
+  const mergedOutside = await page(data(null, true, 'merged'));
+  assert.match(mergedOutside, /RICH LIST RANK: — \[outside Richlist top 100\]/);
   const unavailable = await page(data(null, false));
   assert.match(unavailable, /RICH LIST RANK: Unavailable \[richlist unavailable\]/);
 });

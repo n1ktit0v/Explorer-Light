@@ -2318,6 +2318,7 @@ async function renderAddress(address) {
   const balance = data.history?.balance;
   const richlistRank = data.richlistRank ?? null;
   const richlistRankAvailable = data.richlistRankAvailable === true;
+  const richlistRankNote = data.richlistRankSource === 'merged' ? 'Richlist top 100' : 'Core top 100';
   const txids = Array.isArray(data.history?.txids) ? data.history.txids : [];
   const totalTransactions = data.history?.txidsTotal ?? null;
   const txOffset = data.history?.txOffset || 0;
@@ -2401,7 +2402,7 @@ async function renderAddress(address) {
     watchedAddressNote(data.address) +
     '<div class="address-summary">' + telemetryRail([
       { label: 'BALANCE', value: balance?.balanceYerb == null ? 'Unavailable' : yerb(balance.balanceYerb, 8), noteHtml: balance?.source === 'unspent outputs' ? 'from confirmed UTXOs' : balance?.source === 'richlist top 100 (UTXO set)' ? 'from richlist' : balance?.source === 'eIquidus address index (eiquidus.42-coin.org)' ? 'via <a href="https://eiquidus.42-coin.org/address/' + encodeURIComponent(address) + '" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>' : 'current' },
-      { label: 'RICH LIST RANK', value: !richlistRankAvailable ? 'Unavailable' : richlistRank === null ? '—' : number(richlistRank), note: !richlistRankAvailable ? 'richlist unavailable' : richlistRank === null ? 'outside Core top 100' : 'Core top 100' },
+      { label: 'RICH LIST RANK', value: !richlistRankAvailable ? 'Unavailable' : richlistRank === null ? '—' : number(richlistRank), note: !richlistRankAvailable ? 'richlist unavailable' : richlistRank === null ? 'outside ' + richlistRankNote : richlistRankNote },
       { label: 'RECEIVED', value: balance?.receivedYerb == null ? 'Unavailable' : yerb(balance.receivedYerb, 8), note: data.history?.receivedSnapshot ? 'through block ' + number(data.history.receivedSnapshot.height) : 'lifetime' },
       { label: data.history?.limited || data.history?.recentAvailable ? 'RECENT TRANSACTIONS' : 'TRANSACTIONS', value: addressCountSummary(totalTransactionsAll, totalTransactions, showTransactionRatio), note: (showTransactionRatio ? 'total / visible · ' : '') + transactionNote },
       { label: 'UTXOS', value: addressCountSummary(utxoTotalAll, utxoTotal, showUtxoRatio), note: (showUtxoRatio ? 'total / visible · ' : '') + 'unspent' }
