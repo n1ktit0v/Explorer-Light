@@ -960,6 +960,19 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
   const bids = market.orderbook?.bids || [];
   const asks = market.orderbook?.asks || [];
   const trades = market.trades?.items || [];
+  const tradesStatus = market.tradesStatus || null;
+  const tradeStreamStatus = tradesStatus
+    ? tradesStatus.available === false
+      ? 'source unavailable'
+      : tradesStatus.partial ? 'partial BSC log decode' : 'BSC Swap logs'
+    : '';
+  const tradeEmptyMessage = tradesStatus
+    ? tradesStatus.available === false
+      ? 'Trade history unavailable: ' + (tradesStatus.error || 'source error')
+      : tradesStatus.partial
+        ? 'Trade history is incomplete; some BSC logs could not be read.'
+        : 'No recent swaps returned by BSC logs.'
+    : 'Trade history unavailable.';
   const maxBidTotal = Math.max(0.00000001, ...bids.map((order) => Number(order.total || 0)));
   const maxAskTotal = Math.max(0.00000001, ...asks.map((order) => Number(order.total || 0)));
   const changeClass = displayedPriceChange === null
@@ -1042,7 +1055,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span><small>24H VOLUME</small><b>' + withTelemetryTrend(number(ticker.baseVolume, 8) + ' 42', baseVolumeChange) + '</b><em>' + withTelemetryTrend(marketMoney(ticker.quoteVolume) + ' ' + quote, quoteVolumeChange) + '</em></span>' +
       '<span><small>MARKET CAP EST.</small><b>' + withTelemetryTrend(marketMoney(market.valuation?.marketCapUsdt) + ' USDT', marketCapChange) + '</b><em>' + esc(valuationNote) + '</em></span>' +
       (isDex
-        ? '<span><small>TRADES 24H</small><b>' + withTelemetryTrend(number(ticker.trades24h), tradesChange) + '</b><em>dex swaps · 1 day</em></span>'
+        ? '<span><small>TRADES 24H</small><b>' + withTelemetryTrend(number(ticker.trades24h), tradesChange) + '</b><em>dex swaps · DexScreener · 1 day</em></span>'
         : '<span class="' + changeClass + '"><small>SPREAD</small><b>' + withTelemetryTrend(marketPrice(ticker.spread) + ' ' + quote, spreadChange) + '</b><em>' + withTelemetryTrend(marketPercent(ticker.spreadPct), spreadPctChange) + '</em></span>') +
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
     '</section>' +
@@ -1065,9 +1078,9 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '</div>' +
     '</section>') +
     '<section class="ledger-section">' +
-      railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded') +
+      railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) +
       '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
-      '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">Trade history unavailable.</div>') + '</div>' +
+      '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +
     '</section>' +
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +

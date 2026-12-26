@@ -2044,6 +2044,7 @@ function pancakeswapMarketListing(pair) {
     tickerId: pair.tickerId,
     base: pair.base,
     quote: pair.quote,
+    pairAddress: pair.pairAddress,
     tradeUrl: pair.tradeUrl,
     source: config.markets.dexscreenerApiBase,
     available: false,
@@ -2099,13 +2100,25 @@ async function pancakeswapBscPairs() {
   }).catch(() => []);
 }
 
+function pancakeswapAddressEquals(left, right) {
+  const a = String(left || '').toLowerCase();
+  const b = String(right || '').toLowerCase();
+  return Boolean(a && b && a === b);
+}
+
+function pancakeswapPairMatch(pairs, pair, allowQuoteFallback = true) {
+  const rows = Array.isArray(pairs) ? pairs : [];
+  const pinned = rows.find(candidate => pancakeswapAddressEquals(candidate?.pairAddress, pair.pairAddress));
+  if (pinned || !allowQuoteFallback) return pinned || null;
+  return rows.find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol) || null;
+}
+
 async function pancakeswapMarketSummary(pair) {
   const listing = pancakeswapMarketListing(pair);
   if (!config.markets.enabled) return listing;
   return cached('market:pancakeswap:' + pair.tickerId, config.markets.cacheMs, async () => {
     try {
-      const match = (await pancakeswapBscPairs())
-        .find(candidate => String(candidate?.quoteToken?.symbol || '').toUpperCase() === pair.quoteSymbol);
+      const match = pancakeswapPairMatch(await pancakeswapBscPairs(), pair);
       const last = marketNumber(match?.priceNative);
       if (!(last > 0)) throw new Error('PancakeSwap: no live price for ' + pair.tickerId);
       const change24hPct = marketNumber(match?.priceChange?.h24);
@@ -2117,6 +2130,7 @@ async function pancakeswapMarketSummary(pair) {
       const quoteVolumeNative = volumeUsd > 0 && priceUsd > 0 && last > 0 ? (volumeUsd * last) / priceUsd : null;
       return {
         ...listing,
+        pairAddress: match.pairAddress,
         available: true,
         status: 'live-api',
         asOf: Date.now(),
@@ -2154,6 +2168,7 @@ const FORTY_TWO_BSC_ADDRESS = '73cf73c2503154de4dc12067546aa9357dadaff2'; // no 
 
 const BSC_RPC_SEEDS = [
   config.markets.bscRpcBase,
+  'https://bsc-rpc.publicnode.com',
   'https://bsc.publicnode.com',
   'https://bsc-dataseed.binance.org',
   'https://bsc-dataseed1.defibit.io'
@@ -2180,25 +2195,67 @@ async function bscRpcCall(method, params, spanBlocks = 8000) {
   throw lastError || new Error('All BSC RPC seeds failed');
 }
 
-// Recent swaps of a PancakeSwap pair, decoded from Swap event logs via public BSC RPC.
-// Token orientation/decimals come from the DexScreener pair metadata (no extra contract calls).
+async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = null) {
+  if (budget) {
+    if (budget.remaining <= 0) throw new Error('BSC log request budget exhausted');
+    budget.remaining -= 1;
+  }
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const result = await bscRpcCall('eth_getLogs', [{
+        address: pairAddress,
+        topics: [PANCAKE_SWAP_TOPIC],
+        fromBlock: '0x' + fromBlock.toString(16),
+        toBlock: '0x' + toBlock.toString(16)
+      }]);
+      if (!Array.isArray(result)) throw new Error('BSC eth_getLogs returned a non-array result');
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (!/head|timeout|timed out/i.test(String(error?.message || error))) break;
+    }
+  }
+  const message = String(lastError?.message || lastError);
+  const range = toBlock - fromBlock + 1;
+  if (depth < 3 && range > 1 && /limit|range|too many|head|timeout|timed out/i.test(message)) {
+    const middle = fromBlock + Math.floor(range / 2) - 1;
+    const left = await bscGetLogs(pairAddress, fromBlock, middle, depth + 1, budget);
+    const right = await bscGetLogs(pairAddress, middle + 1, toBlock, depth + 1, budget);
+    return [...left, ...right];
+  }
+  throw lastError || new Error('BSC eth_getLogs failed');
+}
+
+function swapLogNumber(value) {
+  try { return BigInt(value ?? '0x0'); } catch { return 0n; }
+}
+
+function compareSwapLogsNewestFirst(left, right) {
+  const leftBlock = swapLogNumber(left?.blockNumber);
+  const rightBlock = swapLogNumber(right?.blockNumber);
+  if (leftBlock !== rightBlock) return leftBlock > rightBlock ? -1 : 1;
+  const leftIndex = swapLogNumber(left?.logIndex);
+  const rightIndex = swapLogNumber(right?.logIndex);
+  if (leftIndex !== rightIndex) return leftIndex > rightIndex ? -1 : 1;
+  return 0;
+}
+
 async function pancakeswapTradesFromLogs(pair, match) {
   const pairAddress = match?.pairAddress;
-  if (!pairAddress) return null;
-  // Orientation from the pair contract itself (token0()), DexScreener metadata as fallback.
+  if (!pairAddress) throw new Error('PancakeSwap pair address is unavailable');
   let baseIsToken0 = String(match?.baseToken?.address || '').toLowerCase().replace(/^0x/, '') === FORTY_TWO_BSC_ADDRESS;
   try {
     const token0Raw = await bscRpcCall('eth_call', [{ to: pairAddress, data: '0x0dfe1681' }, 'latest']);
     const token0 = String(token0Raw || '').slice(-40).toLowerCase();
     if (/^[0-9a-f]{40}$/.test(token0)) baseIsToken0 = token0 === FORTY_TWO_BSC_ADDRESS;
-  } catch { /* keep metadata fallback */ }
-  // Decimals: DexScreener metadata first, decimals() eth_call on the token contracts as fallback.
+  } catch {}
   async function tokenDecimals(address, fallback) {
     try {
       const raw = await bscRpcCall('eth_call', [{ to: address, data: '0x313ce567' }, 'latest']);
       const value = Number(BigInt(raw || '0x0'));
       if (value > 0 && value <= 36) return value;
-    } catch { /* fallback */ }
+    } catch {}
     return fallback;
   }
   const baseTokenAddress = match?.baseToken?.address || ('0x' + FORTY_TWO_BSC_ADDRESS);
@@ -2211,41 +2268,45 @@ async function pancakeswapTradesFromLogs(pair, match) {
   if (!(quoteDecimals > 0)) quoteDecimals = 18;
   const latestHex = await bscRpcCall('eth_blockNumber', []);
   const latest = Number(BigInt(latestHex || '0x0'));
-  if (!(latest > 0)) return null;
-  // Chunked scan (~3.5 days): public RPCs cap eth_getLogs block range at ~10k blocks.
-  const CHUNK = 10000;
+  if (!(latest > 0)) throw new Error('BSC latest block is unavailable');
+  const CHUNK = 5000;
   const SPAN = 100000;
   const logs = [];
-  for (let to = latest; to > Math.max(0, latest - SPAN) && logs.length < 200; to -= CHUNK) {
-    const from = Math.max(0, to - CHUNK + 1);
-    const chunk = await bscRpcCall('eth_getLogs', [{
-      address: pairAddress,
-      topics: [PANCAKE_SWAP_TOPIC],
-      fromBlock: '0x' + from.toString(16),
-      toBlock: '0x' + to.toString(16)
-    }]).catch(() => null);
-    if (Array.isArray(chunk)) logs.push(...chunk);
+  const oldest = Math.max(0, latest - SPAN);
+  const scanTip = Math.max(0, latest - 1);
+  const budget = { remaining: 32 };
+  for (let to = scanTip; to >= oldest && logs.length < 200;) {
+    const from = Math.max(oldest, to - CHUNK + 1);
+    const chunk = await bscGetLogs(pairAddress, from, to, 0, budget);
+    logs.push(...chunk);
+    if (from === oldest) break;
+    to = from - 1;
   }
-  if (!logs.length) return null;
-
-  const recent = logs.slice(-20).reverse();
+  const uniqueLogs = [...new Map(logs.map(log => [
+    String(log?.transactionHash || log?.blockHash || log?.blockNumber || '') + ':' + String(log?.logIndex ?? ''),
+    log
+  ])).values()];
+  const recent = uniqueLogs.sort(compareSwapLogsNewestFirst).slice(0, 100);
+  if (!recent.length) return { page: 1, items: [], partial: false };
   const blockNumbers = [...new Set(recent.map(log => log.blockNumber))];
   const blockTimes = new Map();
-  await Promise.all(blockNumbers.map(async (blockHex) => {
-    try {
-      const block = await bscRpcCall('eth_getBlockByNumber', [blockHex, false]);
-      if (block?.timestamp) blockTimes.set(blockHex, Number(BigInt(block.timestamp)));
-    } catch { /* skip */ }
-  }));
-
+  let partial = false;
+  for (let i = 0; i < blockNumbers.length; i += 5) {
+    await Promise.all(blockNumbers.slice(i, i + 5).map(async blockHex => {
+      try {
+        const block = await bscRpcCall('eth_getBlockByNumber', [blockHex, false]);
+        if (block?.timestamp) blockTimes.set(blockHex, Number(BigInt(block.timestamp)));
+        else partial = true;
+      } catch { partial = true; }
+    }));
+  }
   const items = [];
   for (const log of recent) {
     try {
       const data = String(log.data || '').replace(/^0x/, '');
-      if (data.length < 256) continue;
+      if (data.length < 256) { partial = true; continue; }
       const word = (i) => BigInt('0x' + data.slice(i * 64, (i + 1) * 64));
       const amount0In = word(0), amount1In = word(1), amount0Out = word(2), amount1Out = word(3);
-      // base = 42 side
       const baseIn = baseIsToken0 ? amount0In : amount1In;
       const baseOut = baseIsToken0 ? amount0Out : amount1Out;
       const quoteIn = baseIsToken0 ? amount1In : amount0In;
@@ -2253,10 +2314,10 @@ async function pancakeswapTradesFromLogs(pair, match) {
       const soldBase = baseIn > 0n;
       const baseAmountRaw = soldBase ? baseIn : baseOut;
       const quoteAmountRaw = soldBase ? quoteOut : quoteIn;
-      if (baseAmountRaw <= 0n || quoteAmountRaw <= 0n) continue;
+      if (baseAmountRaw <= 0n || quoteAmountRaw <= 0n) { partial = true; continue; }
       const baseAmount = Number(baseAmountRaw) / 10 ** baseDecimals;
       const quoteAmount = Number(quoteAmountRaw) / 10 ** quoteDecimals;
-      const price = quoteAmount / baseAmount; // quote per 1 base
+      const price = quoteAmount / baseAmount;
       const trader = Array.isArray(log.topics) && log.topics[2]
         ? '0x' + String(log.topics[2]).slice(-40)
         : null;
@@ -2269,28 +2330,39 @@ async function pancakeswapTradesFromLogs(pair, match) {
         timestamp: blockTimes.get(log.blockNumber) || null,
         trader
       });
-    } catch { /* skip undecodable log */ }
+    } catch { partial = true; }
   }
-  return items.length ? { page: 1, items } : null;
+  return { page: 1, items, partial };
 }
 
 async function pancakeswapMarketDetail(pair) {
   const summary = await pancakeswapMarketSummary(pair);
   let trades = null;
+  let tradesStatus = {
+    source: 'BSC Swap logs',
+    available: false,
+    partial: false,
+    error: 'BSC RPC or pair metadata unavailable'
+  };
   try {
-    // v2 pool address is pinned in the pair config; metadata (orientation/decimals) from DexScreener.
-    const pairBody = await dexscreenerGet('/latest/dex/pairs/bsc/' + pair.pairAddress).catch(() => null);
-    const match = Array.isArray(pairBody?.pairs) ? pairBody.pairs[0] : null;
-    if (match?.pairAddress) {
-      trades = await pancakeswapTradesFromLogs(pair, match).catch((error) => {
-        console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', error.message);
-        return null;
-      });
-    } else {
-      console.warn('PancakeSwap trades: no pairAddress for ' + pair.tickerId);
-    }
-  } catch (error) { console.warn('PancakeSwap trades outer failed for ' + pair.tickerId + ':', error.message); }
-  // DexScreener has no 24h high/low for BSC pairs — derive them from the scanned Swap logs.
+    const pairAddress = summary.pairAddress || pair.pairAddress;
+    const match = pancakeswapPairMatch(await pancakeswapBscPairs(), { ...pair, pairAddress }, false);
+    if (!match?.pairAddress) throw new Error('PancakeSwap pair metadata unavailable');
+    trades = await cached(
+      'market:pancakeswap:trades:' + pair.tickerId + ':' + String(pairAddress).toLowerCase(),
+      30000,
+      () => pancakeswapTradesFromLogs(pair, match)
+    );
+    const loaded = Boolean(trades && Array.isArray(trades.items));
+    tradesStatus = {
+      source: 'BSC Swap logs',
+      available: loaded,
+      partial: Boolean(trades?.partial),
+      error: loaded ? null : 'BSC RPC or pair metadata unavailable'
+    };
+  } catch (error) {
+    console.warn('PancakeSwap trades fetch failed for ' + pair.tickerId + ':', error?.code || error?.name || 'RPC error');
+  }
   let high = null, low = null;
   const dayAgo = Math.floor(Date.now() / 1000) - 86400;
   for (const trade of trades?.items || []) {
@@ -2301,13 +2373,11 @@ async function pancakeswapMarketDetail(pair) {
   }
   const ticker = { ...(summary.ticker || {}) };
   if (high !== null) { ticker.high = high; ticker.low = low; }
-  // Trade stream covers the last 24 hours; on quiet pairs fall back to the latest swaps.
   if (trades?.items?.length) {
-    const dayAgo = Math.floor(Date.now() / 1000) - 86400;
     const last24h = trades.items.filter(t => { const ts = Number(t.timestamp); return !ts || ts >= dayAgo; });
     trades = { ...trades, items: last24h.length ? last24h : trades.items };
   }
-  return { ...summary, ticker, orderbook: null, trades };
+  return { ...summary, ticker, orderbook: null, trades, tradesStatus };
 }
 
 const RAYDIUM_POOL_42_WSOL = 'EeEBBN5WGr8JHPvNdxVUx2yXegh6GYyhyLNMzScRrfxL';

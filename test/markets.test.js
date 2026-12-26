@@ -551,7 +551,7 @@ test('PancakeSwap detail loads recent trades from BSC Swap logs via public RPC',
   assert.ok(config.includes("bscRpcBase: process.env.BSC_RPC_BASE || 'https://bsc.publicnode.com'"));
   assert.ok(server.includes('pancakeswapTradesFromLogs'));
   assert.ok(server.includes("topics: [PANCAKE_SWAP_TOPIC]"));
-  assert.ok(server.includes('return { ...summary, ticker, orderbook: null, trades };'));
+  assert.ok(server.includes('return { ...summary, ticker, orderbook: null, trades, tradesStatus };'));
 });
 
 
