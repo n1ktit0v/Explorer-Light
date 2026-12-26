@@ -176,3 +176,18 @@ test('unspent output grid keeps compact hashes in a sixth evenly spaced column',
   assert.match(hash[1], /white-space:\s*nowrap/);
   assert.match(hash[1], /overflow-wrap:\s*normal/);
 });
+
+test('activity grid keeps compact hashes in a fifth evenly spaced column', async () => {
+  const styles = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const row = styles.match(/#activity \.utxo-ledger-row\s*\{([^}]+)\}/);
+  assert.ok(row);
+  assert.match(row[1], /grid-template-columns:\s*repeat\(5,\s*auto\)/);
+  assert.match(row[1], /justify-content:\s*space-between/);
+  assert.match(row[1], /column-gap:\s*12px/);
+  const hash = styles.match(/#activity \.utxo-ledger-row \.row-hash\s*\{([^}]+)\}/);
+  assert.ok(hash);
+  assert.match(hash[1], /grid-column:\s*5/);
+  assert.match(hash[1], /text-overflow:\s*ellipsis/);
+  assert.match(hash[1], /white-space:\s*nowrap/);
+  assert.match(hash[1], /overflow-wrap:\s*normal/);
+});
