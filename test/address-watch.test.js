@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
 import { lastXeggeXSend, XEGGEX_ADDRESS as address } from '../src/address-watch.js';
 const txid = 'a'.repeat(64), hash = 'b'.repeat(64);
 const sent = {address, txid, satoshis:-1, height:2, blockindex:1};
@@ -24,4 +26,19 @@ test('no outgoing activity and unavailable indexes remain distinct',async()=>{
 });
 test('reorganized history is rejected',async()=>{
  await assert.rejects(lastXeggeXSend(fake([sent],true)));
+});
+
+test('watched address transaction links preserve the known block hash', async () => {
+ const source = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+ const start = source.indexOf('async function updateWatchedAddressNote');
+ const end = source.indexOf('function richlistAmount', start);
+ const note = { innerHTML: '', textContent: '', title: '' };
+ const context = vm.createContext({
+  app: { querySelectorAll: () => [note] },
+  api: async () => ({ lastSent: { txid, blockHash: hash, time: 1664765661 } }),
+  esc: String
+ });
+ vm.runInContext(source.slice(start, end), context);
+ await context.updateWatchedAddressNote();
+ assert.match(note.innerHTML, new RegExp('/tx/' + txid + '\\?block=' + hash));
 });

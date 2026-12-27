@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
 import { createTimedCache } from '../src/timed-cache.js';
 import { RpcError, CoreRpc } from '../src/rpc.js';
 test('RPC errors preserve Core codes even with HTTP 500', async () => {
@@ -56,4 +58,33 @@ test('batchVerbose retries a failed batch with flipped verbosity types', async (
   const out = await batchVerbose(strict, calls);
   assert.deepEqual(out, ['h', { ok: true }]);
   assert.deepEqual(seen, [[undefined, 1], [undefined, true]]);
+});
+
+test('recent transactions use resilient verbose block fetches instead of a block batch', async () => {
+  const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function recentTransactions');
+  const end = source.indexOf('async function handleAi', start);
+  const context = vm.createContext({
+    rpc: { call: async method => {
+      if (method === 'getblockcount') return 2;
+      throw new Error('Unexpected RPC method ' + method);
+    } },
+    batchVerbose: async (rpc, calls) => {
+      if (calls.some(call => call.method === 'getblock')) throw new Error('Unexpected block batch');
+      return calls.map(call => 'hash-' + call.params[0]);
+    },
+    getBlocksVerbose2: async hashes => hashes.map(hash => ({
+      hash,
+      height: Number(hash.split('-')[1]),
+      time: 1700000000,
+      confirmations: 1,
+      flags: 'proof-of-work',
+      tx: [{ txid: 'tx-' + hash, vin: [], vout: [] }]
+    })),
+    decodeBlockTransactions: async (rpc, block) => block.tx
+  });
+  vm.runInContext(source.slice(start, end), context);
+  const result = await context.recentTransactions(50, 2, 0);
+  assert.equal(result.blocksScanned, 2);
+  assert.deepEqual(Array.from(result.items, item => item.txid), ['tx-hash-2', 'tx-hash-1']);
 });

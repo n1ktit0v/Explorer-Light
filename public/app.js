@@ -1544,7 +1544,7 @@ async function updateWatchedAddressNote() {
       const sent = data.lastSent;
       if (!sent) { note.textContent = 'No confirmed outgoing 42 found.'; return; }
       const when = new Date(sent.time * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
-      note.innerHTML = 'Last sent: <a href="/tx/' + encodeURIComponent(sent.txid) + '">'
+      note.innerHTML = 'Last sent: <a href="/tx/' + encodeURIComponent(sent.txid) + (sent.blockHash ? '?block=' + encodeURIComponent(sent.blockHash) : '') + '">'
         + esc(when) + '</a> (confirmed)';
       note.title = 'Last confirmed spend from this address. Incoming deposits do not change this date. Checked '
         + new Date(data.checkedAt).toISOString();

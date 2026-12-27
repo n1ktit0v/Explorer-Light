@@ -785,9 +785,7 @@ async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
   const hashes = await batchVerbose(rpc,
     heights.map((height) => ({ method: 'getblockhash', params: [height] }))
   );
-  const blocks = await batchVerbose(rpc,
-    hashes.map((hash) => ({ method: 'getblock', params: [hash, 2] }))
-  );
+  const blocks = await getBlocksVerbose2(hashes);
   await Promise.all(blocks.map(async block => {
     if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
   }));

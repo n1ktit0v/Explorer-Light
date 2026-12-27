@@ -351,7 +351,7 @@ test('recent transaction index is decoded directly from recent blocks', async ()
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 
   assert.ok(server.includes('async function recentTransactions('));
-  assert.ok(server.includes("{ method: 'getblock', params: [hash, 2] }"));
+  assert.ok(server.includes('const blocks = await getBlocksVerbose2(hashes);'));
   assert.ok(server.includes("url.pathname === '/api/transactions'"));
   assert.ok(server.includes("url.pathname === '/transactions'"));
   assert.ok(app.includes('async function renderTransactions()'));
