@@ -4110,7 +4110,6 @@ async function handleApi(req, res, url) {
       }, cachedPreviousOutput);
       return normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon);
     };
-    // Attach the block consensus (PoW/PoS) so PoS stake transactions are not labeled as plain transfers.
     if (!isHash(txid)) return sendJson(res, 400, { error: 'Invalid transaction ID.' });
 
     const knownBlock = (url.searchParams.get('block') || '').toLowerCase();

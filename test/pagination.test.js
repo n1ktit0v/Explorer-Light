@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 test('blocks API supports offset pagination from the current tip', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
@@ -74,13 +75,50 @@ test('transaction and movement columns use even desktop spacing and link consens
   assert.ok(css.includes(row + ' > .ledger-index {\n    text-align: right;'));
 });
 
-test('transaction page labels PoS block transactions instead of plain 42 transfer', async () => {
-  const { readFile } = await import('node:fs/promises');
+test('transaction page removes type classifiers but keeps consensus for burned calculation', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("tx.pos\n    ? (isReward ? 'PoS stake reward' : 'PoS block transaction')"));
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderTransaction');
+  const end = app.indexOf('async function renderNetworkHealth', start);
+  const page = app.slice(start, end);
+  for (const label of ['Smartnode', 'Quorum commitment', 'Future transaction', 'Asset registration', 'Asset reissue', 'Asset transfer', 'PoS stake reward', 'PoS block transaction', '42 transfer']) {
+    assert.ok(!page.includes(label), `unexpected transaction classifier: ${label}`);
+  }
+  assert.ok(!page.includes('const types ='));
+  assert.ok(!page.includes('const kind ='));
+  assert.ok(!page.includes('class="tx-type"'));
+  assert.ok(!css.includes('.tx-type'));
   assert.ok(server.includes('async function withBlockConsensus(rpcClient, tx)'));
   assert.ok(server.includes("String(block?.flags || '').includes('proof-of-stake')"));
+});
+
+test('transaction burned includes unspendable outputs and PoS fees only', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('function isUnspendable');
+  const end = app.indexOf('function outputAddresses', start);
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(start, end), context);
+  context.tx = {
+    pos: false,
+    feeYerb: '0.5',
+    vout: [
+      { value: 1, scriptPubKey: { type: 'pubkeyhash', addresses: ['address'] } },
+      { value: 2, scriptPubKey: { type: 'nulldata', addresses: [] } },
+      { value: 4, scriptPubKey: { type: 'nonstandard' } }
+    ]
+  };
+  assert.equal(vm.runInContext('transactionBurned(tx)', context), 6);
+  context.tx.pos = true;
+  assert.equal(vm.runInContext('transactionBurned(tx)', context), 6.5);
+});
+
+test('transaction telemetry adds burned and uses equal responsive columns', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(app.includes("['Burned', number(burnedTotal, 8)]"));
+  assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
 
 test('block page marks unspendable outputs as burned and shows the burned total', async () => {

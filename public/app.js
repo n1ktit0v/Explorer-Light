@@ -1330,11 +1330,6 @@ async function renderBlock(identifier) {
   const transactions = Array.isArray(block.tx) ? block.tx : [];
   const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
   const actions = '<a href="/">LIVE CHAIN</a>';
-  const isUnspendable = (vout) => {
-    const script = vout?.scriptPubKey || {};
-    const hasAddress = Array.isArray(script.addresses) ? script.addresses.length > 0 : Boolean(script.address);
-    return script.type === 'nulldata' || !hasAddress;
-  };
   const burnedTotal = transactions.reduce((sum, tx) =>
     sum + (Array.isArray(tx?.vout) ? tx.vout : []).reduce((s, vout) => s + (isUnspendable(vout) ? Number(vout?.value || 0) : 0), 0), 0);
   const feesTotal = transactions.reduce((sum, tx) => sum + (Number(tx?.feeYerb) || 0), 0);
@@ -1420,6 +1415,18 @@ async function renderBlock(identifier) {
     })() +
       '<div class="block-tx-list">' + txGroups + '</div>' +
     '</section>';
+}
+
+function isUnspendable(vout) {
+  const script = vout?.scriptPubKey || {};
+  const hasAddress = Array.isArray(script.addresses) ? script.addresses.length > 0 : Boolean(script.address);
+  return script.type === 'nulldata' || !hasAddress;
+}
+
+function transactionBurned(tx) {
+  const outputs = Array.isArray(tx?.vout) ? tx.vout : [];
+  const outputTotal = outputs.reduce((sum, vout) => sum + (isUnspendable(vout) ? Number(vout?.value || 0) : 0), 0);
+  return outputTotal + (tx?.pos ? Number(tx?.feeYerb || 0) : 0);
 }
 
 function outputAddresses(vout) {
@@ -3402,11 +3409,7 @@ async function renderTransaction(txid) {
   const inputCount = Array.isArray(tx.vin) ? tx.vin.length : 0;
   const outputs = Array.isArray(tx.vout) ? tx.vout : [];
   const totalOutput = outputs.reduce((sum, vout) => sum + Number(vout.value || 0), 0);
-  const types = { 1: 'Smartnode registration', 2: 'Smartnode service update', 3: 'Smartnode registrar update', 4: 'Smartnode revocation', 5: 'Block reward', 6: 'Quorum commitment', 7: 'Future transaction', 8: 'Asset registration', 9: 'Asset reissue' };
-  const isReward = tx.vin?.some(input => input.coinbase);
-  const kind = tx.pos
-    ? (isReward ? 'PoS stake reward' : 'PoS block transaction')
-    : isReward ? 'Block reward' : types[tx.type] || (outputs.some(output => output.scriptPubKey?.asset) ? 'Asset transfer' : '42 transfer');
+  const burnedTotal = transactionBurned(tx);
   const inputs = tx.inputDetails || tx.vin || [];
   const pageSize = 20;
   const pages = { inputs: 0, outputs: 0 };
@@ -3436,9 +3439,10 @@ async function renderTransaction(txid) {
       ['Total output', number(totalOutput, 8)],
       ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8)],
       ['Confirmations', number(tx.confirmations)],
-      ['Size', bytes(tx.size)]
+      ['Size', bytes(tx.size)],
+      ['Burned', number(burnedTotal, 8)]
     ].map(([label, value]) => '<div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
-    '<div class="tx-context"><span class="tx-type">' + esc(kind) + '</span><span>' + (tx.blocktime || tx.time ? esc(new Date((tx.blocktime || tx.time) * 1000).toLocaleString()) : 'Awaiting confirmation') + '</span></div>' +
+    '<div class="tx-context"><span>' + (tx.blocktime || tx.time ? esc(new Date((tx.blocktime || tx.time) * 1000).toLocaleString()) : 'Awaiting confirmation') + '</span></div>' +
     '<section class="tx-flow-grid"><div class="tx-flow-side"><h2>From <small>' + number(inputCount) + ' inputs</small></h2><div id="tx-inputs">' + flowRows('inputs') + '</div></div><span class="tx-flow-arrow" aria-hidden="true">→</span><div class="tx-flow-side"><h2>To <small>' + number(outputs.length) + ' outputs</small></h2><div id="tx-outputs">' + flowRows('outputs') + '</div></div></section>' +
     '<p class="tx-flow-note">Outputs can include coins returned to the sender. Follow the transaction links to trace their movement.</p>' +
     (tx.feeReason ? '<p>' + esc(tx.feeReason) + '</p>' : '') +

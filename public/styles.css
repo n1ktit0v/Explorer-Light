@@ -10386,14 +10386,13 @@ html[data-color-theme="light"] .peer-version-head {
 @media(max-width:700px) { .network-chart-grid { grid-template-columns: 1fr; } .movement-row, .peer-tools-row { display: grid; grid-template-columns: minmax(0,1fr); } }
 
 /* Transaction tracing: compact ledger rows with aligned amounts. */
-.tx-overview { display:grid; grid-template-columns:1.5fr 1.5fr 1fr .7fr; border-block:1px solid var(--line); margin-top:8px; }
+.tx-overview { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-block:1px solid var(--line); margin-top:8px; }
 .tx-overview > div { padding:18px 20px; min-width:0; border-right:1px solid var(--line); }
 .tx-overview > div:first-child { padding-left:0; }
 .tx-overview > div:last-child { border:0; }
 .tx-overview span { display:block; color:var(--muted); font:11px var(--mono); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
 .tx-overview strong { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .tx-context { display:flex; align-items:center; gap:14px; margin:18px 0 26px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
-.tx-type { color:var(--green-hot); padding:4px 9px; background:var(--line); border-radius:3px; font-size:11px; }
 .tx-flow-grid { display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr); gap:0; margin:0 0 18px; align-items:start; }
 .tx-flow-side { min-width:0; border-top:2px solid var(--line-strong); }
 .tx-flow-side:last-child { border-top-color:var(--green-dim); }
@@ -10417,7 +10416,7 @@ html[data-color-theme="light"] .peer-version-head {
 .tx-flow-side .rail-pagination button { background:transparent; border:1px solid var(--line-strong); color:inherit; padding:5px 9px; cursor:pointer; border-radius:3px; }
 .tx-flow-side .rail-pagination button:disabled { opacity:.35; cursor:default; }
 @media(max-width:760px) {
-  .tx-overview { grid-template-columns:1fr 1fr; }
+  .tx-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .tx-overview > div { padding:14px 10px; }
   .tx-overview > div:nth-child(odd) { padding-left:0; }
   .tx-overview > div:nth-child(even) { border-right:0; }
