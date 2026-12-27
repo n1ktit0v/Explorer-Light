@@ -1395,7 +1395,7 @@ async function renderBlock(identifier) {
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
-      { label: 'BURNED', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees), note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
+      { label: 'BURNED 42', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees), note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash
@@ -3440,7 +3440,7 @@ async function renderTransaction(txid) {
       ['Network fee', tx.feeYerb == null ? '—' : number(tx.feeYerb, 8)],
       ['Confirmations', number(tx.confirmations)],
       ['Size', bytes(tx.size)],
-      ['Burned', number(burnedTotal, 8)]
+      ['Burned 42', number(burnedTotal, 8)]
     ].map(([label, value]) => '<div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
     '<div class="tx-context"><span>' + (tx.blocktime || tx.time ? esc(new Date((tx.blocktime || tx.time) * 1000).toLocaleString()) : 'Awaiting confirmation') + '</span></div>' +
     '<section class="tx-flow-grid"><div class="tx-flow-side"><h2>From <small>' + number(inputCount) + ' inputs</small></h2><div id="tx-inputs">' + flowRows('inputs') + '</div></div><span class="tx-flow-arrow" aria-hidden="true">→</span><div class="tx-flow-side"><h2>To <small>' + number(outputs.length) + ' outputs</small></h2><div id="tx-outputs">' + flowRows('outputs') + '</div></div></section>' +

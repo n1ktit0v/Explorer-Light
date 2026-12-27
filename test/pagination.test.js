@@ -116,7 +116,7 @@ test('transaction burned includes unspendable outputs and PoS fees only', async 
 test('transaction telemetry adds burned and uses equal responsive columns', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(app.includes("['Burned', number(burnedTotal, 8)]"));
+  assert.ok(app.includes("['Burned 42', number(burnedTotal, 8)]"));
   assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
   assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
@@ -126,7 +126,7 @@ test('block page marks unspendable outputs as burned and shows the burned total'
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(app.includes('isUnspendable'));
-  assert.ok(app.includes("{ label: 'BURNED', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees)"));
+  assert.ok(app.includes("{ label: 'BURNED 42', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees)"));
 });
 
 test('block page shows per-tx fees and counts PoS fees as burned', async () => {
