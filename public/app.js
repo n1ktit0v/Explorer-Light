@@ -1395,7 +1395,7 @@ async function renderBlock(identifier) {
       { label: 'SIZE', value: bytes(block.size), note: 'serialized' },
       { label: 'DIFFICULTY', value: number(block.difficulty, 8), note: 'target' },
       { label: 'CONSENSUS', value: consensus.toUpperCase() + ' BLOCK', note: block.flags || consensus },
-      { label: 'BURNED 42', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees), note: consensus === 'pos' ? 'unspendable outputs + PoS fees (burned)' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
+      { label: 'BURNED 42', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees), note: consensus === 'pos' ? 'unspendable outputs + fees' : (burnedTotal > 0 ? 'unspendable outputs in this block' : 'no unspendable outputs') }
     ]) +
     '<section class="chain-nav-rail">' +
       (block.previousblockhash
