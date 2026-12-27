@@ -159,13 +159,16 @@ test('PancakeSwap detail reports RPC errors and does not cache failures', async 
   assert.equal(second.tradesStatus.available, false);
 });
 
-test('PancakeSwap bare limit errors preserve partial results instead of exhausting the budget', async () => {
+test('PancakeSwap bare limit errors preserve partial results without recursive retries', async () => {
   let logCalls = 0;
-  const context = loaderContext(async method => {
+  const context = loaderContext(async (method, params) => {
     if (method === 'eth_call') return '0x' + '0'.repeat(24) + TOKEN;
     if (method === 'eth_blockNumber') return '0x7530';
     if (method === 'eth_getLogs') {
       logCalls += 1;
+      const from = Number(params[0].fromBlock);
+      const to = Number(params[0].toBlock);
+      if (to - from + 1 > 15000) throw new Error('block range exceeds limit');
       if (logCalls > 2) throw new Error('limit exceeded');
       return [];
     }
@@ -198,6 +201,47 @@ test('PancakeSwap rate limits return partial status without recursive retries', 
   assert.match(result.error, /403/);
   assert.equal(result.items.length, 0);
   assert.equal(logCalls, 1);
+});
+
+test('BSC wide log requests prefer Willow and fall back to the configured RPC', async () => {
+  const requests = [];
+  const willow = 'https://api.willow.tech/v1/rpc/56/public';
+  const configured = 'https://configured.invalid';
+  const context = loadSection('const PANCAKE_SWAP_TOPIC', 'function bscErrorKind', {
+    config: { markets: { bscRpcBase: configured } },
+    AbortSignal,
+    fetch: async url => {
+      requests.push(url);
+      if (url === willow && requests.length === 1) return { ok: false, status: 429 };
+      return { ok: true, json: async () => ({ result: [] }) };
+    }
+  });
+  await vm.runInContext('bscRpcCall("eth_getLogs", [], 300000)', context);
+  assert.deepEqual(requests, [willow, configured]);
+  requests.length = 0;
+  await vm.runInContext('bscRpcCall("eth_blockNumber", [])', context);
+  assert.deepEqual(requests, [configured]);
+});
+
+test('PancakeSwap log loading scans 300000 blocks with the range hint', async () => {
+  const ranges = [];
+  const spans = [];
+  const context = loaderContext(async (method, params, spanBlocks) => {
+    if (method === 'eth_call') return '0x' + '0'.repeat(24) + TOKEN;
+    if (method === 'eth_blockNumber') return '0x61a80';
+    if (method === 'eth_getLogs') {
+      ranges.push([Number(params[0].fromBlock), Number(params[0].toBlock)]);
+      spans.push(spanBlocks);
+      return [];
+    }
+    throw new Error('unexpected method ' + method);
+  });
+  context.pair = { tickerId: '42_WBNB' };
+  context.match = match();
+  const result = await vm.runInContext('pancakeswapTradesFromLogs(pair, match)', context);
+  assert.equal(result.partial, false);
+  assert.deepEqual(ranges, [[100000, 399999]]);
+  assert.deepEqual(spans, [300000]);
 });
 
 test('PancakeSwap metadata falls back to the direct pair endpoint', async () => {

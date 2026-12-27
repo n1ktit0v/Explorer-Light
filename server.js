@@ -2179,8 +2179,11 @@ async function pancakeswapMarketHistory(pair, last) {
 const PANCAKE_SWAP_TOPIC = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
 const FORTY_TWO_BSC_ADDRESS = '73cf73c2503154de4dc12067546aa9357dadaff2'; // no 0x, compared with raw eth_call output
 
+const BSC_WILLOW_RPC = 'https://api.willow.tech/v1/rpc/56/public';
+const BSC_DEFAULT_LOG_RANGE = 10000;
 const BSC_RPC_SEEDS = [
   config.markets.bscRpcBase,
+  BSC_WILLOW_RPC,
   'https://bsc-rpc.publicnode.com',
   'https://bsc.publicnode.com',
   'https://bsc-dataseed.binance.org',
@@ -2188,9 +2191,12 @@ const BSC_RPC_SEEDS = [
 ].filter((value, index, all) => value && all.indexOf(value) === index);
 
 async function bscRpcCall(method, params, spanBlocks = 8000) {
+  const seeds = method === 'eth_getLogs' && spanBlocks > BSC_DEFAULT_LOG_RANGE
+    ? [BSC_WILLOW_RPC, ...BSC_RPC_SEEDS.filter(seed => seed !== BSC_WILLOW_RPC)]
+    : BSC_RPC_SEEDS;
   const errors = [];
   let lastError = null;
-  for (const [index, seed] of BSC_RPC_SEEDS.entries()) {
+  for (const [index, seed] of seeds.entries()) {
     try {
       const response = await fetch(seed, {
         method: 'POST',
@@ -2238,6 +2244,7 @@ function bscErrorKind(error) {
 }
 
 async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = null) {
+  const range = toBlock - fromBlock + 1;
   if (budget) {
     if (budget.remaining <= 0) throw new Error('BSC log request budget exhausted');
     budget.remaining -= 1;
@@ -2250,7 +2257,7 @@ async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = n
         topics: [PANCAKE_SWAP_TOPIC],
         fromBlock: '0x' + fromBlock.toString(16),
         toBlock: '0x' + toBlock.toString(16)
-      }]);
+      }], range);
       if (!Array.isArray(result)) throw new Error('BSC eth_getLogs returned a non-array result');
       return result;
     } catch (error) {
@@ -2258,8 +2265,7 @@ async function bscGetLogs(pairAddress, fromBlock, toBlock, depth = 0, budget = n
       if (bscErrorKind(error) !== 'temporary') break;
     }
   }
-  const range = toBlock - fromBlock + 1;
-  if (depth < 3 && range > 1 && bscErrorKind(lastError) === 'range') {
+  if (depth < 8 && range > 1 && bscErrorKind(lastError) === 'range') {
     const middle = fromBlock + Math.floor(range / 2) - 1;
     const left = await bscGetLogs(pairAddress, fromBlock, middle, depth + 1, budget);
     const right = await bscGetLogs(pairAddress, middle + 1, toBlock, depth + 1, budget);
@@ -2310,12 +2316,12 @@ async function pancakeswapTradesFromLogs(pair, match) {
   const latestHex = await bscRpcCall('eth_blockNumber', []);
   const latest = Number(BigInt(latestHex || '0x0'));
   if (!(latest > 0)) throw new Error('BSC latest block is unavailable');
-  const CHUNK = 10000;
-  const SPAN = 100000;
+  const SPAN = 300000;
+  const CHUNK = SPAN;
   const logs = [];
   const oldest = Math.max(0, latest - SPAN);
   const scanTip = Math.max(0, latest - 1);
-  const budget = { remaining: 32 };
+  const budget = { remaining: 128 };
   let partial = false;
   let streamError = null;
   for (let to = scanTip; to >= oldest && logs.length < 200;) {
