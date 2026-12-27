@@ -115,6 +115,7 @@ export const config = Object.freeze({
     dexscreenerApiBase: process.env.DEXSCREENER_API_BASE || 'https://api.dexscreener.com',
     raydiumApiBase: process.env.RAYDIUM_API_BASE || 'https://api-v3.raydium.io',
     xbtsApiBase: process.env.XBTS_API_BASE || 'https://api.xbts.io',
+    xbtsEnabled: boolEnv('XBTS_ENABLED', false),
     coingeckoApiBase: process.env.COINGECKO_API_BASE || 'https://api.coingecko.com/api/v3',
     cacheMs: intEnv('MARKETS_CACHE_MS', 30000, 5000, 300000),
     bscRpcBase: process.env.BSC_RPC_BASE || 'https://bsc.publicnode.com',

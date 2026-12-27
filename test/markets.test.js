@@ -84,6 +84,28 @@ test('XBTS feed (42_BTC pair) is server-side, cached, and normalized', async () 
   assert.ok(server.includes('xbtsMarketSummary(feed.pair)'));
 });
 
+test('XBTS is disabled by default and cannot poll or serve detail unless enabled', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  const env = await readFile(new URL('../.env.example', import.meta.url), 'utf8');
+  assert.ok(config.includes("xbtsEnabled: boolEnv('XBTS_ENABLED', false)"));
+  assert.ok(env.includes('XBTS_ENABLED=false'));
+  const start = server.indexOf('const MARKET_FEEDS');
+  const feedBlock = server.slice(start, server.indexOf('];', start));
+  assert.ok(feedBlock.includes("...(config.markets.xbtsEnabled ? XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })) : [])"));
+  assert.ok(server.includes('return pair && config.markets.xbtsEnabled ? xbtsMarketDetail(pair) : null;'));
+  for (const signature of [
+    'async function xbtsGet(path) {',
+    'async function xbtsTickerBody(pair) {',
+    'function xbtsWsCall(nodeUrl, apiId, method, params, timeoutMs = 10000) {'
+  ]) {
+    const functionStart = server.indexOf(signature);
+    const functionEnd = server.indexOf('\n}', functionStart);
+    assert.ok(functionStart >= 0 && functionEnd > functionStart, signature);
+    assert.ok(server.slice(functionStart, functionEnd).includes('if (!config.markets.xbtsEnabled) return'), signature);
+  }
+});
+
 test('market feeds are ordered NoFinex, AltQuick, XBTS, PancakeSwap (BTCB then WBNB), Raydium', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = server.indexOf('const MARKET_FEEDS');

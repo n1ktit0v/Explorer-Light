@@ -2617,6 +2617,7 @@ function xbtsMarketListing(pair) {
 }
 
 async function xbtsGet(path) {
+  if (!config.markets.xbtsEnabled) return null;
   const base = config.markets.xbtsApiBase.endsWith('/')
     ? config.markets.xbtsApiBase.slice(0, -1)
     : config.markets.xbtsApiBase;
@@ -2634,6 +2635,7 @@ async function xbtsGet(path) {
 // XBTS public ticker: docs say https://public.xbts.io/ticker/<pair>; legacy api.xbts.io/api/ticker/<pair> kept as fallback.
 // Polled at most every 2 hours while the API is flaky.
 async function xbtsTickerBody(pair) {
+  if (!config.markets.xbtsEnabled) return null;
   const candidates = [
     'https://public.xbts.io/ticker/' + pair.apiPair,
     config.markets.xbtsApiBase.replace(/\/$/, '') + '/api/ticker/' + pair.apiPair
@@ -2703,6 +2705,7 @@ async function xbtsMarketHistory(pair, last) {
 const XBTS_WS_NODES = ['wss://apis.xbts.io/ws', 'wss://btsws.roelandp.nl/ws'];
 
 function xbtsWsCall(nodeUrl, apiId, method, params, timeoutMs = 10000) {
+  if (!config.markets.xbtsEnabled) return Promise.resolve(null);
   return new Promise((resolve) => {
     let settled = false;
     const done = (value) => { if (!settled) { settled = true; resolve(value); } };
@@ -2793,7 +2796,7 @@ async function xbtsMarketDetail(pair) {
 const MARKET_FEEDS = [
   ...(config.markets.nofinexEnabled ? NOFINEX_PAIRS.map(pair => ({ exchange: 'nofinex', pair })) : []),
   ...ALTQUICK_PAIRS.map(pair => ({ exchange: 'altquick', pair })),
-  ...XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })),
+  ...(config.markets.xbtsEnabled ? XBTS_PAIRS.map(pair => ({ exchange: 'xbts', pair })) : []),
   ...PANCAKESWAP_PAIRS.map(pair => ({ exchange: 'pancakeswap', pair })),
   ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))
 ];
@@ -2865,7 +2868,7 @@ function marketDetailFor(exchangeId, base, quote) {
   if (exchangeId === 'xbts') {
     const pair = XBTS_PAIRS.find(candidate =>
       candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
-    return pair ? xbtsMarketDetail(pair) : null;
+    return pair && config.markets.xbtsEnabled ? xbtsMarketDetail(pair) : null;
   }
   const pair = NOFINEX_PAIRS.find(candidate =>
     candidate.base === base && (candidate.quote === quote || candidate.tickerId === base + '_' + quote));
