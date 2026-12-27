@@ -128,6 +128,7 @@ test('block page marks unspendable outputs as burned and shows the burned total'
   assert.ok(app.includes('isUnspendable'));
   assert.ok(app.includes("{ label: 'BURNED 42', value: burnedWithFees === 0 ? '0' : yerbAuto(burnedWithFees)"));
   assert.ok(app.includes("note: consensus === 'pos' ? 'unspendable outputs + fees'"));
+  assert.ok(app.includes("'no unspendable outputs or fees'"));
 });
 
 test('block page shows per-tx fees and counts PoS fees as burned', async () => {
