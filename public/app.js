@@ -953,6 +953,173 @@ function altquickDepthRail(market) {
   '</section>';
 }
 
+function marketDetailChartPoints(market) {
+  const points = [];
+  const addPoint = (point, source, observed = true) => {
+    if (!observed) return;
+    const rawTimestamp = Number(point?.timestamp);
+    const timestamp = rawTimestamp > 100000000000 ? rawTimestamp / 1000 : rawTimestamp;
+    const price = Number(point?.price);
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > 8640000000000
+      || !Number.isFinite(price) || price <= 0) return;
+    points.push({ timestamp: Math.floor(timestamp), price, source });
+  };
+  const history = market?.history7d;
+  const historyPoints = Array.isArray(history?.sparkPoints) && history.sparkPoints.length
+    ? history.sparkPoints
+    : Array.isArray(history?.points) ? history.points : [];
+  for (const point of historyPoints) {
+    addPoint(point, history?.source || 'Explorer snapshots', point?.observed === true);
+  }
+  const trades = Array.isArray(market?.trades?.items) ? market.trades.items : [];
+  for (const trade of trades) addPoint(trade, 'Recent trade');
+  const livePrice = Number(market?.ticker?.last);
+  const liveTimestamp = Number(market?.asOf);
+  if (market?.available !== false && Number.isFinite(livePrice) && livePrice > 0
+    && Number.isFinite(liveTimestamp) && liveTimestamp > 0) {
+    addPoint({ timestamp: liveTimestamp, price: livePrice }, 'Live ticker');
+  }
+  const unique = new Map();
+  for (const point of points) {
+    const key = point.timestamp + ':' + point.price;
+    if (!unique.has(key)) unique.set(key, point);
+  }
+  return [...unique.values()].sort((a, b) => a.timestamp - b.timestamp);
+}
+
+function marketDetailPriceChart(market) {
+  const base = String(market?.base || '42');
+  const quote = String(market?.quote || 'USDT');
+  const pair = base + '/' + quote;
+  const exchangeName = String(market?.exchangeName || 'Market');
+  const history = market?.history7d;
+  const windowStart = Number(history?.windowStart);
+  const windowEnd = Number(history?.windowEnd);
+  const hasWindow = Number.isFinite(windowStart) && Number.isFinite(windowEnd)
+    && windowStart > 0 && windowEnd > windowStart && windowEnd <= 8640000000000;
+  const allPoints = marketDetailChartPoints(market);
+  const points = hasWindow
+    ? allPoints.filter(point => point.timestamp >= windowStart && point.timestamp <= windowEnd)
+    : allPoints;
+  const rangeLabel = hasWindow ? '7D' : 'RECENT';
+  const heading = railHeading(
+    'PRICE HISTORY',
+    exchangeName + ' ' + pair,
+    rangeLabel + ' · ' + points.length + ' observations · ' + quote
+  );
+  if (!points.length) {
+    return '<section class="ledger-section market-price-history">' + heading +
+      '<div class="market-detail-chart" id="market-price-chart">' +
+      '<div class="market-chart-empty">Building price history from exchange snapshots and recent trades.</div>' +
+      '</div></section>';
+  }
+
+  const width = 760;
+  const height = 250;
+  const left = 92;
+  const right = 20;
+  const top = 20;
+  const bottom = 44;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const baseline = top + plotHeight;
+  const domainStart = hasWindow ? windowStart : points[0].timestamp;
+  const domainEnd = hasWindow ? windowEnd : points[points.length - 1].timestamp;
+  const domainSpan = domainEnd - domainStart;
+  const span = Math.max(1, domainSpan);
+  const low = Math.min(...points.map(point => point.price));
+  const high = Math.max(...points.map(point => point.price));
+  const formatPoint = high === low ? value => marketPrice(value) : referencePriceFormatter(low, high);
+  const dateLabel = new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+    ...(rangeLabel === '7D' ? {} : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  });
+  const coords = points.map(point => {
+    const ratio = domainSpan === 0 ? .5 : Math.max(0, Math.min(1, (point.timestamp - domainStart) / span));
+    return {
+      ...point,
+      x: left + ratio * plotWidth,
+      y: high === low ? top + plotHeight / 2 : top + (high - point.price) / (high - low) * plotHeight
+    };
+  });
+  const segments = [];
+  let segment = [];
+  for (const point of coords) {
+    if (segment.length && point.timestamp - segment[segment.length - 1].timestamp > 90000) {
+      segments.push(segment);
+      segment = [];
+    }
+    segment.push(point);
+  }
+  if (segment.length) segments.push(segment);
+  const linePath = segments.map(part => part.map((point, index) =>
+    (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2)).join(' ')).join(' ');
+  const areaPath = segments.filter(part => part.length > 1).map(part => {
+    const first = part[0];
+    const last = part[part.length - 1];
+    return 'M ' + first.x.toFixed(2) + ' ' + baseline +
+      ' L ' + first.x.toFixed(2) + ' ' + first.y.toFixed(2) +
+      part.slice(1).map(point => ' L ' + point.x.toFixed(2) + ' ' + point.y.toFixed(2)).join('') +
+      ' L ' + last.x.toFixed(2) + ' ' + baseline + ' Z';
+  }).join(' ');
+  const yAxes = [0, .5, 1].map(ratio => {
+    const y = top + ratio * plotHeight;
+    const value = high - ratio * (high - low);
+    return '<line class="reference-grid" x1="' + left + '" x2="' + (left + plotWidth) +
+      '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '"/>' +
+      (high === low && ratio !== .5 ? '' : '<text x="' + (left - 10) + '" y="' + (y + 4).toFixed(2) +
+        '" text-anchor="end">' + esc(formatPoint(value)) + '</text>');
+  }).join('');
+  const xAxes = (domainSpan > 0 ? [0, .5, 1] : [.5]).map(ratio => {
+    const x = left + ratio * plotWidth;
+    const timestamp = domainStart + domainSpan * ratio;
+    const anchor = ratio === 0 ? 'start' : ratio === 1 ? 'end' : 'middle';
+    return (domainSpan > 0 ? '<line class="reference-grid market-price-grid-vertical" x1="' + x.toFixed(2) +
+      '" x2="' + x.toFixed(2) + '" y1="' + top + '" y2="' + baseline + '"/>' : '') +
+      '<text x="' + x.toFixed(2) + '" y="' + (height - 14) + '" text-anchor="' + anchor + '">' +
+      esc(dateLabel.format(new Date(timestamp * 1000))) + '</text>';
+  }).join('');
+  const dots = coords.map((point, index) => {
+    const key = 'market:' + point.timestamp + ':' + index;
+    const priceLabel = formatPoint(point.price) + ' ' + quote;
+    const date = new Date(point.timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    const source = point.source || 'Explorer snapshots';
+    const text = date + ' · ' + priceLabel + ' · ' + source;
+    return '<g class="market-price-point' + (index === coords.length - 1 ? ' market-price-last' : '') +
+      '" data-reference-point="' + esc(key) + '" data-sources="' + esc(source) +
+      '" data-date="' + esc(date) + '" data-price="' + esc(priceLabel) + '" data-text="' + esc(text) + '">' +
+      '<circle class="reference-point-hit" cx="' + point.x.toFixed(2) + '" cy="' + point.y.toFixed(2) + '" r="10" fill="transparent"/>' +
+      '<circle class="reference-point-dot" cx="' + point.x.toFixed(2) + '" cy="' + point.y.toFixed(2) + '" r="2.5" fill="currentColor"/>' +
+      '</g>';
+  }).join('');
+  const summary = '<div class="market-chart-summary">' +
+    '<span><small>LOW</small><b>' + esc(formatPoint(low)) + ' ' + esc(quote) + '</b></span>' +
+    '<span><small>HIGH</small><b>' + esc(formatPoint(high)) + ' ' + esc(quote) + '</b></span>' +
+    '<span><small>LAST OBSERVED</small><b>' + esc(formatPoint(points[points.length - 1].price)) + ' ' + esc(quote) + '</b></span>' +
+    '</div>';
+  const note = coords.length < 2
+    ? '<p class="market-chart-note">One observation so far; the trend line appears as history builds.</p>'
+    : '';
+  return '<section class="ledger-section market-price-history">' + heading + summary +
+    '<div class="market-detail-chart" id="market-price-chart">' +
+    '<div class="reference-chart-plot market-price-chart-plot" tabindex="0" role="group" aria-label="' +
+      esc(pair + ' price chart. Use Left and Right arrow keys to inspect points.') + '">' +
+    '<svg class="reference-price-chart market-price-chart" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' +
+      esc(pair + ' price in ' + quote) + '">' +
+    '<title>' + esc(exchangeName + ' ' + pair + ' price history') + '</title>' +
+    '<defs><linearGradient id="market-price-area-gradient" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop class="market-price-gradient-start" offset="0%"/>' +
+      '<stop class="market-price-gradient-end" offset="100%"/>' +
+    '</linearGradient></defs>' +
+    yAxes + xAxes +
+    (areaPath ? '<path class="market-price-area" d="' + areaPath + '"/>' : '') +
+    '<path class="market-price-line" d="' + linePath + '"/>' + dots +
+    '</svg><div class="reference-tooltip" hidden aria-hidden="true"><strong></strong><small></small><span class="reference-tooltip-sources"></span></div>' +
+    '</div><output class="reference-point-announcement" aria-live="polite"></output>' + note + '</div></section>';
+}
+
 async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT') {
   const exchangeId = String(exchange || '').toLowerCase();
   const baseSymbol = String(base || '42').toUpperCase();
@@ -1068,6 +1235,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     : ' · ≈ ' + marketPrice(ticker.lastUsdt) + ' USDT';
   const valuationNote = market.valuation?.basis || 'USDT conversion unavailable';
   const isDex = ['pancakeswap', 'raydium'].includes(market.exchange);
+  const priceChart = ['altquick', 'nofinex'].includes(market.exchange) ? marketDetailPriceChart(market) : '';
 
   app.innerHTML =
     ledgerHeader(
@@ -1098,6 +1266,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</section>' +
     liquidityRail +
     altquickDepthRail(market) +
+    priceChart +
     (isDex
       ? '<section class="ledger-section">' +
           railHeading('PRICE HISTORY', exchangeName + ' ' + (market.base || '42') + ' / ' + quote, '7-day explorer snapshots') +
@@ -1123,10 +1292,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +
     '</div>';
-  if (isDex) {
-    const chart = document.getElementById('market-price-chart');
-    if (chart) bindReferenceChart(chart);
-  }
+  const chart = document.getElementById('market-price-chart');
+  if (chart) bindReferenceChart(chart);
 }
 
 async function renderOriginalHome() {

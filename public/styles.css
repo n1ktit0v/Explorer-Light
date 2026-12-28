@@ -7565,6 +7565,144 @@ body::after {
   grid-template-columns: 1fr;
 }
 
+.market-price-history {
+  margin-top: 18px;
+}
+
+.market-price-history .rail-heading {
+  margin-bottom: 12px;
+}
+
+.market-chart-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 12px;
+  font-family: var(--mono);
+}
+
+.market-chart-summary > span {
+  display: grid;
+  gap: 2px;
+}
+
+.market-chart-summary small {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: .1em;
+}
+
+.market-chart-summary b {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.market-detail-chart {
+  min-width: 0;
+}
+
+.market-detail-chart .market-price-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  overflow: visible;
+  color: var(--green-hot);
+}
+
+.market-price-chart .reference-grid {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.market-price-chart .market-price-grid-vertical {
+  stroke-dasharray: 3 6;
+  opacity: .55;
+}
+
+.market-detail-chart .market-price-chart text {
+  fill: var(--muted);
+  font: 11px var(--mono);
+}
+
+.market-price-area {
+  fill: url(#market-price-area-gradient);
+  pointer-events: none;
+}
+
+.market-price-gradient-start {
+  stop-color: var(--green-hot);
+  stop-opacity: .26;
+}
+
+.market-price-gradient-end {
+  stop-color: var(--green-hot);
+  stop-opacity: 0;
+}
+
+.market-price-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(130, 244, 255, .22));
+}
+
+.market-price-chart .reference-point-hit {
+  cursor: crosshair;
+}
+
+.market-price-chart .reference-point-dot {
+  opacity: .32;
+  transition: opacity .12s ease, r .12s ease;
+}
+
+.market-price-chart .market-price-last .reference-point-dot {
+  opacity: 1;
+  r: 4;
+}
+
+.market-price-chart .is-inspected > .reference-point-dot {
+  opacity: 1;
+  r: 5;
+}
+
+.market-price-chart-plot {
+  min-width: 0;
+}
+
+.market-chart-empty {
+  padding: 32px 12px;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font: 12px var(--mono);
+  text-align: center;
+}
+
+.market-chart-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+
+@media (max-width: 640px) {
+  .market-detail-chart {
+    overflow-x: auto;
+  }
+
+  .market-detail-chart .market-price-chart {
+    min-width: 560px;
+  }
+
+  .market-chart-summary {
+    gap: 8px 14px;
+  }
+}
+
 .market-split {
   display: grid;
   grid-template-columns: 1fr 1fr;

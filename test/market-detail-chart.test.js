@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const plain = value => JSON.parse(JSON.stringify(value));
+
+async function chartContext() {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function marketDetailChartPoints');
+  const end = source.indexOf('async function renderMarketDetail', start);
+  const context = vm.createContext({
+    esc: value => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;'),
+    railHeading: (eyebrow, title, meta) => '<div>' + eyebrow + ' ' + title + ' ' + meta + '</div>',
+    marketPrice: value => Number(value).toString(),
+    referencePriceFormatter: () => value => Number(value).toFixed(8),
+    Intl,
+    Date
+  });
+  vm.runInContext(source.slice(start, end), context);
+  return { context, source };
+}
+
+function altquickMarket() {
+  return {
+    base: '42',
+    quote: 'BTC',
+    exchangeName: 'AltQuick',
+    asOf: 1798385613000,
+    ticker: { last: 0.00000123 },
+    history7d: {
+      windowStart: 1798000000,
+      windowEnd: 1798385613,
+      source: 'Explorer snapshots',
+      sparkPoints: [
+        { timestamp: 1798000000, price: 0.000001, observed: true },
+        { timestamp: 1798100000, price: 0.0000011, observed: true },
+        { timestamp: 1798200000, price: 0.0000009, observed: false }
+      ]
+    },
+    trades: {
+      items: [
+        { timestamp: 1798300000, price: 0.0000012 },
+        { timestamp: 1798380000, price: 0.00000123 },
+        { timestamp: 1798380000, price: 0.00000123 }
+      ]
+    }
+  };
+}
+
+test('market detail chart uses observed history, recent trades, and the live ticker', async () => {
+  const { context } = await chartContext();
+  const points = plain(context.marketDetailChartPoints(altquickMarket()));
+  assert.equal(points.length, 5);
+  assert.deepEqual(points.map(point => point.source), [
+    'Explorer snapshots',
+    'Explorer snapshots',
+    'Recent trade',
+    'Recent trade',
+    'Live ticker'
+  ]);
+  assert.equal(points.some(point => point.price === 0.0000009), false);
+  assert.equal(points[points.length - 1].timestamp, 1798385613);
+  assert.ok(points.every((point, index) => index === 0 || point.timestamp >= points[index - 1].timestamp));
+});
+
+test('market detail chart renders a native-quote SVG with area, line, axes, and tooltips', async () => {
+  const { context } = await chartContext();
+  const html = context.marketDetailPriceChart(altquickMarket());
+  assert.ok(html.includes('AltQuick 42/BTC'));
+  assert.ok(html.includes('market-price-area'));
+  assert.ok(html.includes('market-price-line'));
+  assert.ok(html.includes('market-price-grid-vertical'));
+  assert.ok(html.includes('data-reference-point='));
+  assert.ok(html.includes('data-sources="Recent trade"'));
+  assert.ok(html.includes('market-price-last'));
+  assert.ok(html.includes('BTC'));
+  assert.equal(html.includes('USDT'), false);
+});
+
+test('market detail chart distinguishes empty and single-observation history', async () => {
+  const { context } = await chartContext();
+  const empty = context.marketDetailPriceChart({
+    base: '42', quote: 'BTC', exchangeName: 'AltQuick', ticker: {}, history7d: null, trades: null
+  });
+  assert.ok(empty.includes('Building price history'));
+
+  const single = context.marketDetailPriceChart({
+    base: '42',
+    quote: 'BTC',
+    exchangeName: 'AltQuick',
+    asOf: 1798385613000,
+    ticker: { last: 0.00000123 },
+    history7d: null,
+    trades: null
+  });
+  assert.ok(single.includes('One observation so far'));
+  assert.equal(single.includes('<path class="market-price-area"'), false);
+  assert.ok(single.includes('data-reference-point='));
+});
+
+test('CEX detail renders the chart and binds its existing interactive controls', async () => {
+  const { source } = await chartContext();
+  const start = source.indexOf('async function renderMarketDetail');
+  const end = source.indexOf('async function renderOriginalHome', start);
+  const segment = source.slice(start, end);
+  assert.ok(segment.includes("const priceChart = ['altquick', 'nofinex'].includes(market.exchange) ? marketDetailPriceChart(market) : '';"));
+  assert.ok(segment.includes('priceChart +'));
+  assert.ok(segment.includes('if (chart) bindReferenceChart(chart);'));
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.market-price-line'));
+  assert.ok(css.includes('.market-price-area'));
+  assert.ok(css.includes('.market-chart-summary'));
+});
