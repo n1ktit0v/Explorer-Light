@@ -559,11 +559,12 @@ test('XBTS ticker tries public.xbts.io first, legacy api.xbts.io fallback, 8h ca
 });
 
 
-test('/api/market/<exchange>/<base>/<quote> detail is enriched with USDT conversion and valuation like /api/markets', async () => {
+test('/api/market/<exchange>/<base>/<quote> detail is enriched and exposes CEX history ranges', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes('function enrichMarketRow(market, reference, rates)'));
   assert.ok(server.includes('marketRows.map(market => enrichMarketRow(market, reference, rates))'));
-  assert.ok(server.includes('history7d: await marketHistoryFor(detail, detail.ticker?.last)'));
+  assert.ok(server.includes('const history7d = await marketHistoryFor(detail, detail.ticker?.last);'));
+  assert.ok(server.includes('await marketHistoryRanges(enriched)'));
 });
 
 

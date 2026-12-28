@@ -953,7 +953,7 @@ function altquickDepthRail(market) {
   '</section>';
 }
 
-function marketDetailChartPoints(market) {
+function marketDetailChartPoints(market, history = market?.history7d, includeRecent = true) {
   const points = [];
   const addPoint = (point, source, observed = true) => {
     if (!observed) return;
@@ -964,20 +964,21 @@ function marketDetailChartPoints(market) {
       || !Number.isFinite(price) || price <= 0) return;
     points.push({ timestamp: Math.floor(timestamp), price, source });
   };
-  const history = market?.history7d;
   const historyPoints = Array.isArray(history?.sparkPoints) && history.sparkPoints.length
     ? history.sparkPoints
     : Array.isArray(history?.points) ? history.points : [];
   for (const point of historyPoints) {
     addPoint(point, history?.source || 'Explorer snapshots', point?.observed === true);
   }
-  const trades = Array.isArray(market?.trades?.items) ? market.trades.items : [];
-  for (const trade of trades) addPoint(trade, 'Recent trade');
-  const livePrice = Number(market?.ticker?.last);
-  const liveTimestamp = Number(market?.asOf);
-  if (market?.available !== false && Number.isFinite(livePrice) && livePrice > 0
-    && Number.isFinite(liveTimestamp) && liveTimestamp > 0) {
-    addPoint({ timestamp: liveTimestamp, price: livePrice }, 'Live ticker');
+  if (includeRecent) {
+    const trades = Array.isArray(market?.trades?.items) ? market.trades.items : [];
+    for (const trade of trades) addPoint(trade, 'Recent trade');
+    const livePrice = Number(market?.ticker?.last);
+    const liveTimestamp = Number(market?.asOf);
+    if (market?.available !== false && Number.isFinite(livePrice) && livePrice > 0
+      && Number.isFinite(liveTimestamp) && liveTimestamp > 0) {
+      addPoint({ timestamp: liveTimestamp, price: livePrice }, 'Live ticker');
+    }
   }
   const unique = new Map();
   for (const point of points) {
@@ -987,21 +988,25 @@ function marketDetailChartPoints(market) {
   return [...unique.values()].sort((a, b) => a.timestamp - b.timestamp);
 }
 
-function marketDetailPriceChart(market) {
+function marketDetailPriceChart(market, range = '7d') {
   const base = String(market?.base || '42');
   const quote = String(market?.quote || 'USDT');
   const pair = base + '/' + quote;
   const exchangeName = String(market?.exchangeName || 'Market');
-  const history = market?.history7d;
+  const ranges = market?.historyRanges || {};
+  const history = ranges[range] || (range === '7d' ? market?.history7d : null);
   const windowStart = Number(history?.windowStart);
   const windowEnd = Number(history?.windowEnd);
   const hasWindow = Number.isFinite(windowStart) && Number.isFinite(windowEnd)
     && windowStart > 0 && windowEnd > windowStart && windowEnd <= 8640000000000;
-  const allPoints = marketDetailChartPoints(market);
+  const allPoints = marketDetailChartPoints(market, history, hasWindow || range === '7d');
   const points = hasWindow
     ? allPoints.filter(point => point.timestamp >= windowStart && point.timestamp <= windowEnd)
     : allPoints;
-  const rangeLabel = hasWindow ? '7D' : 'RECENT';
+  const rangeLabels = { '24h': '24H', '7d': '7D', '30d': '30D' };
+  const rangeLabel = hasWindow
+    ? (rangeLabels[range] || '7D')
+    : (range === '7d' ? 'RECENT' : (rangeLabels[range] || 'RECENT'));
   const heading = railHeading(
     'PRICE HISTORY',
     exchangeName + ' ' + pair,
@@ -1034,7 +1039,7 @@ function marketDetailPriceChart(market) {
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
-    ...(rangeLabel === '7D' ? {} : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    ...(rangeLabel === '24H' || rangeLabel === 'RECENT' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {})
   });
   const coords = points.map(point => {
     const ratio = domainSpan === 0 ? .5 : Math.max(0, Math.min(1, (point.timestamp - domainStart) / span));
@@ -1118,6 +1123,14 @@ function marketDetailPriceChart(market) {
     '<path class="market-price-line" d="' + linePath + '"/>' + dots +
     '</svg><div class="reference-tooltip" hidden aria-hidden="true"><strong></strong><small></small><span class="reference-tooltip-sources"></span></div>' +
     '</div><output class="reference-point-announcement" aria-live="polite"></output>' + note + '</div></section>';
+}
+
+function marketDetailRangeControls() {
+  return '<div class="reference-range market-detail-range" role="group" aria-label="Market chart time range">' +
+    '<button type="button" data-reference-range="24h" aria-pressed="false">24 hours</button>' +
+    '<button type="button" data-reference-range="7d" aria-pressed="true">7 days</button>' +
+    '<button type="button" data-reference-range="30d" aria-pressed="false">30 days</button>' +
+    '</div>';
 }
 
 async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT') {
@@ -1235,7 +1248,9 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     : ' · ≈ ' + marketPrice(ticker.lastUsdt) + ' USDT';
   const valuationNote = market.valuation?.basis || 'USDT conversion unavailable';
   const isDex = ['pancakeswap', 'raydium'].includes(market.exchange);
-  const priceChart = ['altquick', 'nofinex'].includes(market.exchange) ? marketDetailPriceChart(market) : '';
+  const priceChart = ['altquick', 'nofinex'].includes(market.exchange)
+    ? '<div id="market-price-chart-host">' + marketDetailPriceChart(market, '7d') + '</div>' + marketDetailRangeControls()
+    : '';
 
   app.innerHTML =
     ledgerHeader(
@@ -1292,8 +1307,24 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +
     '</div>';
-  const chart = document.getElementById('market-price-chart');
-  if (chart) bindReferenceChart(chart);
+  const chartHost = document.getElementById('market-price-chart-host');
+  if (chartHost) {
+    const rangeButtons = [...app.querySelectorAll('.market-detail-range [data-reference-range]')];
+    const setRange = range => {
+      for (const button of rangeButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.referenceRange === range));
+      }
+      chartHost.innerHTML = marketDetailPriceChart(market, range);
+      bindReferenceChart(chartHost);
+    };
+    for (const button of rangeButtons) {
+      button.addEventListener('click', () => setRange(button.dataset.referenceRange));
+    }
+    bindReferenceChart(chartHost);
+  } else {
+    const chart = document.getElementById('market-price-chart');
+    if (chart) bindReferenceChart(chart);
+  }
 }
 
 async function renderOriginalHome() {

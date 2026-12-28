@@ -2934,6 +2934,19 @@ function marketStoreKey(market) {
   return String(market?.exchange || 'market') + '-' + String(market?.tickerId || market?.pair || 'unknown');
 }
 
+async function marketHistoryRanges(market) {
+  const saved = await persistedMarketHistoryEntries(marketStoreKey(market));
+  const recent = (market.history7d?.sparkPoints || []).filter(point => point.observed === true);
+  const now = Math.floor(Date.now() / 1000);
+  const entries = [...new Map([...saved, ...recent]
+    .map(point => [point.timestamp, point])).values()];
+  return {
+    '24h': referenceHistoryWindow(entries, 24, now),
+    '7d': marketHistory7d(entries, marketNumber(market.ticker?.last), market.quote, market.exchangeName),
+    '30d': referenceHistoryWindow(entries, 30 * 24, now)
+  };
+}
+
 function marketDetailFor(exchangeId, base, quote) {
   if (exchangeId === 'altquick') {
     const pair = ALTQUICK_PAIRS.find(candidate =>
@@ -4074,18 +4087,9 @@ async function handleApi(req, res, url) {
     const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Cross-exchange average 42 price in USDT (all feeds)');
     return sendJson(res, 200, {
       referenceHistory7d,
-      exchangeHistoryRanges: Object.fromEntries(await Promise.all(markets.map(async market => {
-        const saved = await persistedMarketHistoryEntries(marketStoreKey(market));
-        const recent = (market.history7d?.sparkPoints || []).filter(point => point.observed === true);
-        const now = Math.floor(Date.now() / 1000);
-        const entries = [...new Map([...saved, ...recent]
-          .map(point => [point.timestamp, point])).values()];
-        return [marketStoreKey(market), {
-          '24h': referenceHistoryWindow(entries, 24, now),
-          '7d': marketHistory7d(entries, marketNumber(market.ticker?.last), market.quote, market.exchangeName),
-          '30d': referenceHistoryWindow(entries, 30 * 24, now)
-        }];
-      }))),
+      exchangeHistoryRanges: Object.fromEntries(await Promise.all(markets.map(async market =>
+        [marketStoreKey(market), await marketHistoryRanges(market)]
+      ))),
       referenceHistory24h: referenceHistoryWindow(referenceEntries, 24),
       referenceHistory30d: referenceHistoryWindow(referenceEntries, 30 * 24),
       generatedAt: new Date().toISOString(),
@@ -4117,7 +4121,12 @@ async function handleApi(req, res, url) {
     }));
     const rates = await resolveQuoteRates(summaries);
     const reference = marketReferenceSummary(rows, rates);
-    return sendJson(res, 200, { ...enrichMarketRow(detail, reference, rates), history7d: await marketHistoryFor(detail, detail.ticker?.last) });
+    const history7d = await marketHistoryFor(detail, detail.ticker?.last);
+    const enriched = enrichMarketRow({ ...detail, history7d }, reference, rates);
+    const historyRanges = exchangeId === 'altquick' || exchangeId === 'nofinex'
+      ? await marketHistoryRanges(enriched)
+      : null;
+    return sendJson(res, 200, { ...enriched, ...(historyRanges ? { historyRanges } : {}) });
   }
 
   if (url.pathname === '/api/extraction') {
