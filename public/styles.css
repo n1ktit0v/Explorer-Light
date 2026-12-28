@@ -7381,6 +7381,13 @@ body::after {
   font-size: 12px;
 }
 
+.market-matrix-row > span.market-depth-cell .telemetry-inline-value {
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
 .market-sparkline {
   min-width: 0;
   display: grid;

@@ -1846,24 +1846,39 @@ async function nofinexMarketHistory(pair, last) {
   return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
 }
 
+async function nofinexOrderbookSnapshot(pair) {
+  if (pair.currencyTradeId === null) return null;
+  return cached('market:nofinex:orderbook:' + pair.tickerId, config.markets.cacheMs, async () => {
+    const [buyBody, sellBody] = await Promise.all([
+      nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'buy')).catch(() => null),
+      nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'sell')).catch(() => null)
+    ]);
+    if (!buyBody && !sellBody) return null;
+    const toLevels = body => nofinexRows(body).map(level =>
+      Array.isArray(level) ? level : [level?.price, level?.amount ?? level?.num ?? level?.volume]);
+    const bids = normalizeOrderSide(toLevels(buyBody), 'bid');
+    const asks = normalizeOrderSide(toLevels(sellBody), 'ask');
+    const orderbookDepth = altquickOrderbookDepth(bids, asks);
+    return { timestamp: Date.now(), bids, asks, orderbookDepth };
+  });
+}
+
 async function nofinexMarketDetail(pair) {
   const summary = await nofinexMarketSummary(pair);
-  if (pair.currencyTradeId === null) return { ...summary, orderbook: null, trades: null };
-  const [buyBody, sellBody, tradesBody] = await Promise.all([
-    nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'buy')).catch(() => null),
-    nofinexPost('/Orders/getOrdersss.html', nofinexOrdersBody(pair, 'sell')).catch(() => null),
+  if (pair.currencyTradeId === null) return { ...summary, orderbook: null, orderbookDepth: null, trades: null };
+  const [snapshot, tradesBody] = await Promise.all([
+    nofinexOrderbookSnapshot(pair),
     nofinexPost('/Orders/history.html', nofinexHistoryBody(pair)).catch(() => null)
   ]);
-  const toLevels = body => nofinexRows(body).map(level =>
-    Array.isArray(level) ? level : [level?.price, level?.amount ?? level?.num ?? level?.volume]);
-  const bids = normalizeOrderSide(toLevels(buyBody), 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(toLevels(sellBody), 'ask').slice(0, 50);
+  const bids = snapshot?.bids || [];
+  const asks = snapshot?.asks || [];
   const trades = normalizeTrades(nofinexRows(tradesBody))
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
     .slice(0, 100);
   return {
     ...summary,
-    orderbook: (buyBody || sellBody) ? { timestamp: Date.now(), bids, asks } : null,
+    orderbook: snapshot ? { timestamp: snapshot.timestamp, bids: bids.slice(0, 50), asks: asks.slice(0, 50) } : null,
+    orderbookDepth: snapshot?.orderbookDepth ?? null,
     trades: trades.length ? { page: 1, items: trades } : null
   };
 }
@@ -2054,21 +2069,32 @@ function altquickOrderbookDepth(bids, asks) {
   };
 }
 
+async function altquickOrderbookSnapshot(pair) {
+  return cached('market:altquick:orderbook:' + pair.tickerId, config.markets.cacheMs, async () => {
+    const depth = await altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100').catch(() => null);
+    if (!depth) return null;
+    const bids = normalizeOrderSide(Array.isArray(depth.bids) ? depth.bids : [], 'bid');
+    const asks = normalizeOrderSide(Array.isArray(depth.asks) ? depth.asks : [], 'ask');
+    const orderbookDepth = altquickOrderbookDepth(bids, asks);
+    return { timestamp: Date.now(), bids, asks, orderbookDepth };
+  });
+}
+
 async function altquickMarketDetail(pair) {
   const summary = await altquickMarketSummary(pair);
-  const [depth, tradesBody] = await Promise.all([
-    altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100').catch(() => null),
+  const [snapshot, tradesBody] = await Promise.all([
+    altquickOrderbookSnapshot(pair),
     altquickGet('/api/v1/trades?market=' + pair.market + '&limit=100').catch(() => null)
   ]);
-  const bids = normalizeOrderSide(Array.isArray(depth?.bids) ? depth.bids : [], 'bid');
-  const asks = normalizeOrderSide(Array.isArray(depth?.asks) ? depth.asks : [], 'ask');
-  const orderbookDepth = altquickOrderbookDepth(bids, asks);
+  const bids = snapshot?.bids || [];
+  const asks = snapshot?.asks || [];
   const trades = normalizeTrades(Array.isArray(tradesBody) ? tradesBody : [])
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
     .slice(0, 100);
+  const orderbookDepth = snapshot?.orderbookDepth ?? null;
   return {
     ...summary,
-    orderbook: depth ? { timestamp: Date.now(), bids: bids.slice(0, 50), asks: asks.slice(0, 50) } : null,
+    orderbook: snapshot ? { timestamp: snapshot.timestamp, bids: bids.slice(0, 50), asks: asks.slice(0, 50) } : null,
     orderbookDepth,
     trades: trades.length ? { page: 1, items: trades } : null
   };
@@ -2852,6 +2878,14 @@ const MARKET_FEEDS = [
   ...RAYDIUM_PAIRS.map(pair => ({ exchange: 'raydium', pair }))
 ];
 
+const CEX_EXCHANGES = new Set(['altquick', 'nofinex']);
+
+async function cexOrderbookSnapshot(feed) {
+  if (feed.exchange === 'altquick') return altquickOrderbookSnapshot(feed.pair);
+  if (feed.exchange === 'nofinex') return nofinexOrderbookSnapshot(feed.pair);
+  return null;
+}
+
 const OFFLINE_FEED_CACHE_MS = 300000;
 const offlineFeedCache = new Map();
 
@@ -3039,6 +3073,34 @@ function quoteUsdtRate(quote, rates) {
   return { rate: null, source: null };
 }
 
+function withOrderbookDepthUsdt(market, rates) {
+  const depth = market?.orderbookDepth;
+  if (!depth || !Array.isArray(depth.bands)) return market;
+  const quote = String(market.quote || '').toUpperCase();
+  const { rate: rawRate, source } = quote === 'USDT'
+    ? { rate: 1, source: null }
+    : quoteUsdtRate(quote, rates);
+  const rate = Number(rawRate);
+  if (!Number.isFinite(rate) || rate <= 0) return market;
+  const convertSide = (side) => ({
+    ...side,
+    usdt: Number.isFinite(side?.quote) ? side.quote * rate : null
+  });
+  return {
+    ...market,
+    orderbookDepth: {
+      ...depth,
+      quoteUsdt: rate,
+      quoteUsdtSource: source,
+      bands: depth.bands.map(band => ({
+        ...band,
+        bids: convertSide(band.bids),
+        asks: convertSide(band.asks)
+      }))
+    }
+  };
+}
+
 async function coreSupplyYerb() {
   try {
     const supply = await cached('core-supply-yerb', 60000, () => supplyData());
@@ -3154,8 +3216,15 @@ function enrichMarketRow(market, reference, rates) {
 
 async function currentMarketSummaries(includeDetails) {
   const results = await Promise.allSettled(MARKET_FEEDS.map(feed => marketSummaryForCached(feed)));
-  return results.map((result, index) =>
+  const summaries = results.map((result, index) =>
     result.status === 'fulfilled' ? result.value : marketListingFor(MARKET_FEEDS[index]));
+  if (!includeDetails) return summaries;
+  return Promise.all(summaries.map(async (market, index) => {
+    const feed = MARKET_FEEDS[index];
+    if (!CEX_EXCHANGES.has(feed.exchange) || market.available === false) return market;
+    const snapshot = await cexOrderbookSnapshot(feed).catch(() => null);
+    return { ...market, orderbookDepth: snapshot?.orderbookDepth ?? null };
+  }));
 }
 
 async function snapshotMarketHistoryFromFeeds() {
@@ -3998,7 +4067,8 @@ async function handleApi(req, res, url) {
       history7d: await marketHistoryFor(market, market.ticker.last)
     })));
     const reference = marketReferenceSummary(marketRows, rates);
-    const markets = marketRows.map(market => enrichMarketRow(market, reference, rates));
+    const markets = marketRows.map(market => enrichMarketRow(market, reference, rates))
+      .map(market => withOrderbookDepthUsdt(market, rates));
     await recordMarketHistorySnapshot(markets, reference);
     const referenceEntries = await persistedMarketHistoryEntries('reference-avg-usdt');
     const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Cross-exchange average 42 price in USDT (all feeds)');

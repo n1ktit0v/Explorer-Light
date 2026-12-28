@@ -705,6 +705,16 @@ async function renderMarkets() {
     const sourceLabel = hasLiveData
       ? 'LIVE API'
       : (market.status === 'external-live-market' ? 'TRADE LINK' : 'API OFFLINE');
+    const isCex = market.exchange === 'altquick' || market.exchange === 'nofinex';
+    const depthBands = Array.isArray(market.orderbookDepth?.bands) ? market.orderbookDepth.bands : [];
+    const depthBand = isCex ? depthBands.find(band => Number(band.pct) === 2) : null;
+    const hasDepthUsdt = depthBand && Number.isFinite(depthBand.bids?.usdt) && Number.isFinite(depthBand.asks?.usdt);
+    const depthValue = hasDepthUsdt
+      ? 'BID ' + marketMoney(depthBand.bids.usdt) + ' / ASK ' + marketMoney(depthBand.asks.usdt) + ' USDT'
+      : '—';
+    const liquidityCell = isCex
+      ? '<span class="market-depth-cell"><small>DEPTH ±2%</small>' + telemetryInlineValue(depthValue, null) + '</span>'
+      : '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
       '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + esc(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
@@ -713,7 +723,7 @@ async function renderMarkets() {
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
       '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), null) + '</span>' +
       '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>' +
-      '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null) + '</span>' +
+      liquidityCell +
       marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +
       '<a class="market-trade-link" href="' + esc(market.tradeUrl) + '" target="_blank" rel="noopener noreferrer">TRADE ↗</a>' +

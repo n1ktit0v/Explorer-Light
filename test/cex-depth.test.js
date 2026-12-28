@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const plain = value => JSON.parse(JSON.stringify(value));
+
+async function source(file) {
+  return readFile(new URL('../' + file, import.meta.url), 'utf8');
+}
+
+async function summariesContext(failAltquick = false) {
+  const server = await source('server.js');
+  const start = server.indexOf('async function currentMarketSummaries');
+  const end = server.indexOf('async function snapshotMarketHistoryFromFeeds', start);
+  const snapshotCalls = [];
+  const context = vm.createContext({
+    MARKET_FEEDS: [
+      { exchange: 'altquick', pair: { tickerId: '42_BTC' } },
+      { exchange: 'nofinex', pair: { tickerId: '42_USDT' } },
+      { exchange: 'pancakeswap', pair: { tickerId: '42_WBNB' } }
+    ],
+    CEX_EXCHANGES: new Set(['altquick', 'nofinex']),
+    marketSummaryForCached: async feed => ({ exchange: feed.exchange, available: true, ticker: { last: 1 } }),
+    marketListingFor: feed => ({ exchange: feed.exchange, available: false }),
+    cexOrderbookSnapshot: async feed => {
+      snapshotCalls.push(feed.exchange);
+      if (failAltquick && feed.exchange === 'altquick') throw new Error('order book unavailable');
+      return { orderbookDepth: { bands: [{ pct: 2 }] } };
+    }
+  });
+  vm.runInContext(server.slice(start, end), context);
+  return { context, snapshotCalls };
+}
+
+test('market summaries fetch order books only for requested live CEX rows', async () => {
+  const { context, snapshotCalls } = await summariesContext();
+  const withoutDetails = await context.currentMarketSummaries(false);
+  assert.equal(snapshotCalls.length, 0);
+  assert.ok(withoutDetails.every(market => market.orderbookDepth === undefined));
+
+  const withDetails = await context.currentMarketSummaries(true);
+  assert.deepEqual(snapshotCalls.sort(), ['altquick', 'nofinex']);
+  assert.equal(withDetails[0].orderbookDepth.bands[0].pct, 2);
+  assert.equal(withDetails[1].orderbookDepth.bands[0].pct, 2);
+  assert.equal(withDetails[2].orderbookDepth, undefined);
+});
+
+test('CEX order book failures degrade to null without failing other market rows', async () => {
+  const { context } = await summariesContext(true);
+  const markets = await context.currentMarketSummaries(true);
+  assert.equal(markets[0].orderbookDepth, null);
+  assert.equal(markets[1].orderbookDepth.bands[0].pct, 2);
+  assert.equal(markets[2].orderbookDepth, undefined);
+});
+
+async function conversionContext() {
+  const server = await source('server.js');
+  const start = server.indexOf('function quoteUsdtRate');
+  const end = server.indexOf('async function coreSupplyYerb', start);
+  const context = vm.createContext({
+    BTC_QUOTED: new Set(['BTC', 'BTCB']),
+    BNB_QUOTED: new Set(['BNB', 'WBNB']),
+    SOL_QUOTED: new Set(['SOL', 'WSOL'])
+  });
+  vm.runInContext(server.slice(start, end), context);
+  return context;
+}
+
+function depthMarket(quote) {
+  return {
+    quote,
+    orderbookDepth: {
+      bands: [{
+        pct: 2,
+        bids: { base: 1, quote: 2, levels: 1 },
+        asks: { base: 1, quote: 3, levels: 1 }
+      }]
+    }
+  };
+}
+
+test('CEX depth converts BTC quote amounts and native USDT amounts independently', async () => {
+  const context = await conversionContext();
+  const btc = plain(context.withOrderbookDepthUsdt(depthMarket('BTC'), {
+    btcUsdt: 50000,
+    btcUsdtSource: 'test'
+  }));
+  assert.equal(btc.orderbookDepth.quoteUsdt, 50000);
+  assert.equal(btc.orderbookDepth.quoteUsdtSource, 'test');
+  assert.equal(btc.orderbookDepth.bands[0].bids.usdt, 100000);
+  assert.equal(btc.orderbookDepth.bands[0].asks.usdt, 150000);
+
+  const usdt = plain(context.withOrderbookDepthUsdt(depthMarket('USDT'), {}));
+  assert.equal(usdt.orderbookDepth.quoteUsdt, 1);
+  assert.equal(usdt.orderbookDepth.bands[0].bids.usdt, 2);
+  assert.equal(usdt.orderbookDepth.bands[0].asks.usdt, 3);
+});
+
+test('CEX depth stays unavailable when its quote rate is missing', async () => {
+  const context = await conversionContext();
+  const market = depthMarket('BTC');
+  const result = context.withOrderbookDepthUsdt(market, {});
+  assert.equal(result, market);
+  assert.equal(result.orderbookDepth.bands[0].bids.usdt, undefined);
+  assert.equal(result.orderbookDepth.bands[0].asks.usdt, undefined);
+});
+
+test('market matrix labels CEX depth at two percent and preserves DEX liquidity', async () => {
+  const app = await source('public/app.js');
+  const server = await source('server.js');
+  const start = app.indexOf('async function renderMarkets()');
+  const end = app.indexOf('function bindMarketSparklines', start);
+  const segment = app.slice(start, end);
+  assert.ok(segment.includes("market.exchange === 'altquick' || market.exchange === 'nofinex'"));
+  assert.ok(segment.includes('DEPTH ±2%'));
+  assert.ok(segment.includes('Number(band.pct) === 2'));
+  assert.ok(segment.includes('Number.isFinite(depthBand.bids?.usdt)'));
+  assert.ok(segment.includes('Number.isFinite(depthBand.asks?.usdt)'));
+  assert.ok(segment.includes("telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null)"));
+  assert.ok(server.includes('.map(market => withOrderbookDepthUsdt(market, rates))'));
+});
