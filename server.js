@@ -2005,20 +2005,71 @@ async function altquickMarketHistory(pair, last) {
   return marketHistory7d(saved, last, pair.quote, 'Explorer snapshots');
 }
 
+function altquickOrderbookDepth(bids, asks) {
+  const aggregate = (orders, side) => {
+    const levels = new Map();
+    for (const order of orders) {
+      const price = Number(order?.price);
+      const amount = Number(order?.amount);
+      if (!Number.isFinite(price) || !Number.isFinite(amount) || price <= 0 || amount <= 0) continue;
+      const level = levels.get(price) || { price, amount: 0 };
+      level.amount += amount;
+      levels.set(price, level);
+    }
+    return [...levels.values()]
+      .map(level => ({ ...level, total: level.price * level.amount }))
+      .sort((a, b) => side === 'bid' ? b.price - a.price : a.price - b.price);
+  };
+  const aggregatedBids = aggregate(bids, 'bid');
+  const aggregatedAsks = aggregate(asks, 'ask');
+  if (!aggregatedBids.length || !aggregatedAsks.length) return null;
+  const bestBid = aggregatedBids[0].price;
+  const bestAsk = aggregatedAsks[0].price;
+  if (bestBid >= bestAsk) return null;
+  const mid = (bestBid + bestAsk) / 2;
+  const spread = bestAsk - bestBid;
+  const summarize = (orders, predicate) => {
+    const selected = orders.filter(predicate);
+    return {
+      base: selected.reduce((sum, order) => sum + order.amount, 0),
+      quote: selected.reduce((sum, order) => sum + order.total, 0),
+      levels: selected.length
+    };
+  };
+  return {
+    mid,
+    bestBid,
+    bestAsk,
+    spread,
+    spreadPct: spread / mid * 100,
+    bands: [1, 2, 5].map(pct => {
+      const lower = mid * (1 - pct / 100);
+      const upper = mid * (1 + pct / 100);
+      return {
+        pct,
+        bids: summarize(aggregatedBids, order => order.price >= lower),
+        asks: summarize(aggregatedAsks, order => order.price <= upper)
+      };
+    })
+  };
+}
+
 async function altquickMarketDetail(pair) {
   const summary = await altquickMarketSummary(pair);
   const [depth, tradesBody] = await Promise.all([
     altquickGet('/api/v1/depth?market=' + pair.market + '&limit=100').catch(() => null),
     altquickGet('/api/v1/trades?market=' + pair.market + '&limit=100').catch(() => null)
   ]);
-  const bids = normalizeOrderSide(Array.isArray(depth?.bids) ? depth.bids : [], 'bid').slice(0, 50);
-  const asks = normalizeOrderSide(Array.isArray(depth?.asks) ? depth.asks : [], 'ask').slice(0, 50);
+  const bids = normalizeOrderSide(Array.isArray(depth?.bids) ? depth.bids : [], 'bid');
+  const asks = normalizeOrderSide(Array.isArray(depth?.asks) ? depth.asks : [], 'ask');
+  const orderbookDepth = altquickOrderbookDepth(bids, asks);
   const trades = normalizeTrades(Array.isArray(tradesBody) ? tradesBody : [])
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
     .slice(0, 100);
   return {
     ...summary,
-    orderbook: depth ? { timestamp: Date.now(), bids, asks } : null,
+    orderbook: depth ? { timestamp: Date.now(), bids: bids.slice(0, 50), asks: asks.slice(0, 50) } : null,
+    orderbookDepth,
     trades: trades.length ? { page: 1, items: trades } : null
   };
 }

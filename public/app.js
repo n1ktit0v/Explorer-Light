@@ -916,6 +916,33 @@ function bindReferenceChart(root) {
 
 }
 
+function altquickDepthRail(market) {
+  if (market?.exchange !== 'altquick') return '';
+  const base = esc(market.base || '42');
+  const quote = esc(market.quote || 'BTC');
+  const depth = market.orderbookDepth;
+  if (!depth) {
+    return '<section class="market-liquidity-rail altquick-depth-rail altquick-depth-unavailable">' +
+      '<span><small>ORDER BOOK DEPTH</small><b>Unavailable</b><em>Empty or crossed bid/ask snapshot; no value calculated.</em></span>' +
+    '</section>';
+  }
+  const bands = depth.bands.map(band =>
+    '<span>' +
+      '<small>DEPTH ±' + esc(band.pct) + '%</small>' +
+      '<b>BID ' + number(band.bids.base, 8) + ' ' + base + ' · ' + marketPrice(band.bids.quote) + ' ' + quote + '</b>' +
+      '<em>ASK ' + number(band.asks.base, 8) + ' ' + base + ' · ' + marketPrice(band.asks.quote) + ' ' + quote + '</em>' +
+      '<em>' + number(band.bids.levels) + ' bid / ' + number(band.asks.levels) + ' ask price levels</em>' +
+    '</span>'
+  ).join('');
+  return '<section class="market-liquidity-rail altquick-depth-rail" aria-label="Order book depth around mid">' +
+    '<span><small>MID</small><b>' + marketPrice(depth.mid) + ' ' + quote + '</b>' +
+      '<em>Best bid ' + marketPrice(depth.bestBid) + ' ' + quote + ' · best ask ' + marketPrice(depth.bestAsk) + ' ' + quote + '</em></span>' +
+    '<span><small>SPREAD / MID</small><b>' + number(depth.spreadPct, 2) + '%</b>' +
+      '<em>' + marketPrice(depth.spread) + ' ' + quote + ' · best ask - best bid</em></span>' +
+    bands +
+  '</section>';
+}
+
 async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT') {
   const exchangeId = String(exchange || '').toLowerCase();
   const baseSymbol = String(base || '42').toUpperCase();
@@ -1060,6 +1087,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span><small>UPDATED</small><b>' + esc(marketTime(market.asOf)) + '</b><em>' + esc(exchangeName) + ' public API</em></span>' +
     '</section>' +
     liquidityRail +
+    altquickDepthRail(market) +
     (isDex
       ? '<section class="ledger-section">' +
           railHeading('PRICE HISTORY', exchangeName + ' ' + (market.base || '42') + ' / ' + quote, '7-day explorer snapshots') +
