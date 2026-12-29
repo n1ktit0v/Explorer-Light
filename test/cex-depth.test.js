@@ -156,7 +156,7 @@ test('market matrix labels CEX depth at two percent and preserves DEX liquidity'
   assert.ok(server.includes('.map(market => withOrderbookDepthUsdt(market, rates))'));
 });
 
-test('market matrix shows converted quote volume for CEX and DEX rows', async () => {
+test('market matrix formats native quote volume with USD equivalent in parentheses', async () => {
   const app = await source('public/app.js');
   const server = await source('server.js');
   const start = app.indexOf('async function renderMarkets()');
@@ -166,6 +166,8 @@ test('market matrix shows converted quote volume for CEX and DEX rows', async ()
   assert.ok(segment.includes("['USDT', 'BTC', 'BTCB', 'BNB', 'WBNB', 'SOL', 'WSOL']"));
   assert.ok(segment.includes("quoteLabel + ' (USD)</small>'"));
   assert.ok(segment.includes('ticker.quoteVolumeUsdt'));
-  assert.ok(segment.includes('hasNativeQuoteVolume ? esc(yerbAuto(ticker.quoteVolume))'));
+  assert.ok(segment.includes('const quoteVolumeValue = hasNativeQuoteVolume'));
+  assert.ok(segment.includes("' (' + (hasConvertedQuoteVolume ? marketMoney(ticker.quoteVolumeUsdt) : '—') + ')'"));
+  assert.ok(!segment.includes("≈ ' + marketMoney(ticker.quoteVolumeUsdt)"));
   assert.ok(server.includes('.map(market => withQuoteVolumeUsdt(market, rates))'));
 });

@@ -718,10 +718,11 @@ async function renderMarkets() {
     const liquidityCell = isCex
       ? '<span class="market-depth-cell"><small>DEPTH ±2%</small>' + telemetryInlineValue(depthValue, null) + '</span>'
       : '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null) + '</span>';
+    const quoteVolumeValue = hasNativeQuoteVolume
+      ? esc(yerbAuto(ticker.quoteVolume)) + ' (' + (hasConvertedQuoteVolume ? marketMoney(ticker.quoteVolumeUsdt) : '—') + ')'
+      : '—';
     const quoteVolumeCell = hasQuoteVolumeConversion
-      ? '<span class="market-quote-volume"><small>' + quoteLabel + ' (USD)</small>' +
-        telemetryInlineValue(hasConvertedQuoteVolume ? '≈ ' + marketMoney(ticker.quoteVolumeUsdt) + ' USD' : '—', null) +
-        '<small>' + (hasNativeQuoteVolume ? esc(yerbAuto(ticker.quoteVolume)) + ' ' + esc(market.quote) : '—') + '</small></span>'
+      ? '<span class="market-quote-volume"><small>' + quoteLabel + ' (USD)</small>' + telemetryInlineValue(quoteVolumeValue, null) + '</span>'
       : '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
