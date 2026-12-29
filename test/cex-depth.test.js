@@ -61,7 +61,11 @@ async function conversionContext() {
   const context = vm.createContext({
     BTC_QUOTED: new Set(['BTC', 'BTCB']),
     BNB_QUOTED: new Set(['BNB', 'WBNB']),
-    SOL_QUOTED: new Set(['SOL', 'WSOL'])
+    SOL_QUOTED: new Set(['SOL', 'WSOL']),
+    marketNumber: value => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
   });
   vm.runInContext(server.slice(start, end), context);
   return context;
@@ -106,6 +110,37 @@ test('CEX depth stays unavailable when its quote rate is missing', async () => {
   assert.equal(result.orderbookDepth.bands[0].asks.usdt, undefined);
 });
 
+test('quote volume converts CEX and DEX quotes through their own USDT rates', async () => {
+  const context = await conversionContext();
+  const cases = [
+    ['BTC', 2, { btcUsdt: 50000, btcUsdtSource: 'test' }, 100000],
+    ['BTCB', 3, { btcUsdt: 50000 }, 150000],
+    ['WBNB', 4, { bnbUsdt: 600, bnbUsdtSource: 'test' }, 2400],
+    ['WSOL', 5, { solUsdt: 100, solUsdtSource: 'test' }, 500],
+    ['USDT', 6, {}, 6]
+  ];
+  for (const [quote, volume, rates, expected] of cases) {
+    const market = { quote, ticker: { quoteVolume: volume } };
+    const result = plain(context.withQuoteVolumeUsdt(market, rates));
+    assert.equal(result.ticker.quoteVolume, volume);
+    assert.equal(result.ticker.quoteVolumeUsdt, expected);
+  }
+});
+
+test('quote volume does not fabricate values for missing rates or native volume', async () => {
+  const context = await conversionContext();
+  for (const quote of ['BTC', 'WBNB', 'WSOL']) {
+    const market = { quote, ticker: { quoteVolume: 2 } };
+    const result = context.withQuoteVolumeUsdt(market, {});
+    assert.equal(result, market);
+    assert.equal(result.ticker.quoteVolumeUsdt, undefined);
+  }
+  const missingVolume = { quote: 'BTC', ticker: { quoteVolume: null } };
+  assert.equal(context.withQuoteVolumeUsdt(missingVolume, { btcUsdt: 50000 }), missingVolume);
+  const zeroVolume = plain(context.withQuoteVolumeUsdt({ quote: 'BTC', ticker: { quoteVolume: 0 } }, { btcUsdt: 50000 }));
+  assert.equal(zeroVolume.ticker.quoteVolumeUsdt, 0);
+});
+
 test('market matrix labels CEX depth at two percent and preserves DEX liquidity', async () => {
   const app = await source('public/app.js');
   const server = await source('server.js');
@@ -119,4 +154,18 @@ test('market matrix labels CEX depth at two percent and preserves DEX liquidity'
   assert.ok(segment.includes('Number.isFinite(depthBand.asks?.usdt)'));
   assert.ok(segment.includes("telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null)"));
   assert.ok(server.includes('.map(market => withOrderbookDepthUsdt(market, rates))'));
+});
+
+test('market matrix shows converted quote volume for CEX and DEX rows', async () => {
+  const app = await source('public/app.js');
+  const server = await source('server.js');
+  const start = app.indexOf('async function renderMarkets()');
+  const end = app.indexOf('function bindMarketSparklines', start);
+  const segment = app.slice(start, end);
+  assert.ok(segment.includes('const quoteVolumeCell = hasQuoteVolumeConversion'));
+  assert.ok(segment.includes("['USDT', 'BTC', 'BTCB', 'BNB', 'WBNB', 'SOL', 'WSOL']"));
+  assert.ok(segment.includes("quoteLabel + ' (USD)</small>'"));
+  assert.ok(segment.includes('ticker.quoteVolumeUsdt'));
+  assert.ok(segment.includes('hasNativeQuoteVolume ? esc(yerbAuto(ticker.quoteVolume))'));
+  assert.ok(server.includes('.map(market => withQuoteVolumeUsdt(market, rates))'));
 });

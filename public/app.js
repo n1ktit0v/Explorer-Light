@@ -702,6 +702,9 @@ async function renderMarkets() {
     const detailHref = '/markets/' + encodeURIComponent(market.exchange) + '/' + encodeURIComponent(market.base || '42') + '/' + encodeURIComponent(market.quote || 'USDT');
     const detailExternal = '';
     const quoteLabel = 'VOL ' + esc(market.quote || 'QUOTE');
+    const hasQuoteVolumeConversion = ['USDT', 'BTC', 'BTCB', 'BNB', 'WBNB', 'SOL', 'WSOL'].includes(String(market.quote || '').toUpperCase());
+    const hasNativeQuoteVolume = ticker.quoteVolume !== null && ticker.quoteVolume !== undefined && ticker.quoteVolume !== '' && Number.isFinite(Number(ticker.quoteVolume));
+    const hasConvertedQuoteVolume = hasNativeQuoteVolume && Number.isFinite(ticker.quoteVolumeUsdt);
     const sourceLabel = hasLiveData
       ? 'LIVE API'
       : (market.status === 'external-live-market' ? 'TRADE LINK' : 'API OFFLINE');
@@ -715,6 +718,11 @@ async function renderMarkets() {
     const liquidityCell = isCex
       ? '<span class="market-depth-cell"><small>DEPTH ±2%</small>' + telemetryInlineValue(depthValue, null) + '</span>'
       : '<span><small>LIQUIDITY</small>' + telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null) + '</span>';
+    const quoteVolumeCell = hasQuoteVolumeConversion
+      ? '<span class="market-quote-volume"><small>' + quoteLabel + ' (USD)</small>' +
+        telemetryInlineValue(hasConvertedQuoteVolume ? '≈ ' + marketMoney(ticker.quoteVolumeUsdt) + ' USD' : '—', null) +
+        '<small>' + (hasNativeQuoteVolume ? esc(yerbAuto(ticker.quoteVolume)) + ' ' + esc(market.quote) : '—') + '</small></span>'
+      : '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
       '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + esc(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
@@ -722,7 +730,7 @@ async function renderMarkets() {
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
       '<span><small>VOL 42</small>' + telemetryInlineValue(yerbAuto(ticker.baseVolume), null) + '</span>' +
-      '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>' +
+      quoteVolumeCell +
       liquidityCell +
       marketValuationCell(market, hasLiveData) +
       '<span class="market-spark-slot" data-market-id="' + esc(market.exchange + '-' + (market.tickerId || market.pair || market.exchange)) + '"></span>' +

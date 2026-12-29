@@ -7388,6 +7388,19 @@ body::after {
   white-space: normal;
 }
 
+.market-matrix-row > span.market-quote-volume .telemetry-inline-value {
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.market-matrix-row > span.market-quote-volume > small:last-child {
+  font-size: 8px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
 .market-sparkline {
   min-width: 0;
   display: grid;

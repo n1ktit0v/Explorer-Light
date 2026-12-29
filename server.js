@@ -3115,6 +3115,26 @@ function withOrderbookDepthUsdt(market, rates) {
   };
 }
 
+function withQuoteVolumeUsdt(market, rates) {
+  const quote = String(market?.quote || '').toUpperCase();
+  const rawVolume = market?.ticker?.quoteVolume;
+  if (rawVolume === null || rawVolume === undefined || rawVolume === '') return market;
+  const volume = marketNumber(rawVolume);
+  const { rate: rawRate, source } = quote === 'USDT'
+    ? { rate: 1, source: null }
+    : quoteUsdtRate(quote, rates);
+  const rate = Number(rawRate);
+  if (volume === null || volume < 0 || !Number.isFinite(rate) || rate <= 0) return market;
+  return {
+    ...market,
+    ticker: {
+      ...market.ticker,
+      quoteVolumeUsdt: volume * rate,
+      quoteVolumeUsdtSource: source
+    }
+  };
+}
+
 async function coreSupplyYerb() {
   try {
     const supply = await cached('core-supply-yerb', 60000, () => supplyData());
@@ -4101,7 +4121,8 @@ async function handleApi(req, res, url) {
     })));
     const reference = marketReferenceSummary(marketRows, rates);
     const markets = marketRows.map(market => enrichMarketRow(market, reference, rates))
-      .map(market => withOrderbookDepthUsdt(market, rates));
+      .map(market => withOrderbookDepthUsdt(market, rates))
+      .map(market => withQuoteVolumeUsdt(market, rates));
     await recordMarketHistorySnapshot(markets, reference);
     const referenceEntries = await persistedMarketHistoryEntries('reference-avg-usdt');
     const referenceHistory7d = marketHistory7d(referenceEntries, null, 'USDT', 'Cross-exchange average 42 price in USDT (all feeds)');
