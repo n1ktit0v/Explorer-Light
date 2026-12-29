@@ -7345,6 +7345,7 @@ body::after {
   display: grid;
   grid-template-columns: 110px 120px 110px 80px 120px 100px 100px 130px 200px 74px;
   gap: 8px;
+  justify-content: space-between;
   align-items: center;
   padding: 0 4px;
   color: var(--text-soft);
@@ -7380,6 +7381,8 @@ body::after {
   font-family: var(--mono);
   font-size: 12px;
 }
+
+.market-matrix-row > * { min-width: 0; }
 
 .market-matrix-row > span.market-depth-cell .telemetry-inline-value {
   display: block;

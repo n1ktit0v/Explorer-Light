@@ -355,6 +355,13 @@ test('market overview uses larger readable typography without returning to overs
 });
 
 
+test('market matrix distributes column space and constrains grid items', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const row = css.match(/^\.market-matrix-row\s*\{[^}]*\}/m)?.[0] || '';
+  assert.ok(row.includes('justify-content: space-between'));
+  assert.ok(css.includes('.market-matrix-row > * { min-width: 0; }'));
+});
+
 test('navigation is consolidated in the primary header', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('aria-label="Primary navigation"'));
