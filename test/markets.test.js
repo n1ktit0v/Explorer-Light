@@ -355,9 +355,10 @@ test('market overview uses larger readable typography without returning to overs
 });
 
 
-test('market matrix uses equal flexible tracks and stable spark slots', async () => {
+test('market matrix uses equal flexible tracks and aligned spark and trade cells', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const row = css.match(/^\.market-matrix-row\s*\{[^}]*\}/m)?.[0] || '';
+  const trade = css.match(/^\.market-trade-link\s*\{[^}]*\}/m)?.[0] || '';
   assert.ok(row.includes('grid-template-columns: repeat(11, minmax(0, 1fr))'));
   assert.ok(!row.includes('justify-content: space-between'));
   assert.ok(css.includes('grid-template-columns: repeat(10, minmax(0, 1fr))'));
@@ -366,6 +367,8 @@ test('market matrix uses equal flexible tracks and stable spark slots', async ()
   assert.ok(css.includes(':not(.market-spark-slot)'));
   assert.ok(!css.includes('.market-spark-slot { display: contents; }'));
   assert.ok(css.includes('.market-matrix-row > * { min-width: 0; }'));
+  assert.ok(trade.includes('justify-self: start'));
+  assert.ok(!trade.includes('justify-self: end'));
 });
 
 test('navigation is consolidated in the primary header', async () => {

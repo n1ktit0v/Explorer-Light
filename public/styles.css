@@ -7485,7 +7485,7 @@ body::after {
 }
 
 .market-trade-link {
-  justify-self: end;
+  justify-self: start;
   white-space: nowrap;
   font-family: var(--mono);
   font-size: 9px;
