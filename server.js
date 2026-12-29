@@ -3343,6 +3343,25 @@ async function eiquidusFetchJson(path) {
   return null;
 }
 
+function externalTransactionBlockHash(external) {
+  return String(
+    external?.tx?.blockhash
+    || external?.tx?.blockHash
+    || external?.blockhash
+    || external?.blockHash
+    || ''
+  ).toLowerCase();
+}
+
+async function externalTransactionForLookup(txid) {
+  if (!config.externalAddressIndex.enabled) return null;
+  return cached('tx-ext-block:' + txid, 300000, async () => {
+    const external = await eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(txid));
+    if (!external || typeof external !== 'object') throw new Error('External transaction index unavailable');
+    return external;
+  }).catch(() => null);
+}
+
 // eIquidus "Coin Movements" data via its JSON API (/ext/getlasttxs/<minimum>),
 // which indexes far more history than a local 100-block scan can cover.
 async function externalMovement(minimum) {
@@ -4267,19 +4286,30 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, normalizeTransactionAddresses(await withSpendStatus(enriched), config.falcon));
     } catch (error) {
       if (error instanceof RpcError && error.code === -5) {
-        const external = config.externalAddressIndex.enabled
-          ? await cached('tx-ext-block:' + txid, 300000, () => eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(txid))).catch(() => null)
-          : null;
-        const fallbackBlock = String(external?.tx?.blockhash || external?.blockhash || '').toLowerCase();
+        const external = await externalTransactionForLookup(txid);
+        const fallbackBlock = externalTransactionBlockHash(external);
         if (isHash(fallbackBlock)) {
           try {
             const resolved = await findBlockTransaction(fallbackBlock);
             if (resolved.tx) return sendJson(res, 200, await enrichBlockTransaction(resolved.block, resolved.tx, fallbackBlock));
           } catch (fallbackError) {
             console.warn('block fallback failed for ' + txid + ': ' + (fallbackError?.message || fallbackError));
+            return sendJson(res, 502, {
+              error: 'The external index returned a block hash, but the transaction block could not be read. Open the transaction from its block or try again later.',
+              rpcCode: error.code
+            });
           }
         }
-        error.message = 'Transaction not found. Direct historical TXID lookup needs txindex=1, but transactions opened from a block work without it.';
+        if (!external) {
+          return sendJson(res, 503, {
+            error: 'Direct transaction lookup is unavailable without a working external index. Open the transaction from its block with ?block=<hash> or try again later.',
+            rpcCode: error.code
+          });
+        }
+        return sendJson(res, 404, {
+          error: 'Transaction not found by direct lookup. Open it from a block with ?block=<hash> or try again when the external index has newer data.',
+          rpcCode: error.code
+        });
       }
       throw error;
     }

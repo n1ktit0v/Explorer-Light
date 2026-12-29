@@ -6,12 +6,17 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
+import { createTimedCache } from '../src/timed-cache.js';
 
 const txid = 'aa'.repeat(32);
 const missingTxid = 'cc'.repeat(32);
+const unavailableTxid = 'dd'.repeat(32);
+const brokenBlockTxid = 'ee'.repeat(32);
 const blockHash = 'bb'.repeat(32);
+const brokenBlockHash = 'ff'.repeat(32);
 
-test('direct TXID lookup uses external blockhash without txindex and preserves missing errors', async () => {
+test('direct TXID lookup uses external block hashes and reports fallback failures cleanly', async () => {
   const coreCalls = [];
   const externalCalls = [];
   const core = http.createServer(async (req, res) => {
@@ -24,6 +29,7 @@ test('direct TXID lookup uses external blockhash without txindex and preserves m
     let result;
     let error = null;
     if (method === 'getrawtransaction') error = { code: -5, message: 'No such transaction' };
+    else if (method === 'getblock' && params[0] === brokenBlockHash) error = { code: -5, message: 'Block not found' };
     else if (method === 'getblock') result = {
       hash: blockHash,
       confirmations: 7,
@@ -49,10 +55,13 @@ test('direct TXID lookup uses external blockhash without txindex and preserves m
   const external = http.createServer((req, res) => {
     externalCalls.push(req.url);
     const requested = decodeURIComponent(req.url.slice('/ext/gettx/'.length));
+    let body;
+    if (requested === unavailableTxid) body = null;
+    else if (requested === missingTxid) body = { txid: requested, tx: { txid: requested } };
+    else if (requested === brokenBlockTxid) body = { txid: requested, tx: { txid: requested, blockHash: brokenBlockHash } };
+    else body = { txid, confirmations: 7, blockcount: 42, tx: { txid, blockHash } };
     res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify(requested === missingTxid
-      ? { txid: requested, tx: { txid: requested } }
-      : { txid, confirmations: 7, blockcount: 42, tx: { txid, blockhash: blockHash } }));
+    res.end(JSON.stringify(body));
   });
   external.listen(0, '127.0.0.1');
   await once(external, 'listening');
@@ -112,8 +121,25 @@ test('direct TXID lookup uses external blockhash without txindex and preserves m
     assert.ok(coreCalls.filter(call => call.method === 'getblock').length >= 2);
     const missing = await get('', missingTxid);
     assert.equal(missing.response.status, 404);
-    assert.match(missing.body.error, /Direct historical TXID lookup needs txindex=1/);
-    assert.deepEqual(externalCalls, ['/ext/gettx/' + txid, '/ext/gettx/' + missingTxid]);
+    assert.match(missing.body.error, /Transaction not found by direct lookup/);
+    assert.equal(missing.body.rpcCode, -5);
+    const unavailable = await get('', unavailableTxid);
+    assert.equal(unavailable.response.status, 503);
+    assert.match(unavailable.body.error, /without a working external index/);
+    assert.equal(unavailable.body.rpcCode, -5);
+    const broken = await get('', brokenBlockTxid);
+    assert.equal(broken.response.status, 502);
+    assert.match(broken.body.error, /block could not be read/);
+    assert.equal(broken.body.rpcCode, -5);
+    assert.deepEqual(externalCalls, [
+      '/ext/gettx/' + txid,
+      '/ext/gettx/' + missingTxid,
+      '/ext/gettx/' + unavailableTxid,
+      '/ext/gettx/' + brokenBlockTxid
+    ]);
+    assert.equal(output.includes('RpcError: Transaction not found by direct lookup'), false);
+    assert.equal(output.includes('RpcError: Direct transaction lookup is unavailable'), false);
+    assert.equal(output.includes('RpcError: The external index returned a block hash'), false);
   } finally {
     if (child.exitCode === null) {
       child.kill();
@@ -123,4 +149,37 @@ test('direct TXID lookup uses external blockhash without txindex and preserves m
     await new Promise(resolve => external.close(resolve));
     await fs.rm(directory, { recursive: true, force: true });
   }
+});
+
+test('external lookup retries failures, caches success, and accepts block hash variants', async () => {
+  const server = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const start = server.indexOf('function externalTransactionBlockHash');
+  const end = server.indexOf('async function externalMovement', start);
+  let calls = 0;
+  const context = vm.createContext({
+    config: { externalAddressIndex: { enabled: true } },
+    cached: createTimedCache(),
+    eiquidusFetchJson: async () => {
+      calls += 1;
+      return calls === 1 ? null : { tx: { txid, blockHash } };
+    }
+  });
+  vm.runInContext(server.slice(start, end), context);
+  for (const external of [
+    { tx: { blockhash: blockHash.toUpperCase() } },
+    { tx: { blockHash } },
+    { blockhash: blockHash },
+    { blockHash }
+  ]) {
+    assert.equal(context.externalTransactionBlockHash(external), blockHash);
+  }
+  assert.equal(context.externalTransactionBlockHash(null), '');
+
+  const first = await context.externalTransactionForLookup(txid);
+  const second = await context.externalTransactionForLookup(txid);
+  const third = await context.externalTransactionForLookup(txid);
+  assert.equal(first, null);
+  assert.equal(second.tx.blockHash, blockHash);
+  assert.equal(third.tx.blockHash, blockHash);
+  assert.equal(calls, 2);
 });
