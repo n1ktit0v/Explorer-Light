@@ -11500,3 +11500,25 @@ span.identity-value-short { display: none; }
     height: 34px;
   }
 }
+
+@media (min-width: 1101px) {
+  .market-matrix-row {
+    grid-template-columns: repeat(11, auto);
+    justify-content: space-between;
+  }
+
+  @supports (grid-template-columns: subgrid) {
+    .market-matrix {
+      display: grid;
+      grid-template-columns: repeat(11, auto);
+      column-gap: 8px;
+      justify-content: space-between;
+    }
+
+    .market-matrix-row {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      justify-content: inherit;
+    }
+  }
+}
