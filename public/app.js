@@ -722,7 +722,7 @@ async function renderMarkets() {
       ? esc(yerbAuto(ticker.quoteVolume)) + ' [' + (hasConvertedQuoteVolume ? marketMoney(ticker.quoteVolumeUsdt) : '—') + ']'
       : '—';
     const quoteVolumeCell = hasQuoteVolumeConversion
-      ? '<span class="market-quote-volume"><small>' + quoteLabel + ' (USD)</small>' + telemetryInlineValue(quoteVolumeValue, null) + '</span>'
+      ? '<span class="market-quote-volume"><small>' + quoteLabel + ' [USD]</small>' + telemetryInlineValue(quoteVolumeValue, null) + '</span>'
       : '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
