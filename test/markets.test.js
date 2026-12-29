@@ -397,6 +397,17 @@ test('market matrix wraps a trailing exchange suffix onto a new line', async () 
   assert.ok(app.includes('marketExchangeNameHtml(market.exchangeName)'));
 });
 
+test('market matrix exchange name is plain text while pair and trade links remain', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderMarkets()');
+  const end = app.indexOf('function bindMarketSparklines', start);
+  const segment = app.slice(start, end);
+  assert.ok(segment.includes('<span class="market-exchange">'));
+  assert.ok(!segment.includes('<a class="market-exchange'));
+  assert.ok(segment.includes('<a class="market-pair-link"'));
+  assert.ok(segment.includes('<a class="market-trade-link"'));
+});
+
 test('navigation is consolidated in the primary header', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('aria-label="Primary navigation"'));

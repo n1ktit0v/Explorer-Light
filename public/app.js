@@ -732,7 +732,7 @@ async function renderMarkets() {
       : '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
-      '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + marketExchangeNameHtml(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
+      '<span class="market-exchange"><b>' + marketExchangeNameHtml(market.exchangeName) + '</b><small>' + sourceLabel + '</small></span>' +
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
