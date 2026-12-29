@@ -355,6 +355,13 @@ test('market overview uses larger readable typography without returning to overs
 });
 
 
+test('market matrix pair links use the blue accent', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const pair = css.match(/^\.market-pair-link\s*\{[^}]*\}/m)?.[0] || '';
+  assert.ok(pair.includes('color: var(--holo-blue)'));
+  assert.ok(!pair.includes('color: var(--text)'));
+});
+
 test('market matrix uses equal flexible tracks and aligned spark and trade cells', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const row = css.match(/^\.market-matrix-row\s*\{[^}]*\}/m)?.[0] || '';

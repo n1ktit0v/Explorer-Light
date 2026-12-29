@@ -7469,7 +7469,7 @@ body::after {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -.02em;
-  color: var(--text);
+  color: var(--holo-blue);
 }
 
 .market-detail-link,
