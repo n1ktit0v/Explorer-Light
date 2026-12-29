@@ -1,5 +1,53 @@
 import fs from 'node:fs';
 
+class RpcConcurrencyLimit {
+  constructor(limit) {
+    this.limit = limit;
+    this.active = 0;
+    this.queue = [];
+  }
+
+  async run(producer, signal) {
+    await this.acquire(signal);
+    try {
+      if (signal?.aborted) throw signal.reason;
+      return await producer();
+    } finally {
+      this.release();
+    }
+  }
+
+  acquire(signal) {
+    if (this.active < this.limit) {
+      this.active++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      let waiter;
+      const onAbort = () => {
+        const index = this.queue.indexOf(waiter);
+        if (index < 0) return;
+        this.queue.splice(index, 1);
+        signal.removeEventListener('abort', onAbort);
+        reject(signal.reason);
+      };
+      waiter = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      };
+      this.queue.push(waiter);
+      signal?.addEventListener('abort', onAbort, { once: true });
+      if (signal?.aborted) onAbort();
+    });
+  }
+
+  release() {
+    const next = this.queue.shift();
+    if (next) next();
+    else this.active--;
+  }
+}
+
 export class RpcError extends Error {
   constructor(message, options = {}) {
     super(message);
@@ -7,6 +55,7 @@ export class RpcError extends Error {
     this.code = options.code ?? null;
     this.status = options.status ?? null;
     this.method = options.method ?? null;
+    this.retryOnTimeout = options.retryOnTimeout ?? true;
   }
 }
 
@@ -47,6 +96,8 @@ export class CoreRpc {
     this.options = options;
     this.nextId = 1;
     this.url = options.protocol + '://' + options.host + ':' + options.port + '/';
+    const maxConcurrent = Number.isSafeInteger(options.maxConcurrent) && options.maxConcurrent > 0 ? options.maxConcurrent : 8;
+    this.concurrencyLimit = new RpcConcurrencyLimit(maxConcurrent);
   }
 
   authValue() {
@@ -67,33 +118,38 @@ export class CoreRpc {
     const controller = new AbortController();
     const effectiveTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : this.options.timeoutMs;
     const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+    let started = false;
 
     try {
-      const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
-      const response = await fetch(this.url, {
-        method: 'POST',
-        headers: {
-          authorization: 'Basic ' + auth,
-          'content-type': 'application/json'
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
+      return await this.concurrencyLimit.run(async () => {
+        started = true;
+        const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
+        const response = await fetch(this.url, {
+          method: 'POST',
+          headers: {
+            authorization: 'Basic ' + auth,
+            'content-type': 'application/json',
+            connection: 'close'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
 
-      // Core returns JSON-RPC errors with HTTP 500/404; retain their code and message.
-      let reply;
-      try { reply = await response.json(); } catch {
-        throw new RpcError('42-coin RPC returned an invalid response (HTTP ' + response.status + ').', { status: response.status });
-      }
-      if (!response.ok && !(reply && (reply.error || Array.isArray(reply)))) {
-        throw new RpcError('42-coin RPC returned HTTP ' + response.status + '.', { status: response.status });
-      }
+        // Core returns JSON-RPC errors with HTTP 500/404; retain their code and message.
+        let reply;
+        try { reply = await response.json(); } catch {
+          throw new RpcError('42-coin RPC returned an invalid response (HTTP ' + response.status + ').', { status: response.status });
+        }
+        if (!response.ok && !(reply && (reply.error || Array.isArray(reply)))) {
+          throw new RpcError('42-coin RPC returned HTTP ' + response.status + '.', { status: response.status });
+        }
 
-      if (!reply || typeof reply !== 'object') throw new RpcError('Invalid 42-coin RPC response.');
-      return reply;
+        if (!reply || typeof reply !== 'object') throw new RpcError('Invalid 42-coin RPC response.');
+        return reply;
+      }, controller.signal);
     } catch (error) {
       if (error?.name === 'AbortError') {
-        throw new RpcError('42-coin RPC request timed out after ' + effectiveTimeout + ' ms.');
+        throw new RpcError('42-coin RPC request timed out after ' + effectiveTimeout + ' ms.', { retryOnTimeout: started });
       }
       if (error instanceof RpcError) throw error;
       throw new RpcError('Unable to reach 42-coin RPC at ' + this.url + ': ' + error.message);
@@ -110,7 +166,7 @@ export class CoreRpc {
     } catch (error) {
       // The daemon can be briefly unresponsive right after it starts (index load);
       // retry transient timeouts once before giving up.
-      if (error instanceof RpcError && /timed out/.test(error.message || '')) {
+      if (error instanceof RpcError && error.retryOnTimeout !== false && /timed out/.test(error.message || '')) {
         reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
       } else {
         throw error;
