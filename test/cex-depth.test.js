@@ -152,6 +152,8 @@ test('market matrix labels CEX depth at two percent and preserves DEX liquidity'
   assert.ok(segment.includes('Number(band.pct) === 2'));
   assert.ok(segment.includes('Number.isFinite(depthBand.bids?.usdt)'));
   assert.ok(segment.includes('Number.isFinite(depthBand.asks?.usdt)'));
+  assert.ok(segment.includes("' /<br>ASK '"));
+  assert.ok(!segment.includes("' / ASK '"));
   assert.ok(segment.includes("telemetryInlineValue(marketMoney(ticker.liquidityUsdt) + ' USDT', null)"));
   assert.ok(server.includes('.map(market => withOrderbookDepthUsdt(market, rates))'));
 });

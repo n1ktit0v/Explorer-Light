@@ -713,7 +713,7 @@ async function renderMarkets() {
     const depthBand = isCex ? depthBands.find(band => Number(band.pct) === 2) : null;
     const hasDepthUsdt = depthBand && Number.isFinite(depthBand.bids?.usdt) && Number.isFinite(depthBand.asks?.usdt);
     const depthValue = hasDepthUsdt
-      ? 'BID ' + marketMoney(depthBand.bids.usdt) + ' / ASK ' + marketMoney(depthBand.asks.usdt) + ' USDT'
+      ? 'BID ' + marketMoney(depthBand.bids.usdt) + ' /<br>ASK ' + marketMoney(depthBand.asks.usdt) + ' USDT'
       : '—';
     const liquidityCell = isCex
       ? '<span class="market-depth-cell"><small>DEPTH ±2%</small>' + telemetryInlineValue(depthValue, null) + '</span>'
