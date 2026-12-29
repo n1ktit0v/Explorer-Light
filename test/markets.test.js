@@ -355,10 +355,16 @@ test('market overview uses larger readable typography without returning to overs
 });
 
 
-test('market matrix distributes column space and constrains grid items', async () => {
+test('market matrix uses equal flexible tracks and stable spark slots', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const row = css.match(/^\.market-matrix-row\s*\{[^}]*\}/m)?.[0] || '';
-  assert.ok(row.includes('justify-content: space-between'));
+  assert.ok(row.includes('grid-template-columns: repeat(11, minmax(0, 1fr))'));
+  assert.ok(!row.includes('justify-content: space-between'));
+  assert.ok(css.includes('grid-template-columns: repeat(10, minmax(0, 1fr))'));
+  assert.ok(css.includes('grid-template-columns: repeat(6, minmax(0, 1fr))'));
+  assert.ok(css.includes('.market-spark-slot { display: block; grid-column: span 2; min-width: 0; }'));
+  assert.ok(css.includes(':not(.market-spark-slot)'));
+  assert.ok(!css.includes('.market-spark-slot { display: contents; }'));
   assert.ok(css.includes('.market-matrix-row > * { min-width: 0; }'));
 });
 

@@ -7343,9 +7343,8 @@ body::after {
 .market-matrix-row {
   min-height: 50px;
   display: grid;
-  grid-template-columns: 110px 120px 110px 80px 120px 100px 100px 130px 200px 74px;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 8px;
-  justify-content: space-between;
   align-items: center;
   padding: 0 4px;
   color: var(--text-soft);
@@ -7375,7 +7374,7 @@ body::after {
   color: var(--muted);
 }
 
-.market-matrix-row > span:not(.market-exchange):not(.market-sparkline):not(.ledger-open) {
+.market-matrix-row > span:not(.market-exchange):not(.market-sparkline):not(.ledger-open):not(.market-spark-slot) {
   display: grid;
   gap: 2px;
   font-family: var(--mono);
@@ -7845,7 +7844,7 @@ body::after {
 
 @media (max-width: 1100px) {
   .market-matrix-row {
-    grid-template-columns: 90px 100px 100px 72px 100px 90px 90px 170px 34px;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 
   .market-sparkline {
@@ -7887,7 +7886,7 @@ body::after {
 
 @media (max-width: 700px) {
   .market-matrix-row {
-    grid-template-columns: 74px 88px minmax(84px, 1fr) 64px 62px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .market-matrix-row > span:nth-of-type(3),
@@ -10656,7 +10655,7 @@ html[data-layout-theme] .address-summary .telemetry-cell > strong { white-space:
 .reference-range button[aria-pressed="true"] { border-color: var(--green-hot); color: var(--green-hot); }
 .reference-range button:focus-visible { outline: 2px solid var(--green-hot); outline-offset: 2px; }
 
-.market-spark-slot { display: contents; }
+.market-spark-slot { display: block; grid-column: span 2; min-width: 0; }
 
 .market-valuation { position: relative; min-width: 0; }
 .market-valuation-trigger { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
