@@ -384,6 +384,19 @@ test('desktop market matrix shares content-sized columns through subgrid', async
   assert.ok(segment.includes('justify-content: space-between'));
 });
 
+test('market matrix wraps a trailing exchange suffix onto a new line', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('function marketExchangeNameHtml');
+  const end = app.indexOf('function marketValuationCell', start);
+  const vm = await import('node:vm');
+  const context = vm.createContext({ esc: value => String(value) });
+  vm.runInContext(app.slice(start, end), context);
+  assert.equal(context.marketExchangeNameHtml('PancakeSwap (BSC)'), 'PancakeSwap<br>(BSC)');
+  assert.equal(context.marketExchangeNameHtml('Raydium (Solana)'), 'Raydium<br>(Solana)');
+  assert.equal(context.marketExchangeNameHtml('AltQuick'), 'AltQuick');
+  assert.ok(app.includes('marketExchangeNameHtml(market.exchangeName)'));
+});
+
 test('navigation is consolidated in the primary header', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('aria-label="Primary navigation"'));

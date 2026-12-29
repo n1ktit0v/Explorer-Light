@@ -558,6 +558,12 @@ function quoteRateLine(label, rate, source) {
     : '';
 }
 
+function marketExchangeNameHtml(value) {
+  const name = String(value || '');
+  const parts = name.match(/^(.*?)\s*(\([^)]*\))$/);
+  return parts ? esc(parts[1]) + '<br>' + esc(parts[2]) : esc(name);
+}
+
 function marketValuationCell(market, hasLiveData, change24hPct = null) {
   const { marketCapUsdt, supplyYerb } = market.valuation || {};
   if (marketCapUsdt == null) {
@@ -726,7 +732,7 @@ async function renderMarkets() {
       : '<span><small>' + quoteLabel + '</small>' + telemetryInlineValue(yerbAuto(ticker.quoteVolume), null) + '</span>';
 
     return '<div class="market-matrix-row' + (hasLiveData ? '' : ' external-market') + '">' +
-      '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + esc(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
+      '<a class="market-exchange market-detail-link" href="' + esc(detailHref) + '"' + detailExternal + '><b>' + marketExchangeNameHtml(market.exchangeName) + '</b><small>' + sourceLabel + '</small></a>' +
       '<a class="market-pair-link" href="' + esc(detailHref) + '"' + detailExternal + '>' + esc(market.pair) + '</a>' +
       '<span><small>LAST ' + esc(market.quote || '') + '</small>' + marketPrice(ticker.last) + '</span>' +
       '<span class="' + changeClass + '"><small>24H</small>' + marketPercent(displayedPriceChange) + '</span>' +
