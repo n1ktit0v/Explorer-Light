@@ -2879,6 +2879,7 @@ const MARKET_FEEDS = [
 ];
 
 const CEX_EXCHANGES = new Set(['altquick', 'nofinex']);
+const DETAIL_CHART_EXCHANGES = new Set(['altquick', 'nofinex', 'pancakeswap', 'raydium', 'xbts']);
 
 async function cexOrderbookSnapshot(feed) {
   if (feed.exchange === 'altquick') return altquickOrderbookSnapshot(feed.pair);
@@ -4123,7 +4124,7 @@ async function handleApi(req, res, url) {
     const reference = marketReferenceSummary(rows, rates);
     const history7d = await marketHistoryFor(detail, detail.ticker?.last);
     const enriched = enrichMarketRow({ ...detail, history7d }, reference, rates);
-    const historyRanges = exchangeId === 'altquick' || exchangeId === 'nofinex'
+    const historyRanges = DETAIL_CHART_EXCHANGES.has(exchangeId)
       ? await marketHistoryRanges(enriched)
       : null;
     return sendJson(res, 200, { ...enriched, ...(historyRanges ? { historyRanges } : {}) });

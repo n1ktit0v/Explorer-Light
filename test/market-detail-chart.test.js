@@ -104,12 +104,14 @@ test('market detail chart distinguishes empty and single-observation history', a
   assert.ok(single.includes('data-reference-point='));
 });
 
-test('CEX detail renders range controls and binds chart interactions', async () => {
+test('Market detail renders shared range controls and binds chart interactions', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('async function renderMarketDetail');
   const end = source.indexOf('async function renderOriginalHome', start);
   const segment = source.slice(start, end);
-  assert.ok(segment.includes("const priceChart = ['altquick', 'nofinex'].includes(market.exchange)"));
+  assert.ok(segment.includes("const hasDetailChart = ['altquick', 'nofinex', 'pancakeswap', 'raydium', 'xbts'].includes(market.exchange);"));
+  assert.ok(segment.includes('const priceChart = hasDetailChart'));
+  assert.equal(segment.includes('referencePriceChart(market.history7d'), false);
   assert.ok(segment.includes('market-price-chart-host'));
   assert.ok(segment.includes('marketDetailRangeControls()'));
   assert.ok(segment.includes('chartHost.innerHTML = marketDetailPriceChart(market, range);'));
@@ -122,6 +124,33 @@ test('CEX detail renders range controls and binds chart interactions', async () 
   assert.ok(css.includes('.market-price-line'));
   assert.ok(css.includes('.market-price-area'));
   assert.ok(css.includes('.market-chart-summary'));
+});
+
+test('DEX detail uses the same native-pair chart and range data', async () => {
+  const { context } = await chartContext();
+  const base = altquickMarket();
+  const end = base.history7d.windowEnd;
+  for (const [exchange, exchangeName, quote] of [
+    ['pancakeswap', 'PancakeSwap (BSC)', 'WBNB'],
+    ['raydium', 'Raydium (Solana)', 'WSOL'],
+    ['xbts', 'XBTS', 'BTC']
+  ]) {
+    const market = {
+      ...base,
+      exchange,
+      exchangeName,
+      quote,
+      history7d: { ...base.history7d, quote },
+      historyRanges: {
+        '30d': { ...base.history7d, quote, windowStart: end - 30 * 86400, windowEnd: end }
+      }
+    };
+    const html = context.marketDetailPriceChart(market, '30d');
+    assert.ok(html.includes(exchangeName + ' 42/' + quote));
+    assert.ok(html.includes('30D'));
+    assert.ok(html.includes('data-reference-point='));
+    assert.equal(html.includes('AVG 42 USDT'), false);
+  }
 });
 
 test('chart range switches use their own windows and never substitute another range', async () => {

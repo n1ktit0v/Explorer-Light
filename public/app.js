@@ -1248,7 +1248,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     : ' · ≈ ' + marketPrice(ticker.lastUsdt) + ' USDT';
   const valuationNote = market.valuation?.basis || 'USDT conversion unavailable';
   const isDex = ['pancakeswap', 'raydium'].includes(market.exchange);
-  const priceChart = ['altquick', 'nofinex'].includes(market.exchange)
+  const hasDetailChart = ['altquick', 'nofinex', 'pancakeswap', 'raydium', 'xbts'].includes(market.exchange);
+  const priceChart = hasDetailChart
     ? '<div id="market-price-chart-host">' + marketDetailPriceChart(market, '7d') + '</div>' + marketDetailRangeControls()
     : '';
 
@@ -1282,12 +1283,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     liquidityRail +
     altquickDepthRail(market) +
     priceChart +
-    (isDex
-      ? '<section class="ledger-section">' +
-          railHeading('PRICE HISTORY', exchangeName + ' ' + (market.base || '42') + ' / ' + quote, '7-day explorer snapshots') +
-          '<div class="market-detail-chart" id="market-price-chart">' + referencePriceChart(market.history7d, null, '7d', exchangeName + ' ' + (market.base || '42') + '/' + quote) + '</div>' +
-        '</section>'
-      : '<section class="market-split">' +
+    (isDex ? '' : '<section class="market-split">' +
       '<div class="market-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
         '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>DEPTH</span></div>' +
