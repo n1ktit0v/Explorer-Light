@@ -7750,6 +7750,15 @@ body::after {
   border-bottom: 1px solid rgba(130, 244, 255, .05);
 }
 
+html body[data-page="markets"] .market-pane .orderbook-head {
+  font-size: 11px;
+}
+
+html body[data-page="markets"] .market-pane .orderbook-row {
+  min-height: 48px;
+  font-size: 13px;
+}
+
 .orderbook-row:hover {
   background: rgba(130, 244, 255, .018);
 }
@@ -7911,6 +7920,19 @@ body::after {
   .orderbook-head,
   .orderbook-row {
     grid-template-columns: 100px minmax(90px, 1fr) 82px 70px;
+  }
+
+  html body[data-page="markets"] .market-pane .orderbook-head,
+  html body[data-page="markets"] .market-pane .orderbook-row {
+    gap: 8px;
+  }
+
+  html body[data-page="markets"] .market-pane .orderbook-head {
+    font-size: 10px;
+  }
+
+  html body[data-page="markets"] .market-pane .orderbook-row {
+    font-size: 12px;
   }
 
   .market-trade-head,
@@ -11720,6 +11742,36 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
     }
 
     html body[data-page="markets"] .market-trade-table .market-trade-list > .ledger-empty {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@media (min-width: 1101px) {
+  @supports (grid-template-columns: subgrid) {
+    html body[data-page="markets"] .orderbook-table {
+      display: grid;
+      grid-template-columns: repeat(3, auto) minmax(90px, max-content);
+      column-gap: 12px;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(130, 244, 255, .10);
+    }
+
+    html body[data-page="markets"] .orderbook-table > .orderbook-list {
+      display: contents;
+      justify-content: inherit;
+    }
+
+    html body[data-page="markets"] .orderbook-table > .orderbook-head,
+    html body[data-page="markets"] .orderbook-table .orderbook-row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      column-gap: 12px;
+      justify-content: inherit;
+    }
+
+    html body[data-page="markets"] .orderbook-table .orderbook-list > .ledger-empty {
       grid-column: 1 / -1;
     }
   }

@@ -193,6 +193,7 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   assert.equal(app.innerHTML.includes('<span>TRADER</span>'), false);
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
+  assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
 });
 
 test('Market trade stream uses larger type and aligned responsive columns', async () => {
@@ -238,6 +239,27 @@ test('desktop trade stream shares content-sized tracks and equalizes every colum
   assert.ok(segment.includes('.market-trade-table .market-trade-row'));
   assert.ok(segment.includes('display: contents'));
   assert.ok(segment.includes('grid-column: 1 / -1'));
+});
+
+test('order book matches trade stream typography and equalizes column gaps', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const heads = [...css.matchAll(/html body\[data-page="markets"\] \.market-pane \.orderbook-head\s*\{([^}]*)\}/g)].map(match => match[1]);
+  const rows = [...css.matchAll(/html body\[data-page="markets"\] \.market-pane \.orderbook-row\s*\{([^}]*)\}/g)].map(match => match[1]);
+  assert.ok(heads.some(rule => rule.includes('font-size: 11px')));
+  assert.ok(heads.some(rule => rule.includes('font-size: 10px')));
+  assert.ok(rows.some(rule => rule.includes('font-size: 13px')));
+  assert.ok(rows.some(rule => rule.includes('font-size: 12px')));
+
+  const start = css.indexOf('html body[data-page="markets"] .orderbook-table {');
+  const end = css.indexOf('@media (min-width: 1101px)', start);
+  const segment = css.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(segment.includes('grid-template-columns: repeat(3, auto) minmax(90px, max-content)'));
+  assert.ok(segment.includes('justify-content: space-between'));
+  assert.ok(segment.includes('grid-template-columns: subgrid'));
+  assert.ok(segment.includes('display: contents'));
+  assert.ok(segment.includes('column-gap: 12px'));
+  assert.ok(segment.includes('.orderbook-table .orderbook-row'));
 });
 
 test('DEX detail uses the same native-pair chart and range data', async () => {
