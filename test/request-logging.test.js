@@ -58,11 +58,11 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.equal(context.ipMatchesCidr('::1', '::/0'), true);
   assert.equal(context.ipMatchesCidr('127.0.0.1', '::/0'), false);
 
-  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 tags=googlebot');
-  assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 tags=42-node');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 - googlebot');
+  assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 - 42-node');
   assert.equal(context.requestLogIp('203.0.113.10'), '203.0.113.10');
   context.peerIps.add('66.249.64.224');
-  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 tags=googlebot,42-node');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 - googlebot,42-node');
 });
 
 test('local Googlebot snapshot contains the official ranges', async () => {
@@ -170,7 +170,7 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(cloudflare.status, 404);
     await cloudflare.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26 tags=42-node'),
+      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26 - 42-node'),
       'Cloudflare request log was not written'
     );
 
@@ -180,7 +180,7 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(googlebot.status, 404);
     await googlebot.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 tags=googlebot'),
+      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 - googlebot'),
       'Googlebot request log was not written'
     );
 

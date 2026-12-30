@@ -605,7 +605,7 @@ function requestLogIp(value) {
   const tags = [];
   if (googlebotIpMatcher(ip)) tags.push('googlebot');
   if (peerIps.has(ip)) tags.push('42-node');
-  return ip + (tags.length ? ' tags=' + tags.join(',') : '');
+  return ip + (tags.length ? ' - ' + tags.join(',') : '');
 }
 
 function requestClientIp(req) {
