@@ -11769,6 +11769,16 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
     justify-self: end;
     text-align: right;
   }
+
+  html body[data-page="markets"] .market-pane:first-child > .rail-heading {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child > .rail-heading::after {
+    right: 0;
+    left: auto;
+  }
 }
 
 @media (min-width: 1101px) {

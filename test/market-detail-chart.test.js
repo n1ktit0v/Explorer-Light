@@ -295,6 +295,10 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.equal(alignment.includes(':last-child'), false);
   assert.ok(alignment.includes('text-align: right'));
   assert.ok(alignment.includes('justify-self: end'));
+  assert.ok(alignment.includes('.market-pane:first-child > .rail-heading {'));
+  assert.ok(alignment.includes('flex-direction: row-reverse'));
+  assert.ok(alignment.includes('right: 0'));
+  assert.ok(alignment.includes('left: auto'));
   assert.equal(alignment.includes('direction: rtl'), false);
   assert.equal(alignment.includes('.orderbook-row > .order-depth'), false);
 });
