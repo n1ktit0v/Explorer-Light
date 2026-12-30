@@ -172,6 +172,7 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
     altquickDepthRail: () => '',
     marketDetailPriceChart: () => '',
     marketDetailRangeControls: () => '',
+    bindOrderbookAlignment() {},
     bindReferenceChart() {},
     esc: value => String(value ?? '')
   });
@@ -260,6 +261,63 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(segment.includes('display: contents'));
   assert.ok(segment.includes('column-gap: 12px'));
   assert.ok(segment.includes('.orderbook-table .orderbook-row'));
+});
+
+test('sell order book copies buy tracks and clears them on mobile', async () => {
+  const { source } = await chartContext();
+  const start = source.indexOf('function bindOrderbookAlignment');
+  const end = source.indexOf('async function renderMarketDetail', start);
+  const listeners = {};
+  const mediaListeners = {};
+  const media = {
+    matches: true,
+    addEventListener: (type, handler) => { mediaListeners[type] = handler; },
+    removeEventListener: type => { delete mediaListeners[type]; }
+  };
+  const style = () => ({
+    removeProperty(name) {
+      const key = name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+      delete this[key];
+    }
+  });
+  const buy = { style: style() };
+  const sell = { style: style() };
+  const context = vm.createContext({
+    app: { querySelectorAll: () => [buy, sell] },
+    window: {
+      innerWidth: 1920,
+      matchMedia: () => media,
+      CSS: { supports: () => true },
+      addEventListener: (type, handler) => { listeners[type] = handler; },
+      removeEventListener: type => { delete listeners[type]; }
+    },
+    getComputedStyle: () => ({
+      gridTemplateColumns: '120px 150px 100px 90px',
+      columnGap: '12px',
+      justifyContent: 'space-between'
+    }),
+    disposeOrderbookAlignment: null
+  });
+  vm.runInContext(source.slice(start, end), context);
+  vm.runInContext('bindOrderbookAlignment()', context);
+  assert.equal(sell.style.gridTemplateColumns, '120px 150px 100px 90px');
+  assert.equal(sell.style.columnGap, '12px');
+  assert.equal(sell.style.justifyContent, 'space-between');
+  assert.equal(buy.style.gridTemplateColumns, undefined);
+
+  media.matches = false;
+  listeners.resize();
+  assert.equal(sell.style.gridTemplateColumns, undefined);
+  assert.equal(sell.style.columnGap, undefined);
+  assert.equal(sell.style.justifyContent, undefined);
+
+  media.matches = true;
+  listeners.resize();
+  assert.equal(sell.style.gridTemplateColumns, '120px 150px 100px 90px');
+  vm.runInContext('disposeOrderbookAlignment?.()', context);
+  assert.equal(listeners.resize, undefined);
+  assert.equal(mediaListeners.change, undefined);
+  assert.equal(sell.style.gridTemplateColumns, undefined);
 });
 
 test('DEX detail uses the same native-pair chart and range data', async () => {

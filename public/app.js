@@ -27,6 +27,7 @@ let clearMinersPin = null;
 let clearPeerPin = null;
 let disposeRichlistFullscreen = null;
 let disposeMapFullscreen = null;
+let disposeOrderbookAlignment = null;
 let disposeMap = null;
 // basemap: <img src="/api/map-svg"> (azimuthal equidistant, north pole)
 
@@ -1148,6 +1149,44 @@ function marketDetailRangeControls() {
     '</div>';
 }
 
+function bindOrderbookAlignment() {
+  disposeOrderbookAlignment?.();
+  if (typeof window === 'undefined') return;
+  const tables = app.querySelectorAll('.market-split .orderbook-table');
+  if (tables.length !== 2) return;
+  const [buy, sell] = tables;
+  const media = window.matchMedia?.('(min-width: 1101px)');
+  const clearSellColumns = () => {
+    sell.style.removeProperty('grid-template-columns');
+    sell.style.removeProperty('column-gap');
+    sell.style.removeProperty('justify-content');
+  };
+  const syncColumns = () => {
+    const desktop = media ? media.matches : window.innerWidth >= 1101;
+    if (!desktop || !window.CSS?.supports?.('grid-template-columns: subgrid')) {
+      clearSellColumns();
+      return;
+    }
+    const source = getComputedStyle(buy);
+    if (!source.gridTemplateColumns || source.gridTemplateColumns === 'none') {
+      clearSellColumns();
+      return;
+    }
+    sell.style.gridTemplateColumns = source.gridTemplateColumns;
+    sell.style.columnGap = source.columnGap;
+    sell.style.justifyContent = source.justifyContent;
+  };
+  syncColumns();
+  window.addEventListener('resize', syncColumns, { passive: true });
+  media?.addEventListener('change', syncColumns);
+  disposeOrderbookAlignment = () => {
+    window.removeEventListener('resize', syncColumns);
+    media?.removeEventListener('change', syncColumns);
+    clearSellColumns();
+    disposeOrderbookAlignment = null;
+  };
+}
+
 async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'USDT') {
   const exchangeId = String(exchange || '').toLowerCase();
   const baseSymbol = String(base || '42').toUpperCase();
@@ -1330,6 +1369,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
       (market.valuation?.basis ? 'Market-cap estimate: ' + esc(market.valuation.basis) + '.' : 'USDT market-cap conversion is unavailable when the quote conversion feed is unavailable.') +
     '</div>';
+  bindOrderbookAlignment();
   const chartHost = document.getElementById('market-price-chart-host');
   if (chartHost) {
     const rangeButtons = [...app.querySelectorAll('.market-detail-range [data-reference-range]')];
@@ -3874,6 +3914,7 @@ async function renderMovements() {
 async function route(background = false) {
   disposeRichlistFullscreen?.();
   disposeMapFullscreen?.();
+  disposeOrderbookAlignment?.();
   if (!background) { pageGeneration++; pageApiPaths.clear(); }
   const section = location.pathname.split('/')[1];
   const activeSection = ({ block: 'blocks', tx: 'transactions', address: 'addresses' })[section] || section;
@@ -4035,6 +4076,7 @@ async function refreshExplorerPage() {
       restorePageRefresh(saved);
     } catch {
       app.replaceChildren(...previousNodes);
+      bindOrderbookAlignment();
       document.title = previousTitle;
       window.scrollTo(saved.x, saved.y);
     } finally {
