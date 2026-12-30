@@ -182,7 +182,46 @@ test('known-block lookup uses an extended timeout and never falls back after an 
   assert.deepEqual(calls, [{ method: 'getblock', id: blockHash, verbosity: 2, timeoutMs: 90000 }]);
 });
 
-test('external lookup retries failures, caches success, and accepts block hash variants', async () => {
+test('hash search preserves the block hash and falls back to the external block index', async () => {
+  const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const start = source.indexOf("  if (url.pathname === '/api/search') {");
+  const end = source.indexOf("  return sendJson(res, 404, { error: 'API route not found.' });", start);
+  assert.ok(start >= 0 && end > start);
+  const runSearch = async (directTx, external) => {
+    const context = vm.createContext({
+      url: new URL('http://127.0.0.1/api/search?q=' + txid),
+      res: {},
+      rpc: {},
+      RpcError,
+      classifySearchInput: () => ({ kind: 'hash', value: txid }),
+      isHash: value => /^[0-9a-f]{64}$/.test(value),
+      callVerbose: async (rpc, method) => {
+        if (method === 'getblock' || !directTx) throw new RpcError('Not found', { code: -5 });
+        return directTx;
+      },
+      externalTransactionForLookup: async () => external,
+      externalTransactionBlockHash: value => String(value?.tx?.blockHash || '').toLowerCase(),
+      sendJson: (res, status, body) => ({ status, body })
+    });
+    const search = vm.runInContext('(async function search() {\n' + source.slice(start, end) + '\n})', context);
+    return search();
+  };
+
+  const direct = await runSearch({ txid, blockhash: blockHash }, null);
+  assert.equal(direct.status, 200);
+  assert.equal(direct.body.type, 'tx');
+  assert.equal(direct.body.block, blockHash);
+
+  const fallback = await runSearch(null, { tx: { txid, blockHash } });
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.body.type, 'tx');
+  assert.equal(fallback.body.block, blockHash);
+
+  const app = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("location.href = '/tx/' + encodeURIComponent(result.target) + (result.block ? '?block=' + encodeURIComponent(result.block) : '');"));
+});
+
+test('external lookup retries incomplete responses and caches only valid block hits', async () => {
   const server = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = server.indexOf('function externalTransactionBlockHash');
   const end = server.indexOf('async function externalMovement', start);
@@ -190,9 +229,12 @@ test('external lookup retries failures, caches success, and accepts block hash v
   const context = vm.createContext({
     config: { externalAddressIndex: { enabled: true } },
     cached: createTimedCache(),
+    isHash: value => /^[0-9a-f]{64}$/.test(value),
     eiquidusFetchJson: async () => {
       calls += 1;
-      return calls === 1 ? null : { tx: { txid, blockHash } };
+      if (calls === 1) return { tx: { txid } };
+      if (calls === 2) return null;
+      return { tx: { txid, blockHash } };
     }
   });
   vm.runInContext(server.slice(start, end), context);
@@ -206,11 +248,13 @@ test('external lookup retries failures, caches success, and accepts block hash v
   }
   assert.equal(context.externalTransactionBlockHash(null), '');
 
-  const first = await context.externalTransactionForLookup(txid);
-  const second = await context.externalTransactionForLookup(txid);
-  const third = await context.externalTransactionForLookup(txid);
-  assert.equal(first, null);
-  assert.equal(second.tx.blockHash, blockHash);
-  assert.equal(third.tx.blockHash, blockHash);
-  assert.equal(calls, 2);
+  const incomplete = await context.externalTransactionForLookup(txid);
+  const unavailable = await context.externalTransactionForLookup(txid);
+  const ready = await context.externalTransactionForLookup(txid);
+  const cached = await context.externalTransactionForLookup(txid);
+  assert.equal(incomplete.tx.txid, txid);
+  assert.equal(unavailable, null);
+  assert.equal(ready.tx.blockHash, blockHash);
+  assert.equal(cached.tx.blockHash, blockHash);
+  assert.equal(calls, 3);
 });

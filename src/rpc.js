@@ -165,8 +165,8 @@ export class CoreRpc {
       reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
     } catch (error) {
       // The daemon can be briefly unresponsive right after it starts (index load);
-      // retry transient timeouts once before giving up.
-      if (error instanceof RpcError && error.retryOnTimeout !== false && /timed out/.test(error.message || '')) {
+      // retry transient timeouts and connection failures once before giving up.
+      if (error instanceof RpcError && error.retryOnTimeout !== false && /timed out|Unable to reach 42-coin RPC/.test(error.message || '')) {
         reply = await this.post({ jsonrpc: '1.0', id, method, params }, timeoutMs);
       } else {
         throw error;

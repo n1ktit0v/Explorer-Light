@@ -4003,7 +4003,7 @@ searchForm.addEventListener('submit', async (event) => {
     if (result.type === 'block') {
       location.href = '/block/' + encodeURIComponent(result.target);
     } else if (result.type === 'tx') {
-      location.href = '/tx/' + encodeURIComponent(result.target);
+      location.href = '/tx/' + encodeURIComponent(result.target) + (result.block ? '?block=' + encodeURIComponent(result.block) : '');
     } else if (result.type === 'address') {
       location.href = '/address/' + encodeURIComponent(result.target);
     }

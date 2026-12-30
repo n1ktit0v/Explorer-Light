@@ -60,6 +60,24 @@ test('batchVerbose retries a failed batch with flipped verbosity types', async (
   assert.deepEqual(seen, [[undefined, 1], [undefined, true]]);
 });
 
+test('RPC call retries a transient connection failure once', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    calls += 1;
+    if (calls === 1) throw new TypeError('fetch failed');
+    return new Response(JSON.stringify({ id: JSON.parse(options.body).id, result: 'ok', error: null }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    });
+  };
+  try {
+    const rpc = new CoreRpc({ protocol: 'http', host: 'localhost', port: 1, user: 'test', password: 'test', timeoutMs: 1000 });
+    assert.equal(await rpc.call('getblockcount'), 'ok');
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = original; }
+});
+
 test('recent transactions use resilient verbose block fetches instead of a block batch', async () => {
   const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = source.indexOf('async function recentTransactions');

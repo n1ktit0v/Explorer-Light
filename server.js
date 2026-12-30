@@ -3396,7 +3396,7 @@ async function externalTransactionForLookup(txid) {
     const external = await eiquidusFetchJson('/ext/gettx/' + encodeURIComponent(txid));
     if (!external || typeof external !== 'object') throw new Error('External transaction index unavailable');
     return external;
-  }).catch(() => null);
+  }, external => isHash(externalTransactionBlockHash(external))).catch(() => null);
 }
 
 // eIquidus "Coin Movements" data via its JSON API (/ext/getlasttxs/<minimum>),
@@ -4541,9 +4541,15 @@ async function handleApi(req, res, url) {
         return sendJson(res, 200, { type: 'block', target: classified.value });
       } catch (blockError) {
         try {
-          await callVerbose(rpc, 'getrawtransaction', classified.value, true);
-          return sendJson(res, 200, { type: 'tx', target: classified.value });
-        } catch {
+          const tx = await callVerbose(rpc, 'getrawtransaction', classified.value, true);
+          const block = String(tx?.blockhash || tx?.blockHash || '').toLowerCase();
+          return sendJson(res, 200, { type: 'tx', target: classified.value, block: isHash(block) ? block : undefined });
+        } catch (txError) {
+          if (txError instanceof RpcError && txError.code === -5) {
+            const external = await externalTransactionForLookup(classified.value);
+            const block = externalTransactionBlockHash(external);
+            if (isHash(block)) return sendJson(res, 200, { type: 'tx', target: classified.value, block });
+          }
           throw blockError;
         }
       }
