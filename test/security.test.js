@@ -9,6 +9,8 @@ test('Explorer serves an explicit crawler policy', async () => {
   assert.ok(server.includes("['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']]"));
   assert.ok(robots.includes('User-agent: GPTBot\nDisallow: /'));
   assert.ok(robots.includes('User-agent: OAI-SearchBot\nAllow: /'));
+  assert.ok(robots.includes('User-agent: Googlebot\nDisallow: /api/\nDisallow: /ext/\nDisallow: /block/\nDisallow: /tx/\nAllow: /'));
+  assert.ok(!robots.includes('User-agent: Googlebot\nAllow: /'));
   assert.ok(robots.includes('Disallow: /api/'));
   assert.ok(robots.includes('Disallow: /ext/'));
 });
