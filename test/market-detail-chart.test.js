@@ -206,6 +206,7 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
   assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
+  assert.equal((app.innerHTML.match(/class="market-pane ledger-pane"/g) || []).length, 2);
   assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span class="order-depth-heading">DEPTH</span><span>BTC</span><span>42</span><span>PRICE</span></div>'));
   assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span>PRICE</span><span>42</span><span>BTC</span><span class="order-depth-heading">DEPTH</span></div>'));
   assert.ok(app.innerHTML.includes('<div class="orderbook-row bid"><i class="order-depth level-1"></i><span>3</span><span>2</span><span>1</span></div>'));
@@ -266,6 +267,8 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(heads.some(rule => rule.includes('font-size: 10px')));
   assert.ok(rows.some(rule => rule.includes('font-size: 13px')));
   assert.ok(rows.some(rule => rule.includes('font-size: 12px')));
+  assert.ok(css.includes('html[data-layout-theme="new"] .market-pane.ledger-pane {\n  background: var(--panel-solid);\n}'));
+  assert.ok(css.includes('html[data-layout-theme="new"] :is(.ledger-section, .ledger-pane) { padding: 24px; border: 1px solid var(--line); border-radius: 14px; }'));
 
   const start = css.indexOf('html body[data-page="markets"] .orderbook-table {');
   const end = css.indexOf('@media (min-width: 1101px)', start);

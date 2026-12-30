@@ -1345,14 +1345,14 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     altquickDepthRail(market) +
     priceChart +
     (isDex ? '' : '<section class="market-split">' +
-      '<div class="market-pane">' +
+      '<div class="market-pane ledger-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
         '<div class="orderbook-table">' +
           '<div class="orderbook-head"><span class="order-depth-heading">DEPTH</span><span>' + quote + '</span><span>42</span><span>PRICE</span></div>' +
           '<div class="orderbook-list">' + (bidRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="market-pane">' +
+      '<div class="market-pane ledger-pane">' +
         railHeading('ORDER BOOK', 'Sell orders', number(asks.length) + ' levels loaded') +
         '<div class="orderbook-table">' +
           '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span class="order-depth-heading">DEPTH</span></div>' +

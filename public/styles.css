@@ -7723,6 +7723,10 @@ body::after {
   min-width: 0;
 }
 
+html[data-layout-theme="new"] .market-pane.ledger-pane {
+  background: var(--panel-solid);
+}
+
 .orderbook-head,
 .orderbook-row {
   display: grid;
