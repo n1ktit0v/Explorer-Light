@@ -221,7 +221,10 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   const meta = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > small\s*\{[^}]*\}/)?.[0] || '';
   const trader = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-row \.trade-trader\s*\{[^}]*\}/)?.[0] || '';
   const columnAlignment = 'html body[data-page="markets"] .market-trade-stream .market-trade-head > *,\nhtml body[data-page="markets"] .market-trade-stream .market-trade-row > * {\n  text-align: center;\n}';
+  const buySide = css.match(/\.market-trade-row\.buy \.trade-side\s*\{[^}]*\}/)?.[0] || '';
   assert.ok(css.includes(columnAlignment));
+  assert.ok(buySide.includes('color: #00bc8c'));
+  assert.equal(buySide.includes('var(--green-hot)'), false);
   assert.ok(heading.includes('width: 100%'));
   assert.ok(heading.includes('grid-template-columns: auto minmax(0, 1fr) auto'));
   assert.ok(title.includes('font-size: 26px'));

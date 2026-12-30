@@ -7848,7 +7848,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
 }
 
 .market-trade-row.buy .trade-side {
-  color: var(--green-hot);
+  color: #00bc8c;
 }
 
 .market-trade-row.sell .trade-side {
