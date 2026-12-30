@@ -65,6 +65,9 @@ loadDotEnv();
 export const config = Object.freeze({
   host: process.env.HOST || '127.0.0.1',
   port: intEnv('PORT', 3001, 1, 65535),
+  http: Object.freeze({
+    trustedProxyIps: Object.freeze(csvEnv('TRUSTED_PROXY_IPS', '127.0.0.1,::1'))
+  }),
   rpc: Object.freeze({
     protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',
     host: (process.env.RPC_HOST || '127.0.0.1') === '0.0.0.0' ? '127.0.0.1' : (process.env.RPC_HOST || '127.0.0.1'),

@@ -255,6 +255,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | --- | --- | --- |
 | \`HOST\` | \`127.0.0.1\` | Explorer bind address |
 | \`PORT\` | \`3001\` | Explorer HTTP port |
+| \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
 | \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
 | \`RPC_PORT\` | \`2121\` | 42-coin mainnet RPC port |

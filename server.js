@@ -558,6 +558,23 @@ function isAiPath(pathname) {
     || pathname === '/ext/ai/query';
 }
 
+function normalizeRequestIp(value) {
+  const ip = String(value || '').trim();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  const normalized = mapped ? mapped[1] : ip;
+  return isIP(normalized) ? normalized : '';
+}
+
+function requestClientIp(req) {
+  const socketIp = normalizeRequestIp(req.socket?.remoteAddress);
+  const trustedProxy = socketIp && config.http.trustedProxyIps.some(proxy => normalizeRequestIp(proxy) === socketIp);
+  if (trustedProxy) {
+    const proxyIp = normalizeRequestIp(req.headers['x-real-ip']);
+    if (proxyIp) return proxyIp;
+  }
+  return socketIp || 'unknown';
+}
+
 function isAiQueryPath(pathname) {
   return pathname === '/api/ai/v1/query'
     || pathname === '/api/ai/query'
@@ -4591,12 +4608,18 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 }
 
 async function requestHandler(req, res) {
+  const clientIp = requestClientIp(req);
   let url;
   try {
     url = new URL(req.url || '/', 'http://localhost');
   } catch {
     // Malformed request targets (e.g. scanner probes like "//host%2f..") must not 500.
     return sendJson(res, 400, { error: 'Invalid request URL.' });
+  }
+  if (isAiPath(url.pathname) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ext/')) {
+    res.once('finish', () => {
+      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientIp);
+    });
   }
   try {
 
@@ -4666,7 +4689,7 @@ async function requestHandler(req, res) {
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
     const status = notFound ? 404 : (isRpc ? 502 : 500);
-    console.error(error);
+    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientIp, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
       rpcCode: isRpc ? error.code : undefined
