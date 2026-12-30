@@ -196,7 +196,9 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(title.includes('font-size: 26px'));
   assert.ok(meta.includes('font-size: 14px'));
   assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr)'));
-  assert.ok(css.includes('minmax(260px, 1.6fr) 80px minmax(140px, 1fr)'));
+  assert.ok(css.includes('minmax(260px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
+  assert.ok(css.includes('minmax(160px, 1.4fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
+  assert.ok(css.includes('minmax(140px, 1.4fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
   assert.ok(css.includes('grid-template-columns: 56px 88px minmax(0, 1fr)'));
   assert.ok(css.includes('grid-column: 1 / -1'));
   assert.ok(css.includes('grid-row: 3'));
