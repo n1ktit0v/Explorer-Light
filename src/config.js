@@ -27,6 +27,8 @@ const DEFAULT_CLOUDFLARE_CIDRS = [
   '2c0f:f248::/32'
 ].join(',');
 
+const DEFAULT_GOOGLEBOT_CIDRS = fs.readFileSync(new URL('./googlebot-cidrs.txt', import.meta.url), 'utf8').trim();
+
 function loadDotEnv(filePath = path.resolve(process.cwd(), '.env')) {
   if (!fs.existsSync(filePath)) return;
 
@@ -92,7 +94,8 @@ export const config = Object.freeze({
   port: intEnv('PORT', 3001, 1, 65535),
   http: Object.freeze({
     trustedProxyIps: Object.freeze(csvEnv('TRUSTED_PROXY_IPS', '127.0.0.1,::1')),
-    cloudflareCidrs: Object.freeze(csvEnv('CLOUDFLARE_CIDRS', DEFAULT_CLOUDFLARE_CIDRS))
+    cloudflareCidrs: Object.freeze(csvEnv('CLOUDFLARE_CIDRS', DEFAULT_CLOUDFLARE_CIDRS)),
+    googlebotCidrs: Object.freeze(csvEnv('GOOGLEBOT_CIDRS', DEFAULT_GOOGLEBOT_CIDRS))
   }),
   rpc: Object.freeze({
     protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',

@@ -257,6 +257,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`PORT\` | \`3001\` | Explorer HTTP port |
 | \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs; CIDR ranges are supported |
 | \`CLOUDFLARE_CIDRS\` | Official Cloudflare ranges | Trusted Cloudflare networks allowed to provide CF-Connecting-IP; override with ranges from https://www.cloudflare.com/ips/ |
+| \`GOOGLEBOT_CIDRS\` | \`src/googlebot-cidrs.txt\` (317 ranges, 2026-12-29) | Optional comma-separated override for the googlebot log tag; source: https://developers.google.com/static/search/apis/ipranges/googlebot.json |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
 | \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
 | \`RPC_PORT\` | \`2121\` | 42-coin mainnet RPC port |
@@ -291,6 +292,8 @@ Explicit RPC credentials override cookie authentication.
 ### Client IP request logs
 
 API and AI request logs include the client IP and response status. With **Cloudflare → Explorer**, the logger accepts `CF-Connecting-IP` only when the socket address matches `CLOUDFLARE_CIDRS`. The default ranges are the official Cloudflare networks; update the override from https://www.cloudflare.com/ips/ when Cloudflare changes them. Restrict the Explorer port to these ranges so visitors cannot bypass Cloudflare or spoof the header.
+
+Logs can also include `tags=googlebot` and `tags=42-node`. The Googlebot tag uses the local official snapshot in `src/googlebot-cidrs.txt`; set `GOOGLEBOT_CIDRS` to a comma-separated override when the official ranges change. The `42-node` tag means that the IP matches the current Core peer snapshot, refreshed at startup and every 30 minutes. It does not prove the request protocol, and identifying peers does not issue `getpeerinfo` for individual HTTP requests.
 
 With **Cloudflare → nginx → Explorer**, configure nginx `real_ip_header CF-Connecting-IP` and `set_real_ip_from` for the Cloudflare ranges. nginx can then pass the restored address through `X-Real-IP`; only addresses in `TRUSTED_PROXY_IPS` are allowed to supply that header.
 

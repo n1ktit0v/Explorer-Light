@@ -58,6 +58,7 @@ const rpc = new CoreRpc(config.rpc);
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
 const PEER_REFRESH_MS = 30 * 60 * 1000;
+let peerIps = new Set();
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
@@ -595,6 +596,16 @@ function ipMatchesCidr(value, cidr) {
     ipMatcherCache.set(key, matcher);
   }
   return matcher(value);
+}
+
+const googlebotIpMatcher = createIpMatcher(config.http.googlebotCidrs || []);
+
+function requestLogIp(value) {
+  const ip = normalizeRequestIp(value) || String(value || 'unknown');
+  const tags = [];
+  if (googlebotIpMatcher(ip)) tags.push('googlebot');
+  if (peerIps.has(ip)) tags.push('42-node');
+  return ip + (tags.length ? ' tags=' + tags.join(',') : '');
 }
 
 function requestClientIp(req) {
@@ -1210,6 +1221,7 @@ async function networkMapData() {
 async function peerSnapshot() {
   return cachedPeerSnapshot('snapshot', PEER_REFRESH_MS, async () => {
     const items = await loadCurrentPeers();
+    peerIps = new Set(items.map(peer => normalizeRequestIp(serviceHost(peer.address))).filter(Boolean));
     return {
       asOf: new Date().toISOString(),
       refreshIntervalSeconds: PEER_REFRESH_MS / 1000,
@@ -1222,6 +1234,12 @@ async function peerSnapshot() {
 
 async function currentPeers() {
   return (await peerSnapshot()).items;
+}
+
+function refreshPeerIps() {
+  return peerSnapshot().catch(error => {
+    console.warn('Peer IP snapshot unavailable:', error.message);
+  });
 }
 
 async function loadCurrentPeers() {
@@ -4651,7 +4669,7 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 }
 
 async function requestHandler(req, res) {
-  const clientIp = requestClientIp(req);
+  const clientLogIp = requestLogIp(requestClientIp(req));
   let url;
   try {
     url = new URL(req.url || '/', 'http://localhost');
@@ -4661,7 +4679,7 @@ async function requestHandler(req, res) {
   }
   if (isAiPath(url.pathname) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ext/')) {
     res.once('finish', () => {
-      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientIp);
+      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp);
     });
   }
   try {
@@ -4732,7 +4750,7 @@ async function requestHandler(req, res) {
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
     const status = notFound ? 404 : (isRpc ? 502 : 500);
-    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientIp, error);
+    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
       rpcCode: isRpc ? error.code : undefined
@@ -4748,6 +4766,9 @@ server.listen(config.port, config.host, () => {
   console.log('Database: disabled (RPC-only mode)');
   console.log('AI gateway: ' + (config.ai.enabled ? 'enabled (read-only)' : 'disabled'));
   console.log('Market history: ' + config.markets.historyFile);
+  refreshPeerIps();
+  const peerIpRefreshTimer = setInterval(refreshPeerIps, PEER_REFRESH_MS);
+  peerIpRefreshTimer.unref();
   startMarketHistorySnapshots();
   let historyRunning = false;
   const sampleNetwork = async () => {

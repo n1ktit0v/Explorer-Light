@@ -17,10 +17,12 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   const context = vm.createContext({
     config: { http: {
       trustedProxyIps: ['127.0.0.1', '::1', '10.0.0.0/8'],
-      cloudflareCidrs: ['173.245.48.0/20', '2400:cb00::/32']
+      cloudflareCidrs: ['173.245.48.0/20', '2400:cb00::/32'],
+      googlebotCidrs: ['66.249.64.224/27']
     } },
     BlockList,
-    isIP
+    isIP,
+    peerIps: new Set(['203.0.113.40'])
   });
   vm.runInContext(source.slice(start, end), context);
   const request = (remoteAddress, realIp, cloudflareIp) => {
@@ -55,10 +57,39 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.equal(context.ipMatchesCidr('::1', '::1/128'), true);
   assert.equal(context.ipMatchesCidr('::1', '::/0'), true);
   assert.equal(context.ipMatchesCidr('127.0.0.1', '::/0'), false);
+
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 tags=googlebot');
+  assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 tags=42-node');
+  assert.equal(context.requestLogIp('203.0.113.10'), '203.0.113.10');
+  context.peerIps.add('66.249.64.224');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 tags=googlebot,42-node');
+});
+
+test('local Googlebot snapshot contains the official ranges', async () => {
+  const snapshot = await fs.readFile(new URL('../src/googlebot-cidrs.txt', import.meta.url), 'utf8');
+  const cidrs = snapshot.trim().split(',');
+  assert.equal(cidrs.length, 317);
+  assert.ok(cidrs.includes('66.249.64.224/27'));
+  assert.ok(cidrs.includes('2001:4860:4801:10::/64'));
 });
 
 test('API request and error logs include the client IP and response status', async () => {
-  const core = http.createServer((req, res) => {
+  let peerCalls = 0;
+  const core = http.createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const request = JSON.parse(body);
+    if (request.method === 'getpeerinfo') {
+      peerCalls += 1;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: request.id, result: [{ addr: '203.0.113.26:4242' }], error: null }));
+      return;
+    }
+    if (request.method === 'getinfo') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: request.id, result: {}, error: null }));
+      return;
+    }
     res.writeHead(503, { 'content-type': 'text/plain' });
     res.end('unavailable');
   });
@@ -78,6 +109,7 @@ test('API request and error logs include the client IP and response status', asy
       PORT: String(port),
       TRUSTED_PROXY_IPS: '127.0.0.1,::1',
       CLOUDFLARE_CIDRS: '127.0.0.0/8',
+      GOOGLEBOT_CIDRS: '66.249.64.224/27',
       RPC_HOST: '127.0.0.1',
       RPC_PORT: String(core.address().port),
       RPC_USER: 'test',
@@ -126,14 +158,30 @@ test('API request and error logs include the client IP and response status', asy
       'Direct request log was not written'
     );
 
+    const peers = await fetch('http://127.0.0.1:' + port + '/api/peers');
+    assert.equal(peers.status, 200);
+    const peerItems = await peers.json();
+    assert.equal(peerItems[0].address, '203.0.113.26:4242');
+    const peerCallsAfterSnapshot = peerCalls;
+
     const cloudflare = await fetch('http://127.0.0.1:' + port + '/api/request-log-cloudflare', {
       headers: { 'cf-connecting-ip': '203.0.113.26', 'x-real-ip': '198.51.100.26' }
     });
     assert.equal(cloudflare.status, 404);
     await cloudflare.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26'),
+      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26 tags=42-node'),
       'Cloudflare request log was not written'
+    );
+
+    const googlebot = await fetch('http://127.0.0.1:' + port + '/api/request-log-googlebot', {
+      headers: { 'cf-connecting-ip': '66.249.64.224' }
+    });
+    assert.equal(googlebot.status, 404);
+    await googlebot.text();
+    await waitFor(
+      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 tags=googlebot'),
+      'Googlebot request log was not written'
     );
 
     const blockHash = 'bb'.repeat(32);
@@ -147,6 +195,7 @@ test('API request and error logs include the client IP and response status', asy
       'RPC error log did not include the request IP'
     );
     assert.ok(output.includes('RpcError: 42-coin RPC returned an invalid response (HTTP 503).'));
+    assert.equal(peerCalls, peerCallsAfterSnapshot);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, 'exit');

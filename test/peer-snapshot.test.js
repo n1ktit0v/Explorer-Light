@@ -13,6 +13,8 @@ test('all peer list consumers share a snapshot until 30 minutes elapse', async (
   const context = vm.createContext({
     cachedPeerSnapshot: createTimedCache(1, () => now),
     PEER_REFRESH_MS: 30 * 60 * 1000,
+    peerIps: new Set(),
+    normalizeRequestIp: value => value,
     serviceHost: address => address.split(':')[0],
     loadCurrentPeers: async () => {
       calls++;
@@ -24,6 +26,7 @@ test('all peer list consumers share a snapshot until 30 minutes elapse', async (
   assert.equal(snapshot.count, 3);
   assert.equal(snapshot.uniqueIpCount, 2);
   assert.equal(snapshot.refreshIntervalSeconds, 1800);
+  assert.deepEqual([...context.peerIps].sort(), ['1.2.3.4', '5.6.7.8']);
   now = 1799999;
   const items = await vm.runInContext('currentPeers()', context);
   assert.strictEqual(items, snapshot.items);
