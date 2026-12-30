@@ -58,7 +58,7 @@ const rpc = new CoreRpc(config.rpc);
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
 const PEER_REFRESH_MS = 30 * 60 * 1000;
-let peerIps = new Set();
+const peerIps = new Set();
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
 const networkGeoCache = new Map();
@@ -1221,7 +1221,10 @@ async function networkMapData() {
 async function peerSnapshot() {
   return cachedPeerSnapshot('snapshot', PEER_REFRESH_MS, async () => {
     const items = await loadCurrentPeers();
-    peerIps = new Set(items.map(peer => normalizeRequestIp(serviceHost(peer.address))).filter(Boolean));
+    for (const peer of items) {
+      const ip = normalizeRequestIp(serviceHost(peer.address));
+      if (ip) peerIps.add(ip);
+    }
     return {
       asOf: new Date().toISOString(),
       refreshIntervalSeconds: PEER_REFRESH_MS / 1000,
