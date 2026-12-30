@@ -282,7 +282,9 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(css.includes('.orderbook-row.bid > span:last-child'));
   assert.ok(css.includes('.orderbook-head > .order-depth-heading'));
   assert.ok(css.includes('grid-template-columns: 90px 100px minmax(100px, 1fr) 120px'));
-  assert.ok(css.includes('grid-template-columns: 68px minmax(80px, 1fr) 92px'));
+  assert.ok(css.includes('.market-pane:first-child .orderbook-head,\n  html body[data-page="markets"] .market-pane:first-child .orderbook-row {\n    grid-template-columns: 92px minmax(80px, 1fr) 68px;'));
+  assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(1)'));
+  assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(4)'));
 });
 
 test('sell order book reverses mirrored buy tracks and clears them on mobile', async () => {
