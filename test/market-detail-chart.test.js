@@ -285,6 +285,15 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(css.includes('.market-pane:first-child .orderbook-head,\n  html body[data-page="markets"] .market-pane:first-child .orderbook-row {\n    grid-template-columns: 92px minmax(80px, 1fr) 68px;'));
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(1)'));
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(4)'));
+
+  const alignmentStart = css.indexOf('@media (min-width: 701px)');
+  const alignmentEnd = css.indexOf('@media (min-width: 1101px)', alignmentStart);
+  const alignment = css.slice(alignmentStart, alignmentEnd);
+  assert.ok(alignmentStart >= 0 && alignmentEnd > alignmentStart);
+  assert.ok(alignment.includes('direction: rtl'));
+  assert.ok(alignment.includes('direction: ltr'));
+  assert.ok(alignment.includes('text-align: right'));
+  assert.ok(alignment.includes('justify-self: end'));
 });
 
 test('sell order book reverses mirrored buy tracks and clears them on mobile', async () => {
