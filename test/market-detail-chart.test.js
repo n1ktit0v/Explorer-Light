@@ -286,12 +286,13 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(1)'));
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(4)'));
 
-  const alignmentStart = css.indexOf('@media (min-width: 701px)');
+  const alignmentStart = css.indexOf('@media (min-width: 701px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *');
   const alignmentEnd = css.indexOf('@media (min-width: 1101px)', alignmentStart);
   const alignment = css.slice(alignmentStart, alignmentEnd);
   assert.ok(alignmentStart >= 0 && alignmentEnd > alignmentStart);
-  assert.ok(alignment.includes('.market-pane:first-child .orderbook-head > :last-child'));
-  assert.ok(alignment.includes('.market-pane:first-child .orderbook-row > :last-child'));
+  assert.ok(alignment.includes('.market-pane:first-child .orderbook-head > *'));
+  assert.ok(alignment.includes('.market-pane:first-child .orderbook-row > *'));
+  assert.equal(alignment.includes(':last-child'), false);
   assert.ok(alignment.includes('text-align: right'));
   assert.ok(alignment.includes('justify-self: end'));
   assert.equal(alignment.includes('direction: rtl'), false);

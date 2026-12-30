@@ -11764,8 +11764,8 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 }
 
 @media (min-width: 701px) {
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :last-child,
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :last-child {
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > * {
     justify-self: end;
     text-align: right;
   }
