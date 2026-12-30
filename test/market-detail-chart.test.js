@@ -177,6 +177,7 @@ test('Market trade stream renders its heading, age, and full trader address', as
   await vm.runInContext(source.slice(start, end) + '\nrenderMarketDetail("pancakeswap", "42", "WBNB")', context);
   assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>2 loaded · BSC Swap logs</small>'));
   assert.ok(app.innerHTML.includes('<span>TRADER</span><span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<div class="market-trade-table"><div class="market-trade-head">'));
   assert.ok(app.innerHTML.includes('<span class="trade-age"><span class="age-value-full">1798385600</span>'));
   assert.ok(app.innerHTML.includes('<span class="trade-age">—</span><span class="trade-time">#7</span>'));
   assert.ok(app.innerHTML.includes('>' + trader + '</a>'));
@@ -205,6 +206,24 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(trader.includes('font-size: 12px'));
   assert.ok(trader.includes('overflow-wrap: anywhere'));
   assert.equal(trader.includes('text-overflow: ellipsis'), false);
+});
+
+test('desktop trade stream shares content-sized tracks and equalizes every column gap', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const support = css.indexOf('@supports (grid-template-columns: subgrid)');
+  const start = css.indexOf('html body[data-page="markets"] .market-trade-table {', support);
+  const end = css.indexOf('@media (min-width: 1101px)', start);
+  const segment = css.slice(start, end);
+  assert.ok(support >= 0 && start > support && end > start);
+  assert.ok(segment.includes('grid-template-columns: repeat(7, auto)'));
+  assert.ok(segment.includes('justify-content: space-between'));
+  assert.ok(segment.includes('grid-template-columns: subgrid'));
+  assert.ok(segment.includes('column-gap: 12px'));
+  assert.ok(segment.includes('.market-trade-table > .market-trade-head'));
+  assert.ok(segment.includes('.market-trade-table > .market-trade-list'));
+  assert.ok(segment.includes('.market-trade-table .market-trade-row'));
+  assert.ok(segment.includes('display: contents'));
+  assert.ok(segment.includes('grid-column: 1 / -1'));
 });
 
 test('DEX detail uses the same native-pair chart and range data', async () => {
