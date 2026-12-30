@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createTimedCache } from '../src/timed-cache.js';
+import { RpcError } from '../src/rpc.js';
 
 const txid = 'aa'.repeat(32);
 const missingTxid = 'cc'.repeat(32);
@@ -149,6 +150,36 @@ test('direct TXID lookup uses external block hashes and reports fallback failure
     await new Promise(resolve => external.close(resolve));
     await fs.rm(directory, { recursive: true, force: true });
   }
+});
+
+test('known-block lookup uses an extended timeout and never falls back after an RPC timeout', async () => {
+  const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const start = source.indexOf("  if (url.pathname.startsWith('/api/tx/')) {");
+  const end = source.indexOf("  if (url.pathname.startsWith('/api/qr/'))", start);
+  assert.ok(start >= 0 && end > start);
+  const calls = [];
+  const context = vm.createContext({
+    url: new URL('http://127.0.0.1/api/tx/' + txid + '?block=' + blockHash),
+    res: {},
+    rpc: {},
+    config: { falcon: {} },
+    RpcError,
+    isHash: value => /^[0-9a-f]{64}$/.test(value),
+    callVerbose: async (rpc, method, id, verbosity, timeoutMs) => {
+      calls.push({ method, id, verbosity, timeoutMs });
+      throw new RpcError('42-coin RPC request timed out after 90000 ms.', { retryOnTimeout: true });
+    },
+    sendJson: (res, status, body) => ({ status, body }),
+    console: { warn: () => {} }
+  });
+  const handleTransaction = vm.runInContext(
+    '(async function handleTransaction() {\n' + source.slice(start, end) + '\n})',
+    context
+  );
+  const result = await handleTransaction();
+  assert.equal(result.status, 504);
+  assert.match(result.body.error, /RPC timed out/);
+  assert.deepEqual(calls, [{ method: 'getblock', id: blockHash, verbosity: 2, timeoutMs: 90000 }]);
 });
 
 test('external lookup retries failures, caches success, and accepts block hash variants', async () => {

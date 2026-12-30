@@ -4265,7 +4265,7 @@ async function handleApi(req, res, url) {
     const withSpendStatus = async (tx) => enrichTransactionSpendStatus(rpc, await withSize(tx));
     const txid = decodeURIComponent(url.pathname.slice('/api/tx/'.length)).toLowerCase();
     const findBlockTransaction = async (blockHash) => {
-      const block = await callVerbose(rpc, 'getblock', blockHash, 2);
+      const block = await callVerbose(rpc, 'getblock', blockHash, 2, 90000);
       if (block && Array.isArray(block.tx)) block.tx = await decodeBlockTransactions(rpc, block);
       const tx = block && Array.isArray(block.tx)
         ? block.tx.find((item) => item && typeof item === 'object' && item.txid === txid)
@@ -4291,8 +4291,10 @@ async function handleApi(req, res, url) {
       try {
         resolved = await findBlockTransaction(knownBlock);
       } catch (error) {
-        // Unknown/stale block hash in ?block= — fall through to direct lookup below.
         console.warn('getblock failed for ?block=' + knownBlock + ': ' + (error?.message || error));
+        if (error instanceof RpcError && /timed out/.test(error.message || '')) {
+          return sendJson(res, 504, { error: 'The supplied block could not be read because 42-coin RPC timed out. Please try again.' });
+        }
         resolved = null;
       }
       if (resolved?.tx) return sendJson(res, 200, await enrichBlockTransaction(resolved.block, resolved.tx, knownBlock));
