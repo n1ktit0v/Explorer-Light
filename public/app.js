@@ -3907,7 +3907,7 @@ async function renderMovements() {
       '<a href="/block/' + tx.height + '"><span><small>BLOCK</small><b>#' + number(tx.height) + '</b></span></a>' +
       '<span><small>AGE</small><b>' + timeAgoHtml(tx.time) + '</b></span>' +
       '<span><small>IN / OUT</small><b>' + number(tx.inputs) + ' / ' + number(tx.outputs) + '</b></span>' +
-      '<span><small>TOTAL OUT</small><b><span class="' + movementAmountClass(tx.outputYerb) + '">' + esc(tx.outputYerb) + '</span> 42</b></span>' +
+      '<span><small>TOTAL OUT</small><b><span class="' + movementAmountClass(tx.outputYerb) + '">' + esc(tx.outputYerb) + '</span></b></span>' +
     '</div>').join('') : '<div class="ledger-empty">No transactions meet this threshold in the scanned block range.</div>') + '</div></section>' +
     '<p class="network-note">' + (extBase ? 'Movement index by eIquidus (<a href="' + extBase + '/movement" target="_blank" rel="noopener noreferrer">eiquidus.42-coin.org</a>)' : (data.source ? esc(data.source) : '')) + (data.source || extBase ? '. ' : '') + (data.fromHeight != null ? 'Scanned blocks ' + number(data.fromHeight) + '–' + number(data.tip) + ' (' + number(data.blocksScanned) + ' blocks). ' : '') + 'Output totals include change and are not the amount sent to another owner.</p>' +
     '</div>';

@@ -75,6 +75,22 @@ test('transaction and movement columns use even desktop spacing and link consens
   assert.ok(css.includes(row + ' > .ledger-index {\n    text-align: right;'));
 });
 
+test('total out values omit the native ticker in transaction and movement rows', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  for (const [startMarker, endMarker] of [
+    ['async function renderTransactions()', 'const addressLabels'],
+    ['async function renderMovements()', 'async function route']
+  ]) {
+    const start = app.indexOf(startMarker);
+    const end = app.indexOf(endMarker, start);
+    assert.ok(start >= 0 && end > start);
+    const page = app.slice(start, end);
+    const totalOut = page.match(/TOTAL OUT<\/small><b>(.*?)<\/b><\/span>/);
+    assert.ok(totalOut, `missing TOTAL OUT cell in ${startMarker}`);
+    assert.ok(!totalOut[1].includes('42'), `unexpected native ticker in ${startMarker}`);
+  }
+});
+
 test('transaction page removes type classifiers but keeps consensus for burned calculation', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
