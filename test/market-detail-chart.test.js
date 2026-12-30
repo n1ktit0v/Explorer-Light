@@ -126,7 +126,7 @@ test('Market detail renders shared range controls and binds chart interactions',
   assert.ok(css.includes('.market-chart-summary'));
 });
 
-test('Market trade stream renders its heading and the full trader address', async () => {
+test('Market trade stream renders its heading, age, and full trader address', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('async function renderMarketDetail');
   const end = source.indexOf('async function renderOriginalHome', start);
@@ -140,7 +140,10 @@ test('Market trade stream renders its heading and the full trader address', asyn
     tradeUrl: 'https://pancakeswap.finance/',
     asOf: 1798385613000,
     ticker: {},
-    trades: { items: [{ side: 'buy', price: 1, amount: 2, total: 2, trader, timestamp: 1798385600 }] },
+    trades: { items: [
+      { side: 'buy', price: 1, amount: 2, total: 2, trader, timestamp: 1798385600000 },
+      { side: 'sell', price: 2, amount: 1, total: 2, id: 7 }
+    ] },
     tradesStatus: { available: true, partial: false },
     valuation: null,
     liquidity: null
@@ -161,6 +164,7 @@ test('Market trade stream renders its heading and the full trader address', asyn
     marketMoney: value => String(value ?? '—'),
     marketPercent: value => String(value ?? '—'),
     marketTime: value => String(value ?? '—'),
+    timeAgoHtml: epoch => '<span class="age-value-full">' + epoch + '</span><span class="age-value-short">' + epoch + 's</span>',
     withTelemetryTrend: value => String(value ?? ''),
     telemetryRail: () => '',
     ledgerHeader: () => '',
@@ -171,8 +175,13 @@ test('Market trade stream renders its heading and the full trader address', asyn
     esc: value => String(value ?? '')
   });
   await vm.runInContext(source.slice(start, end) + '\nrenderMarketDetail("pancakeswap", "42", "WBNB")', context);
-  assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>1 loaded · BSC Swap logs</small>'));
+  assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>2 loaded · BSC Swap logs</small>'));
+  assert.ok(app.innerHTML.includes('<span>TRADER</span><span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<span class="trade-age"><span class="age-value-full">1798385600</span>'));
+  assert.ok(app.innerHTML.includes('<span class="trade-age">—</span><span class="trade-time">#7</span>'));
   assert.ok(app.innerHTML.includes('>' + trader + '</a>'));
+  assert.ok(app.innerHTML.indexOf('>' + trader + '</a>') < app.innerHTML.indexOf('<span class="trade-age">'));
+  assert.ok(app.innerHTML.indexOf('<span class="trade-age">') < app.innerHTML.indexOf('<span class="trade-time">'));
   assert.equal(app.innerHTML.includes('0x1234…5678'), false);
 });
 
@@ -187,9 +196,10 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(title.includes('font-size: 26px'));
   assert.ok(meta.includes('font-size: 14px'));
   assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr)'));
-  assert.ok(css.includes('minmax(260px, 1.6fr)'));
+  assert.ok(css.includes('minmax(260px, 1.6fr) 80px minmax(140px, 1fr)'));
   assert.ok(css.includes('grid-template-columns: 56px 88px minmax(0, 1fr)'));
   assert.ok(css.includes('grid-column: 1 / -1'));
+  assert.ok(css.includes('grid-row: 3'));
   assert.ok(trader.includes('font-size: 12px'));
   assert.ok(trader.includes('overflow-wrap: anywhere'));
   assert.equal(trader.includes('text-overflow: ellipsis'), false);

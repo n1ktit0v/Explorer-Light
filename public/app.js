@@ -1234,6 +1234,10 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     const timeOrId = trade.timestamp
       ? marketTime(trade.timestamp)
       : (trade.id === null || trade.id === undefined ? '—' : '#' + trade.id);
+    const tradeTimestamp = Number(trade.timestamp);
+    const tradeAge = trade.timestamp && Number.isFinite(tradeTimestamp)
+      ? timeAgoHtml(tradeTimestamp > 100000000000 ? Math.floor(tradeTimestamp / 1000) : tradeTimestamp)
+      : '—';
     const traderCell = trade.trader
       ? '<a class="trade-trader" href="https://bscscan.com/address/' + esc(trade.trader) + '" target="_blank" rel="noopener noreferrer" title="' + esc(trade.trader) + '">' + esc(trade.trader) + '</a>'
       : '<span>—</span>';
@@ -1243,7 +1247,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span>' + number(trade.amount, 8) + '</span>' +
       '<span>' + marketMoney(trade.total) + '</span>' +
       traderCell +
-      '<span>' + esc(timeOrId) + '</span>' +
+      '<span class="trade-age">' + tradeAge + '</span>' +
+      '<span class="trade-time">' + esc(timeOrId) + '</span>' +
     '</div>';
   }).join('');
 
@@ -1312,7 +1317,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</section>') +
     '<section class="ledger-section market-trade-stream">' +
       '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent ' + esc(exchangeName) + ' trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
-      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
+      '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>AGE</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
       '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +
     '</section>' +
     '<div class="market-disclaimer">Exchange prices are external market data, not 42-coin consensus data. ' +
