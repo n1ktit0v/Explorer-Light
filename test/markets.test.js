@@ -175,7 +175,8 @@ test('markets page exposes a cross-exchange reference and resilient Gatevia trad
   assert.ok(app.includes("'AVG 42 USDT'"));
   assert.ok(app.includes("'MARKET CAP'"));
   assert.ok(app.includes("'reference price × Core supply'"));
-  assert.ok(app.includes('TIME / ID'));
+  assert.ok(app.includes('<span>TIME</span>'));
+  assert.equal(app.includes('TIME / ID'), false);
   assert.ok(app.includes("'#' + trade.id"));
   assert.ok(app.includes("'Order book unavailable.'"));
 });

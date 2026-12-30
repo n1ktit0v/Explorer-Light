@@ -201,7 +201,8 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   };
   await vm.runInContext('renderMarketDetail("altquick", "42", "BTC")', context);
   assert.ok(app.innerHTML.includes('<div class="market-trade-table no-trader">'));
-  assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME / ID</span>'));
+  assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME</span>'));
+  assert.equal(app.innerHTML.includes('TIME / ID'), false);
   assert.equal(app.innerHTML.includes('<span>TRADER</span>'), false);
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
@@ -219,8 +220,8 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   const title = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > h3\s*\{[^}]*\}/)?.[0] || '';
   const meta = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > small\s*\{[^}]*\}/)?.[0] || '';
   const trader = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-row \.trade-trader\s*\{[^}]*\}/)?.[0] || '';
-  const columnHeading = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-head > \*\s*\{[^}]*\}/)?.[0] || '';
-  assert.ok(columnHeading.includes('text-align: center'));
+  const columnAlignment = 'html body[data-page="markets"] .market-trade-stream .market-trade-head > *,\nhtml body[data-page="markets"] .market-trade-stream .market-trade-row > * {\n  text-align: center;\n}';
+  assert.ok(css.includes(columnAlignment));
   assert.ok(heading.includes('width: 100%'));
   assert.ok(heading.includes('grid-template-columns: auto minmax(0, 1fr) auto'));
   assert.ok(title.includes('font-size: 26px'));
