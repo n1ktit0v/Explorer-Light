@@ -7731,6 +7731,11 @@ body::after {
   align-items: center;
 }
 
+html body[data-page="markets"] .market-pane:first-child .orderbook-head,
+html body[data-page="markets"] .market-pane:first-child .orderbook-row {
+  grid-template-columns: 90px 100px minmax(100px, 1fr) 120px;
+}
+
 .orderbook-head {
   min-height: 30px;
   padding: 0 4px;
@@ -7763,7 +7768,7 @@ html body[data-page="markets"] .market-pane .orderbook-row {
   background: rgba(130, 244, 255, .018);
 }
 
-.orderbook-row.bid > span:first-child {
+.orderbook-row.bid > span:last-child {
   color: var(--green-hot);
 }
 
@@ -7922,6 +7927,11 @@ html body[data-page="markets"] .market-pane .orderbook-row {
     grid-template-columns: 100px minmax(90px, 1fr) 82px 70px;
   }
 
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row {
+    grid-template-columns: 70px 82px minmax(90px, 1fr) 100px;
+  }
+
   html body[data-page="markets"] .market-pane .orderbook-head,
   html body[data-page="markets"] .market-pane .orderbook-row {
     gap: 8px;
@@ -7963,8 +7973,13 @@ html body[data-page="markets"] .market-pane .orderbook-row {
     grid-template-columns: 92px minmax(80px, 1fr) 68px;
   }
 
-  .orderbook-head > :last-child,
-  .orderbook-row > :last-child {
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row {
+    grid-template-columns: 68px minmax(80px, 1fr) 92px;
+  }
+
+  .orderbook-head > .order-depth-heading,
+  .orderbook-row > .order-depth {
     display: none;
   }
 
@@ -11732,8 +11747,8 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
       justify-content: inherit;
     }
 
-    html body[data-page="markets"] .market-trade-table > .market-trade-head,
-    html body[data-page="markets"] .market-trade-table .market-trade-row {
+    html body[data-page="markets"] .market-trade-stream .market-trade-table > .market-trade-head,
+    html body[data-page="markets"] .market-trade-stream .market-trade-table .market-trade-row {
       display: grid;
       grid-column: 1 / -1;
       grid-template-columns: subgrid;
@@ -11757,13 +11772,17 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
       border-bottom: 1px solid rgba(130, 244, 255, .10);
     }
 
+    html body[data-page="markets"] .market-pane:first-child .orderbook-table {
+      grid-template-columns: minmax(90px, max-content) repeat(3, auto);
+    }
+
     html body[data-page="markets"] .orderbook-table > .orderbook-list {
       display: contents;
       justify-content: inherit;
     }
 
-    html body[data-page="markets"] .orderbook-table > .orderbook-head,
-    html body[data-page="markets"] .orderbook-table .orderbook-row {
+    html body[data-page="markets"] .market-pane .orderbook-table > .orderbook-head,
+    html body[data-page="markets"] .market-pane .orderbook-table .orderbook-row {
       display: grid;
       grid-column: 1 / -1;
       grid-template-columns: subgrid;

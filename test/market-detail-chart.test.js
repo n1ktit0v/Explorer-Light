@@ -162,6 +162,7 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
     number: value => String(value ?? '—'),
     marketPrice: value => String(value ?? '—'),
     marketMoney: value => String(value ?? '—'),
+    scaleLevel: () => 1,
     marketPercent: value => String(value ?? '—'),
     marketTime: value => String(value ?? '—'),
     timeAgoHtml: epoch => '<span class="age-value-full">' + epoch + '</span><span class="age-value-short">' + epoch + 's</span>',
@@ -187,7 +188,17 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   assert.ok(app.innerHTML.indexOf('<span class="trade-age">') < app.innerHTML.indexOf('<span class="trade-time">'));
   assert.equal(app.innerHTML.includes('0x1234…5678'), false);
 
-  market = { ...market, exchange: 'altquick', exchangeName: 'AltQuick', quote: 'BTC', tradesStatus: null };
+  market = {
+    ...market,
+    exchange: 'altquick',
+    exchangeName: 'AltQuick',
+    quote: 'BTC',
+    tradesStatus: null,
+    orderbook: {
+      bids: [{ price: 1, amount: 2, total: 3 }],
+      asks: [{ price: 4, amount: 5, total: 20 }]
+    }
+  };
   await vm.runInContext('renderMarketDetail("altquick", "42", "BTC")', context);
   assert.ok(app.innerHTML.includes('<div class="market-trade-table no-trader">'));
   assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME / ID</span>'));
@@ -195,6 +206,10 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
   assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
+  assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span class="order-depth-heading">DEPTH</span><span>BTC</span><span>42</span><span>PRICE</span></div>'));
+  assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span>PRICE</span><span>42</span><span>BTC</span><span class="order-depth-heading">DEPTH</span></div>'));
+  assert.ok(app.innerHTML.includes('<div class="orderbook-row bid"><i class="order-depth level-1"></i><span>3</span><span>2</span><span>1</span></div>'));
+  assert.ok(app.innerHTML.includes('<div class="orderbook-row ask"><span>4</span><span>5</span><span>20</span><i class="order-depth level-1"></i></div>'));
 });
 
 test('Market trade stream uses larger type and aligned responsive columns', async () => {
@@ -236,6 +251,7 @@ test('desktop trade stream shares content-sized tracks and equalizes every colum
   assert.ok(segment.includes('grid-template-columns: subgrid'));
   assert.ok(segment.includes('column-gap: 12px'));
   assert.ok(segment.includes('.market-trade-table > .market-trade-head'));
+  assert.ok(segment.includes('.market-trade-stream .market-trade-table > .market-trade-head'));
   assert.ok(segment.includes('.market-trade-table > .market-trade-list'));
   assert.ok(segment.includes('.market-trade-table .market-trade-row'));
   assert.ok(segment.includes('display: contents'));
@@ -261,9 +277,15 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(segment.includes('display: contents'));
   assert.ok(segment.includes('column-gap: 12px'));
   assert.ok(segment.includes('.orderbook-table .orderbook-row'));
+  assert.ok(segment.includes('.market-pane .orderbook-table > .orderbook-head'));
+  assert.ok(segment.includes('grid-template-columns: minmax(90px, max-content) repeat(3, auto)'));
+  assert.ok(css.includes('.orderbook-row.bid > span:last-child'));
+  assert.ok(css.includes('.orderbook-head > .order-depth-heading'));
+  assert.ok(css.includes('grid-template-columns: 90px 100px minmax(100px, 1fr) 120px'));
+  assert.ok(css.includes('grid-template-columns: 68px minmax(80px, 1fr) 92px'));
 });
 
-test('sell order book copies buy tracks and clears them on mobile', async () => {
+test('sell order book reverses mirrored buy tracks and clears them on mobile', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('function bindOrderbookAlignment');
   const end = source.indexOf('async function renderMarketDetail', start);
@@ -300,7 +322,7 @@ test('sell order book copies buy tracks and clears them on mobile', async () => 
   });
   vm.runInContext(source.slice(start, end), context);
   vm.runInContext('bindOrderbookAlignment()', context);
-  assert.equal(sell.style.gridTemplateColumns, '120px 150px 100px 90px');
+  assert.equal(sell.style.gridTemplateColumns, '90px 100px 150px 120px');
   assert.equal(sell.style.columnGap, '12px');
   assert.equal(sell.style.justifyContent, 'space-between');
   assert.equal(buy.style.gridTemplateColumns, undefined);
@@ -313,7 +335,7 @@ test('sell order book copies buy tracks and clears them on mobile', async () => 
 
   media.matches = true;
   listeners.resize();
-  assert.equal(sell.style.gridTemplateColumns, '120px 150px 100px 90px');
+  assert.equal(sell.style.gridTemplateColumns, '90px 100px 150px 120px');
   vm.runInContext('disposeOrderbookAlignment?.()', context);
   assert.equal(listeners.resize, undefined);
   assert.equal(mediaListeners.change, undefined);
