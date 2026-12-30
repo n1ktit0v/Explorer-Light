@@ -1229,6 +1229,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</div>'
   ).join('');
 
+  const hasTraderColumn = !['altquick', 'nofinex'].includes(market.exchange);
   const tradeRows = [...trades].sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 40).map((trade) => {
     const side = String(trade.side || '').toLowerCase();
     const timeOrId = trade.timestamp
@@ -1246,7 +1247,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span>' + marketPrice(trade.price) + '</span>' +
       '<span>' + number(trade.amount, 8) + '</span>' +
       '<span>' + marketMoney(trade.total) + '</span>' +
-      traderCell +
+      (hasTraderColumn ? traderCell : '') +
       '<span class="trade-age">' + tradeAge + '</span>' +
       '<span class="trade-time">' + esc(timeOrId) + '</span>' +
     '</div>';
@@ -1317,8 +1318,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '</section>') +
     '<section class="ledger-section market-trade-stream">' +
       '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent ' + esc(exchangeName) + ' trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
-      '<div class="market-trade-table">' +
-        '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>AGE</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
+      '<div class="market-trade-table' + (hasTraderColumn ? '' : ' no-trader') + '">' +
+        '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span>' + (hasTraderColumn ? '<span>TRADER</span>' : '') + '<span>AGE</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
         '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +
       '</div>' +
     '</section>' +

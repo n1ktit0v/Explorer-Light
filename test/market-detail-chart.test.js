@@ -126,12 +126,12 @@ test('Market detail renders shared range controls and binds chart interactions',
   assert.ok(css.includes('.market-chart-summary'));
 });
 
-test('Market trade stream renders its heading, age, and full trader address', async () => {
+test('Market trade stream renders age and removes trader only for CEX', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('async function renderMarketDetail');
   const end = source.indexOf('async function renderOriginalHome', start);
   const trader = '0x1234567890abcdef1234567890abcdef12345678';
-  const market = {
+  let market = {
     exchange: 'pancakeswap',
     base: '42',
     quote: 'WBNB',
@@ -168,6 +168,7 @@ test('Market trade stream renders its heading, age, and full trader address', as
     withTelemetryTrend: value => String(value ?? ''),
     telemetryRail: () => '',
     ledgerHeader: () => '',
+    railHeading: () => '',
     altquickDepthRail: () => '',
     marketDetailPriceChart: () => '',
     marketDetailRangeControls: () => '',
@@ -184,6 +185,14 @@ test('Market trade stream renders its heading, age, and full trader address', as
   assert.ok(app.innerHTML.indexOf('>' + trader + '</a>') < app.innerHTML.indexOf('<span class="trade-age">'));
   assert.ok(app.innerHTML.indexOf('<span class="trade-age">') < app.innerHTML.indexOf('<span class="trade-time">'));
   assert.equal(app.innerHTML.includes('0x1234…5678'), false);
+
+  market = { ...market, exchange: 'altquick', exchangeName: 'AltQuick', quote: 'BTC', tradesStatus: null };
+  await vm.runInContext('renderMarketDetail("altquick", "42", "BTC")', context);
+  assert.ok(app.innerHTML.includes('<div class="market-trade-table no-trader">'));
+  assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME / ID</span>'));
+  assert.equal(app.innerHTML.includes('<span>TRADER</span>'), false);
+  assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
+  assert.equal(app.innerHTML.includes(trader), false);
 });
 
 test('Market trade stream uses larger type and aligned responsive columns', async () => {
@@ -200,6 +209,9 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(css.includes('minmax(260px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
   assert.ok(css.includes('minmax(160px, 1.4fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
   assert.ok(css.includes('minmax(140px, 1.4fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
+  assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
+  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head > :nth-child(6)'));
+  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head,\n  html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {\n    grid-template-columns: 56px 88px minmax(0, 1fr);'));
   assert.ok(css.includes('grid-template-columns: 56px 88px minmax(0, 1fr)'));
   assert.ok(css.includes('grid-column: 1 / -1'));
   assert.ok(css.includes('grid-row: 3'));
@@ -216,6 +228,8 @@ test('desktop trade stream shares content-sized tracks and equalizes every colum
   const segment = css.slice(start, end);
   assert.ok(support >= 0 && start > support && end > start);
   assert.ok(segment.includes('grid-template-columns: repeat(7, auto)'));
+  assert.ok(segment.includes('.market-trade-table.no-trader'));
+  assert.ok(segment.includes('grid-template-columns: repeat(6, auto)'));
   assert.ok(segment.includes('justify-content: space-between'));
   assert.ok(segment.includes('grid-template-columns: subgrid'));
   assert.ok(segment.includes('column-gap: 12px'));
