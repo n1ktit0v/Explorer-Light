@@ -18,6 +18,24 @@ test('block page renders transaction outputs inline', async () => {
   assert.ok(app.includes("isCoinbase ? 'COINBASE' : 'TRANSACTION'"));
 });
 
+test('block and transaction detail times are bold without bolding surrounding labels', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const blockStart = app.indexOf('async function renderBlock');
+  const blockEnd = app.indexOf('function isUnspendable', blockStart);
+  const block = app.slice(blockStart, blockEnd);
+  assert.ok(block.includes('Confirmed ledger entry · <strong class="detail-time">'));
+  assert.ok(block.includes("esc(isoTime(block.time)) + '</strong>')"));
+
+  const txStart = app.indexOf('async function renderTransaction');
+  const txEnd = app.indexOf('function networkTrendChart', txStart);
+  const tx = app.slice(txStart, txEnd);
+  assert.ok(tx.includes('<strong class="detail-time">'));
+  assert.ok(tx.includes("toLocaleString()) + '</strong>'"));
+  assert.ok(tx.includes(": 'Awaiting confirmation'"));
+  assert.ok(/\.detail-time\s*\{[^}]*font-weight:\s*700;/s.test(css));
+});
+
 test('compactHalf shortens hashes and addresses to about half their length', async () => {
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('function compactHalf');

@@ -432,7 +432,7 @@ function telemetryRail(items) {
   }).join('') + '</section>';
 }
 
-function ledgerHeader(kind, title, identity, actions = '', note = '', compactIdentityOnMobile = false) {
+function ledgerHeader(kind, title, identity, actions = '', note = '', compactIdentityOnMobile = false, noteHtml = '') {
   return '<section class="ledger-header">' +
     '<div class="ledger-kind"><span class="ledger-dot"></span>' + esc(kind) + '</div>' +
     '<div class="ledger-title-row">' +
@@ -440,7 +440,7 @@ function ledgerHeader(kind, title, identity, actions = '', note = '', compactIde
       (actions ? '<div class="ledger-actions">' + actions + '</div>' : '') +
     '</div>' +
     '<code class="ledger-identity">' + (compactIdentityOnMobile ? responsiveIdentity(identity) : esc(identity)) + '</code>' +
-    (note ? '<p class="ledger-note">' + esc(note) + '</p>' : '') +
+    (noteHtml ? '<p class="ledger-note">' + noteHtml + '</p>' : (note ? '<p class="ledger-note">' + esc(note) + '</p>' : '')) +
   '</section>';
 }
 
@@ -1688,7 +1688,7 @@ async function renderBlock(identifier) {
     : '<div class="ledger-empty">No decoded transactions returned.</div>';
 
   app.innerHTML =
-    ledgerHeader('BLOCK', '#' + number(block.height), block.hash, actions, 'Confirmed ledger entry · ' + esc(isoTime(block.time)), true) +
+    ledgerHeader('BLOCK', '#' + number(block.height), block.hash, actions, '', true, 'Confirmed ledger entry · <strong class="detail-time">' + esc(isoTime(block.time)) + '</strong>') +
     telemetryRail([
       { label: 'CONFIRMATIONS', value: number(block.confirmations), note: 'active chain' },
       { label: 'TRANSACTIONS', value: number(transactions.length), note: 'decoded entries' },
@@ -3742,7 +3742,7 @@ async function renderTransaction(txid) {
       ['Size', bytes(tx.size)],
       ['Burned 42', number(burnedTotal, 8)]
     ].map(([label, value]) => '<div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
-    '<div class="tx-context"><span>' + (tx.blocktime || tx.time ? esc(new Date((tx.blocktime || tx.time) * 1000).toLocaleString()) : 'Awaiting confirmation') + '</span></div>' +
+    '<div class="tx-context"><span>' + (tx.blocktime || tx.time ? '<strong class="detail-time">' + esc(new Date((tx.blocktime || tx.time) * 1000).toLocaleString()) + '</strong>' : 'Awaiting confirmation') + '</span></div>' +
     '<section class="tx-flow-grid"><div class="tx-flow-side"><h2>From <small>' + number(inputCount) + ' inputs</small></h2><div id="tx-inputs">' + flowRows('inputs') + '</div></div><span class="tx-flow-arrow" aria-hidden="true">→</span><div class="tx-flow-side"><h2>To <small>' + number(outputs.length) + ' outputs</small></h2><div id="tx-outputs">' + flowRows('outputs') + '</div></div></section>' +
     '<p class="tx-flow-note">Outputs can include coins returned to the sender. Follow the transaction links to trace their movement.</p>' +
     (tx.feeReason ? '<p>' + esc(tx.feeReason) + '</p>' : '') +
