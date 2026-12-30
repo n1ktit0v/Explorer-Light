@@ -7773,7 +7773,7 @@ html body[data-page="markets"] .market-pane .orderbook-row {
 }
 
 .orderbook-row.bid > span:last-child {
-  color: var(--green-hot);
+  color: #00bc8c;
 }
 
 .orderbook-row.ask > span:first-child {
@@ -7798,7 +7798,7 @@ html body[data-page="markets"] .market-pane .orderbook-row {
 .order-depth.level-10 { width: 100%; }
 
 .orderbook-row.bid .order-depth {
-  background: linear-gradient(90deg, rgba(21, 140, 186, .35), var(--green-hot));
+  background: linear-gradient(90deg, rgba(0, 188, 140, .35), #00bc8c);
 }
 
 .orderbook-row.ask .order-depth {

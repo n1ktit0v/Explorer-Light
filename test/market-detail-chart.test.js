@@ -288,7 +288,13 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(segment.includes('.orderbook-table .orderbook-row'));
   assert.ok(segment.includes('.market-pane .orderbook-table > .orderbook-head'));
   assert.ok(segment.includes('grid-template-columns: minmax(90px, max-content) repeat(3, auto)'));
-  assert.ok(css.includes('.orderbook-row.bid > span:last-child'));
+  const bidPrice = css.match(/\.orderbook-row\.bid > span:last-child\s*\{[^}]*\}/)?.[0] || '';
+  const bidDepth = css.match(/\.orderbook-row\.bid \.order-depth\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(bidPrice.includes('color: #00bc8c'));
+  assert.ok(bidDepth.includes('rgba(0, 188, 140, .35)'));
+  assert.ok(bidDepth.includes('#00bc8c'));
+  assert.equal(bidPrice.includes('var(--green-hot)'), false);
+  assert.equal(bidDepth.includes('var(--green-hot)'), false);
   assert.ok(css.includes('.orderbook-head > .order-depth-heading'));
   assert.ok(css.includes('grid-template-columns: 90px 100px minmax(100px, 1fr) 120px'));
   assert.ok(css.includes('.market-pane:first-child .orderbook-head,\n  html body[data-page="markets"] .market-pane:first-child .orderbook-row {\n    grid-template-columns: 92px minmax(80px, 1fr) 68px;'));
