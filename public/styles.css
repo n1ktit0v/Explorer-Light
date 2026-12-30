@@ -7823,6 +7823,10 @@ html body[data-page="markets"] .market-pane .orderbook-row {
   border-bottom: 1px solid rgba(130, 244, 255, .08);
 }
 
+html body[data-page="markets"] .market-trade-stream .market-trade-head > * {
+  text-align: center;
+}
+
 .market-trade-row {
   min-height: 40px;
   padding: 0 4px;
