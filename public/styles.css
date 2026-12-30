@@ -11764,18 +11764,10 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 }
 
 @media (min-width: 701px) {
-  html body[data-page="markets"] .market-pane:first-child .orderbook-table {
-    direction: rtl;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *,
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > * {
-    direction: ltr;
-    text-align: right;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > .order-depth {
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :last-child,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :last-child {
     justify-self: end;
+    text-align: right;
   }
 }
 
