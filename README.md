@@ -255,7 +255,8 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | --- | --- | --- |
 | \`HOST\` | \`127.0.0.1\` | Explorer bind address |
 | \`PORT\` | \`3001\` | Explorer HTTP port |
-| \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs |
+| \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs; CIDR ranges are supported |
+| \`CLOUDFLARE_CIDRS\` | Official Cloudflare ranges | Trusted Cloudflare networks allowed to provide CF-Connecting-IP; override with ranges from https://www.cloudflare.com/ips/ |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
 | \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
 | \`RPC_PORT\` | \`2121\` | 42-coin mainnet RPC port |
@@ -287,6 +288,12 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 
 Explicit RPC credentials override cookie authentication.
 
+### Client IP request logs
+
+API and AI request logs include the client IP and response status. With **Cloudflare → Explorer**, the logger accepts `CF-Connecting-IP` only when the socket address matches `CLOUDFLARE_CIDRS`. The default ranges are the official Cloudflare networks; update the override from https://www.cloudflare.com/ips/ when Cloudflare changes them. Restrict the Explorer port to these ranges so visitors cannot bypass Cloudflare or spoof the header.
+
+With **Cloudflare → nginx → Explorer**, configure nginx `real_ip_header CF-Connecting-IP` and `set_real_ip_from` for the Cloudflare ranges. nginx can then pass the restored address through `X-Real-IP`; only addresses in `TRUSTED_PROXY_IPS` are allowed to supply that header.
+
 ## Architecture
 
 \`\`\`text
@@ -313,6 +320,7 @@ Explorer Light database usage: **none**.
 The included \`deploy/\` examples provide a local systemd service and nginx reverse proxy.
 
 - Keep Explorer Light bound to \`127.0.0.1\` when nginx is on the same server.
+- When Cloudflare connects directly, restrict the Explorer port to the official Cloudflare CIDRs.
 - Keep 42-coin RPC bound to localhost.
 - Do not expose RPC port \`2121\` publicly.
 - Put HTTPS and any public rate limiting in front of Explorer Light at nginx.

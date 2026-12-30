@@ -3,34 +3,58 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import http from 'node:http';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
-test('request IP trusts X-Real-IP only from configured proxies', async () => {
+test('request IP trusts proxy headers only from verified networks', async () => {
   const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = source.indexOf('function normalizeRequestIp');
   const end = source.indexOf('function isAiQueryPath', start);
   assert.ok(start >= 0 && end > start);
   const context = vm.createContext({
-    config: { http: { trustedProxyIps: ['127.0.0.1', '::1'] } },
+    config: { http: {
+      trustedProxyIps: ['127.0.0.1', '::1', '10.0.0.0/8'],
+      cloudflareCidrs: ['173.245.48.0/20', '2400:cb00::/32']
+    } },
+    BlockList,
     isIP
   });
   vm.runInContext(source.slice(start, end), context);
-  const request = (remoteAddress, realIp) => ({
-    socket: { remoteAddress },
-    headers: realIp === undefined ? {} : { 'x-real-ip': realIp }
-  });
+  const request = (remoteAddress, realIp, cloudflareIp) => {
+    const headers = {};
+    if (realIp !== undefined) headers['x-real-ip'] = realIp;
+    if (cloudflareIp !== undefined) headers['cf-connecting-ip'] = cloudflareIp;
+    return { socket: { remoteAddress }, headers };
+  };
 
-  assert.equal(context.requestClientIp(request('203.0.113.10', '198.51.100.20')), '203.0.113.10');
+  assert.equal(context.requestClientIp(request('203.0.113.10', '198.51.100.20', '192.0.2.20')), '203.0.113.10');
   assert.equal(context.requestClientIp(request('127.0.0.1', '198.51.100.20')), '198.51.100.20');
   assert.equal(context.requestClientIp(request('::1', '2001:db8::20')), '2001:db8::20');
   assert.equal(context.requestClientIp(request('::ffff:127.0.0.1', '198.51.100.21')), '198.51.100.21');
   assert.equal(context.requestClientIp(request('127.0.0.1', 'not-an-ip')), '127.0.0.1');
   assert.equal(context.requestClientIp(request('::ffff:203.0.113.10')), '203.0.113.10');
   assert.equal(context.requestClientIp(request(undefined, '198.51.100.20')), 'unknown');
+
+  assert.equal(context.requestClientIp(request('173.245.48.1', '198.51.100.30', '203.0.113.30')), '203.0.113.30');
+  assert.equal(context.requestClientIp(request('::ffff:173.245.48.1', undefined, '203.0.113.31')), '203.0.113.31');
+  assert.equal(context.requestClientIp(request('2400:cb00::1', undefined, '2001:db8::30')), '2001:db8::30');
+  assert.equal(context.requestClientIp(request('2400:cb01::1', undefined, '2001:db8::31')), '2400:cb01::1');
+  assert.equal(context.requestClientIp(request('173.245.48.1', undefined, 'not-an-ip')), '173.245.48.1');
+  assert.equal(context.requestClientIp(request('10.20.30.40', '198.51.100.40')), '198.51.100.40');
+  assert.equal(context.requestClientIp(request('11.20.30.40', '198.51.100.41')), '11.20.30.40');
+
+  assert.equal(context.ipMatchesCidr('173.245.63.255', '173.245.48.0/20'), true);
+  assert.equal(context.ipMatchesCidr('173.245.64.0', '173.245.48.0/20'), false);
+  assert.equal(context.ipMatchesCidr('2400:cb00:ffff::1', '2400:cb00::/32'), true);
+  assert.equal(context.ipMatchesCidr('2400:cb01::1', '2400:cb00::/32'), false);
+  assert.equal(context.ipMatchesCidr('127.0.0.1', '127.0.0.1'), true);
+  assert.equal(context.ipMatchesCidr('127.0.0.1', '127.0.0.0/33'), false);
+  assert.equal(context.ipMatchesCidr('::1', '::1/128'), true);
+  assert.equal(context.ipMatchesCidr('::1', '::/0'), true);
+  assert.equal(context.ipMatchesCidr('127.0.0.1', '::/0'), false);
 });
 
 test('API request and error logs include the client IP and response status', async () => {
@@ -53,6 +77,7 @@ test('API request and error logs include the client IP and response status', asy
       HOST: '127.0.0.1',
       PORT: String(port),
       TRUSTED_PROXY_IPS: '127.0.0.1,::1',
+      CLOUDFLARE_CIDRS: '127.0.0.0/8',
       RPC_HOST: '127.0.0.1',
       RPC_PORT: String(core.address().port),
       RPC_USER: 'test',
@@ -99,6 +124,16 @@ test('API request and error logs include the client IP and response status', asy
     await waitFor(
       () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1'),
       'Direct request log was not written'
+    );
+
+    const cloudflare = await fetch('http://127.0.0.1:' + port + '/api/request-log-cloudflare', {
+      headers: { 'cf-connecting-ip': '203.0.113.26', 'x-real-ip': '198.51.100.26' }
+    });
+    assert.equal(cloudflare.status, 404);
+    await cloudflare.text();
+    await waitFor(
+      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26'),
+      'Cloudflare request log was not written'
     );
 
     const blockHash = 'bb'.repeat(32);

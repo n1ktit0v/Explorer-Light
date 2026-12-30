@@ -16,7 +16,7 @@ import {
   metricNumber as telemetryMetricNumber
 } from './src/telemetry-baseline.js';
 import http from 'node:http';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -565,9 +565,46 @@ function normalizeRequestIp(value) {
   return isIP(normalized) ? normalized : '';
 }
 
+function createIpMatcher(cidrs) {
+  const lists = { 4: new BlockList(), 6: new BlockList() };
+  for (const cidr of cidrs) {
+    const parts = String(cidr || '').trim().split('/');
+    if (parts.length > 2 || (parts.length === 2 && !/^\d+$/.test(parts[1]))) continue;
+    const network = normalizeRequestIp(parts[0]);
+    const version = isIP(network);
+    if (!version) continue;
+    const bits = version === 4 ? 32 : 128;
+    const prefix = parts.length === 1 ? bits : Number(parts[1]);
+    if (!Number.isInteger(prefix) || prefix < 0 || prefix > bits) continue;
+    lists[version].addSubnet(network, prefix, version === 4 ? 'ipv4' : 'ipv6');
+  }
+  return value => {
+    const ip = normalizeRequestIp(value);
+    const version = isIP(ip);
+    return version ? lists[version].check(ip, version === 4 ? 'ipv4' : 'ipv6') : false;
+  };
+}
+
+const ipMatcherCache = new Map();
+
+function ipMatchesCidr(value, cidr) {
+  const key = String(cidr);
+  let matcher = ipMatcherCache.get(key);
+  if (!matcher) {
+    matcher = createIpMatcher([key]);
+    ipMatcherCache.set(key, matcher);
+  }
+  return matcher(value);
+}
+
 function requestClientIp(req) {
   const socketIp = normalizeRequestIp(req.socket?.remoteAddress);
-  const trustedProxy = socketIp && config.http.trustedProxyIps.some(proxy => normalizeRequestIp(proxy) === socketIp);
+  const cloudflareIp = normalizeRequestIp(req.headers['cf-connecting-ip']);
+  const cloudflareProxy = socketIp && cloudflareIp
+    && (config.http.cloudflareCidrs || []).some(cidr => ipMatchesCidr(socketIp, cidr));
+  if (cloudflareProxy) return cloudflareIp;
+
+  const trustedProxy = socketIp && config.http.trustedProxyIps.some(proxy => ipMatchesCidr(socketIp, proxy));
   if (trustedProxy) {
     const proxyIp = normalizeRequestIp(req.headers['x-real-ip']);
     if (proxyIp) return proxyIp;
