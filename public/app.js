@@ -1235,7 +1235,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       ? marketTime(trade.timestamp)
       : (trade.id === null || trade.id === undefined ? '—' : '#' + trade.id);
     const traderCell = trade.trader
-      ? '<a class="trade-trader" href="https://bscscan.com/address/' + esc(trade.trader) + '" target="_blank" rel="noopener noreferrer" title="' + esc(trade.trader) + '">' + esc(trade.trader.slice(0, 6) + '…' + trade.trader.slice(-4)) + '</a>'
+      ? '<a class="trade-trader" href="https://bscscan.com/address/' + esc(trade.trader) + '" target="_blank" rel="noopener noreferrer" title="' + esc(trade.trader) + '">' + esc(trade.trader) + '</a>'
       : '<span>—</span>';
     return '<div class="market-trade-row ' + esc(side) + '">' +
       '<span class="trade-side">' + esc(trade.side || '—') + '</span>' +
@@ -1310,8 +1310,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
         '<div class="orderbook-list">' + (askRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
       '</div>' +
     '</section>') +
-    '<section class="ledger-section">' +
-      railHeading('TRADE STREAM', 'Recent ' + exchangeName + ' trades', number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) +
+    '<section class="ledger-section market-trade-stream">' +
+      '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent ' + esc(exchangeName) + ' trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
       '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>TRADER</span><span>' + (isDex ? 'TIME' : 'TIME / ID') + '</span></div>' +
       '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +
     '</section>' +

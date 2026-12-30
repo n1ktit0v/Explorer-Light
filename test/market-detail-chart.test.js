@@ -126,6 +126,74 @@ test('Market detail renders shared range controls and binds chart interactions',
   assert.ok(css.includes('.market-chart-summary'));
 });
 
+test('Market trade stream renders its heading and the full trader address', async () => {
+  const { source } = await chartContext();
+  const start = source.indexOf('async function renderMarketDetail');
+  const end = source.indexOf('async function renderOriginalHome', start);
+  const trader = '0x1234567890abcdef1234567890abcdef12345678';
+  const market = {
+    exchange: 'pancakeswap',
+    base: '42',
+    quote: 'WBNB',
+    exchangeName: 'PancakeSwap (BSC)',
+    available: true,
+    tradeUrl: 'https://pancakeswap.finance/',
+    asOf: 1798385613000,
+    ticker: {},
+    trades: { items: [{ side: 'buy', price: 1, amount: 2, total: 2, trader, timestamp: 1798385600 }] },
+    tradesStatus: { available: true, partial: false },
+    valuation: null,
+    liquidity: null
+  };
+  const app = { innerHTML: '' };
+  const context = vm.createContext({
+    app,
+    document: { title: '', getElementById: () => null },
+    api: async url => url.startsWith('/api/market/') ? market : null,
+    renderLoading() {},
+    setRpcState() {},
+    marketBaselineFor: () => ({}),
+    telemetryChange: () => null,
+    exchangeTelemetryChange: () => null,
+    telemetryNumber: () => null,
+    number: value => String(value ?? '—'),
+    marketPrice: value => String(value ?? '—'),
+    marketMoney: value => String(value ?? '—'),
+    marketPercent: value => String(value ?? '—'),
+    marketTime: value => String(value ?? '—'),
+    withTelemetryTrend: value => String(value ?? ''),
+    telemetryRail: () => '',
+    ledgerHeader: () => '',
+    altquickDepthRail: () => '',
+    marketDetailPriceChart: () => '',
+    marketDetailRangeControls: () => '',
+    bindReferenceChart() {},
+    esc: value => String(value ?? '')
+  });
+  await vm.runInContext(source.slice(start, end) + '\nrenderMarketDetail("pancakeswap", "42", "WBNB")', context);
+  assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>1 loaded · BSC Swap logs</small>'));
+  assert.ok(app.innerHTML.includes('>' + trader + '</a>'));
+  assert.equal(app.innerHTML.includes('0x1234…5678'), false);
+});
+
+test('Market trade stream uses larger type and aligned responsive columns', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const heading = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading\s*\{[^}]*\}/)?.[0] || '';
+  const title = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > h3\s*\{[^}]*\}/)?.[0] || '';
+  const meta = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > small\s*\{[^}]*\}/)?.[0] || '';
+  const trader = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-row \.trade-trader\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(heading.includes('width: 100%'));
+  assert.ok(heading.includes('grid-template-columns: auto minmax(0, 1fr) auto'));
+  assert.ok(title.includes('font-size: 26px'));
+  assert.ok(meta.includes('font-size: 14px'));
+  assert.ok(css.includes('minmax(260px, 1.6fr)'));
+  assert.ok(css.includes('grid-template-columns: 48px 88px minmax(0, 1fr)'));
+  assert.ok(css.includes('grid-column: 1 / -1'));
+  assert.ok(trader.includes('font-size: 12px'));
+  assert.ok(trader.includes('overflow-wrap: anywhere'));
+  assert.equal(trader.includes('text-overflow: ellipsis'), false);
+});
+
 test('DEX detail uses the same native-pair chart and range data', async () => {
   const { context } = await chartContext();
   const base = altquickMarket();
