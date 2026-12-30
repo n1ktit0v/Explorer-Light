@@ -379,17 +379,22 @@ test('market matrix uses equal flexible tracks and aligned spark and trade cells
   assert.ok(!trade.includes('justify-self: end'));
 });
 
-test('desktop market matrix shares content-sized columns through subgrid', async () => {
+test('desktop market matrix narrows the sparkline and shares columns through subgrid', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const start = css.lastIndexOf('@media (min-width: 1101px)');
   const segment = css.slice(start);
   assert.ok(start >= 0);
-  assert.ok(segment.includes('grid-template-columns: repeat(11, auto)'));
+  assert.ok(segment.includes('grid-template-columns: repeat(8, auto) 160px auto'));
+  assert.ok(segment.includes('.market-matrix-row .market-spark-slot'));
+  assert.ok(segment.includes('grid-column: auto'));
+  assert.ok(segment.includes('width: 160px'));
+  assert.ok(segment.includes('grid-template-columns: minmax(0, 1fr) 88px'));
   assert.ok(segment.includes('@supports (grid-template-columns: subgrid)'));
   assert.ok(segment.includes('grid-template-columns: subgrid'));
   assert.ok(segment.includes('grid-column: 1 / -1'));
   assert.ok(segment.includes('column-gap: 8px'));
   assert.ok(segment.includes('justify-content: space-between'));
+  assert.ok(css.includes('html[data-layout-theme="new"] .market-matrix-row .market-spark-slot { grid-column: 1 / -1; }'));
 });
 
 test('market matrix wraps a trailing exchange suffix onto a new line', async () => {

@@ -11860,14 +11860,29 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 
 @media (min-width: 1101px) {
   .market-matrix-row {
-    grid-template-columns: repeat(11, auto);
+    grid-template-columns: repeat(8, auto) 160px auto;
     justify-content: space-between;
+  }
+
+  .market-matrix-row .market-spark-slot {
+    grid-column: auto;
+    width: 160px;
+  }
+
+  .market-matrix-row .market-sparkline {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 5px;
+  }
+
+  .market-matrix-row .market-sparkline em {
+    min-width: 0;
+    font-size: 9px;
   }
 
   @supports (grid-template-columns: subgrid) {
     .market-matrix {
       display: grid;
-      grid-template-columns: repeat(11, auto);
+      grid-template-columns: repeat(8, auto) 160px auto;
       column-gap: 8px;
       justify-content: space-between;
     }
