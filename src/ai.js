@@ -194,7 +194,7 @@ const PROHIBITED_CAPABILITIES = Object.freeze([
   'shell_execution'
 ]);
 
-export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeReceived = async () => null, addressScanEnabled = config.addressScan.enabled }) {
+export function createAiGateway({ rpc, scanRpc = rpc, cached, marketPriceUrl = '', lifetimeReceived = async () => null, addressScanEnabled = config.addressScan.enabled }) {
   if (!rpc || typeof rpc.call !== 'function') throw new Error('createAiGateway requires an RPC client.');
   const cache = typeof cached === 'function'
     ? cached
@@ -381,7 +381,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       rpc.call('getaddressutxos', [{ addresses: [address] }])
     ]);
 
-    // Optional cached scantxoutset fallback, enabled only through ADDRESS_SCAN_ENABLED.
+    // Cached scantxoutset fallback on the isolated scan RPC client.
     let utxoList = utxoResult.status === 'fulfilled' && Array.isArray(utxoResult.value) ? utxoResult.value : null;
     let balanceValue = balanceResult.status === 'fulfilled' && balanceResult.value ? balanceResult.value : null;
     if (addressScanEnabled && (!utxoList || utxoList.length === 0 || !balanceValue)) {
@@ -391,7 +391,7 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
           const falconForm = falconFormOfAddress(address);
           if (falconForm) scanObjects.push('addr(' + falconForm + ')');
           for (const rawScript of scriptPubKeysForAddress(address)) scanObjects.push('raw(' + rawScript + ')');
-          const result = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
+          const result = await scanRpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(result?.unspents) ? result.unspents : [];
           return unspents.map(row => ({
             txid: row.txid,

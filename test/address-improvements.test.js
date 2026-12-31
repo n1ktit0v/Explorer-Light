@@ -131,32 +131,67 @@ test('tx lookup tolerates blocks that list transactions as bare txid strings', a
   assert.ok(app.includes("const txid = /^[0-9a-fA-F]{64}$/.test(String(rawTxid || '')) ? rawTxid : null;"));
 });
 
-test('public UTXO scans are opt-in and disabled by default', async () => {
+test('public UTXO scans use an isolated RPC client by default', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { RpcError } = await import('../src/rpc.js');
+  let lightScans = 0;
+  let heavyScans = 0;
+  const rpc = { async call(method) {
+    if (method === 'validateaddress') return { isvalid: true };
+    if (method === 'scantxoutset') lightScans++;
+    throw new RpcError('Method not found', { code: -32601 });
+  } };
+  const scanRpc = { async call(method, params, timeoutMs) {
+    assert.equal(method, 'scantxoutset');
+    assert.equal(timeoutMs, 180000);
+    heavyScans++;
+    return { unspents: [
+      { txid: 'aa'.repeat(32), vout: 0, amount: 1.5, height: 100, coinbase: false, scriptPubKey: {} }
+    ] };
+  } };
+  const gateway = createAiGateway({ rpc, scanRpc });
+  const { data } = await gateway.invoke('get_address', { address: '9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV' });
+  assert.equal(lightScans, 0);
+  assert.equal(heavyScans, 1);
+  assert.equal(data.history.available, true);
+  assert.equal(data.history.utxosTotal, 1);
+  assert.equal(data.history.balance.balanceYerb, '1.50000000');
+  assert.equal(data.history.balance.source, 'unspent outputs (scantxoutset)');
+
+  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(config.includes("enabled: boolEnv('ADDRESS_SCAN_ENABLED', true)"));
+  assert.ok(server.includes('const scanRpc = new CoreRpc({'));
+  assert.ok(server.includes('const ai = createAiGateway({\n  rpc,\n  scanRpc,\n  cached,'));
+  assert.ok(server.includes('maxConcurrent: 1,\n  maxQueue: 0,'));
+  assert.ok(server.includes("const scan = await scanRpc.call('scantxoutset'"));
+});
+
+test('public UTXO scans can be disabled without calling either RPC client', async () => {
   const { readFile } = await import('node:fs/promises');
   const { RpcError } = await import('../src/rpc.js');
   let scans = 0;
   const rpc = { async call(method) {
     if (method === 'validateaddress') return { isvalid: true };
-    if (method === 'scantxoutset') {
-      scans++;
-      return { unspents: [] };
-    }
+    if (method === 'scantxoutset') scans++;
     throw new RpcError('Method not found', { code: -32601 });
   } };
-  const gateway = createAiGateway({ rpc });
+  const scanRpc = { async call(method) {
+    if (method === 'scantxoutset') scans++;
+    throw new RpcError('Method not found', { code: -32601 });
+  } };
+  const gateway = createAiGateway({ rpc, scanRpc, addressScanEnabled: false });
   const { data } = await gateway.invoke('get_address', { address: '9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV' });
   assert.equal(scans, 0);
   assert.equal(data.history.available, false);
   assert.equal(data.history.balance, null);
   assert.equal(data.history.utxosAvailable, false);
 
-  const config = await readFile(new URL('../src/config.js', import.meta.url), 'utf8');
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  assert.ok(config.includes("enabled: boolEnv('ADDRESS_SCAN_ENABLED', false)"));
   assert.ok(server.includes('if (config.addressScan.enabled && history.utxosAvailable && Array.isArray(recoveryTxids) && recoveryTxids.length) {'));
 });
 
-test('wallet-less node falls back to scantxoutset only when explicitly enabled', async () => {
+test('wallet-less node falls back to scantxoutset when enabled', async () => {
   const { RpcError } = await import('../src/rpc.js');
   const notFound = () => { throw new RpcError('Method not found', { code: -32601 }); };
   const rpc = { async call(method, params) {

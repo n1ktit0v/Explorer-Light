@@ -55,6 +55,12 @@ function resolveBuildVersion() {
 }
 const BUILD_VERSION = resolveBuildVersion();
 const rpc = new CoreRpc(config.rpc);
+const scanRpc = new CoreRpc({
+  ...config.rpc,
+  maxConcurrent: 1,
+  maxQueue: 0,
+  queueTimeoutMs: 1000
+});
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
 const PEER_REFRESH_MS = 30 * 60 * 1000;
@@ -538,6 +544,7 @@ function apiInt(value, fallback, min, max) {
 
 const ai = createAiGateway({
   rpc,
+  scanRpc,
   cached,
   lifetimeReceived: address => receivedAddresses.includes(address) ? cachedPreviousOutput('received-snapshot:' + address, 15000, () => addressReceived.snapshot(rpc, address)) : null,
   marketPriceUrl: config.ai.marketPriceUrl
@@ -4573,7 +4580,7 @@ async function handleApi(req, res, url) {
     } catch {
       result.data.history.transactions = [];
     }
-    // P2PK recovery uses the same optional public scan opt-in as the AI address fallback.
+    // P2PK recovery uses the isolated scan RPC client and the same enable flag.
     const history = result.data.history;
     const recoveryTxids = Array.isArray(history.p2pkTxids) ? history.p2pkTxids : history.txids;
     delete history.p2pkTxids;
@@ -4590,7 +4597,7 @@ async function handleApi(req, res, url) {
             scanObjects.push('raw(76a914' + hex + '88ac)', 'raw(a914' + hex + '87)');
           }
           scanObjects.push('raw(' + p2pkScript + ')');
-          const scan = await rpc.call('scantxoutset', ['start', scanObjects], 180000);
+          const scan = await scanRpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(scan?.unspents) ? scan.unspents : [];
           if (unspents.length) {
             const scannedList = unspents.map(row => ({
