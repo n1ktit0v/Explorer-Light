@@ -615,8 +615,15 @@ function requestLogHeader(value, maxLength) {
   return JSON.stringify(truncated);
 }
 
+function requestLogUserAgent(value) {
+  return String(value || '').replace(
+    /\b(HeadlessChrome|Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|EdgA|EdgiOS|OPR|Opera|SamsungBrowser|Version)\/(\d+)(?:\.\d+)+/g,
+    '$1/$2'
+  );
+}
+
 function requestLogMetadata(req) {
-  const userAgent = requestLogHeader(req.headers?.['user-agent'], 512);
+  const userAgent = requestLogHeader(requestLogUserAgent(req.headers?.['user-agent']), 512);
   const referer = requestLogHeader(req.headers?.referer, 1024);
   return (userAgent ? ' ua=' + userAgent : '') + (referer ? ' ref=' + referer : '');
 }
