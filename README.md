@@ -293,6 +293,8 @@ Explicit RPC credentials override cookie authentication.
 
 API and AI request logs include the client IP and response status. With **Cloudflare → Explorer**, the logger accepts `CF-Connecting-IP` only when the socket address matches `CLOUDFLARE_CIDRS`. The default ranges are the official Cloudflare networks; update the override from https://www.cloudflare.com/ips/ when Cloudflare changes them. Restrict the Explorer port to these ranges so visitors cannot bypass Cloudflare or spoof the header.
 
+When present, request logs append `ua="…"` and `ref="…"` for User-Agent and Referer. Values are JSON-escaped and limited to 512 and 1024 characters respectively; missing headers are omitted.
+
 Logs can also include the suffixes ` - googlebot` and ` - 42-node`. The Googlebot tag uses the local official snapshot in `src/googlebot-cidrs.txt`; set `GOOGLEBOT_CIDRS` to a comma-separated override when the official ranges change. The `42-node` tag means that the IP has appeared in a Core peer snapshot since Explorer started. New addresses are added at startup and every 30 minutes, while old addresses remain in the in-memory log set until restart. This cumulative set is used only for log tags and does not change `/api/peers` or the network map. The tag does not prove the request protocol, and identifying peers does not issue `getpeerinfo` for individual HTTP requests.
 
 With **Cloudflare → nginx → Explorer**, configure nginx `real_ip_header CF-Connecting-IP` and `set_real_ip_from` for the Cloudflare ranges. nginx can then pass the restored address through `X-Real-IP`; only addresses in `TRUSTED_PROXY_IPS` are allowed to supply that header.

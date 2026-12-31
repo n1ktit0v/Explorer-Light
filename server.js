@@ -608,6 +608,19 @@ function requestLogIp(value) {
   return ip + (tags.length ? ' - ' + tags.join(',') : '');
 }
 
+function requestLogHeader(value, maxLength) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const truncated = text.length > maxLength ? text.slice(0, maxLength - 1) + '…' : text;
+  return JSON.stringify(truncated);
+}
+
+function requestLogMetadata(req) {
+  const userAgent = requestLogHeader(req.headers?.['user-agent'], 512);
+  const referer = requestLogHeader(req.headers?.referer, 1024);
+  return (userAgent ? ' ua=' + userAgent : '') + (referer ? ' ref=' + referer : '');
+}
+
 function requestClientIp(req) {
   const socketIp = normalizeRequestIp(req.socket?.remoteAddress);
   const cloudflareIp = normalizeRequestIp(req.headers['cf-connecting-ip']);
@@ -4673,6 +4686,7 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 
 async function requestHandler(req, res) {
   const clientLogIp = requestLogIp(requestClientIp(req));
+  const logMetadata = requestLogMetadata(req);
   let url;
   try {
     url = new URL(req.url || '/', 'http://localhost');
@@ -4682,7 +4696,7 @@ async function requestHandler(req, res) {
   }
   if (isAiPath(url.pathname) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ext/')) {
     res.once('finish', () => {
-      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp);
+      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
     });
   }
   try {
@@ -4753,7 +4767,7 @@ async function requestHandler(req, res) {
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
     const status = notFound ? 404 : (isRpc ? 502 : 500);
-    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp, error);
+    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
       rpcCode: isRpc ? error.code : undefined

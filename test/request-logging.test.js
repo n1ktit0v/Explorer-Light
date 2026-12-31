@@ -63,6 +63,20 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.equal(context.requestLogIp('203.0.113.10'), '203.0.113.10');
   context.peerIps.add('66.249.64.224');
   assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 - googlebot,42-node');
+
+  const metadata = context.requestLogMetadata({ headers: {
+    'user-agent': 'Googlebot/2.1 "test"\nHTTP 500',
+    referer: 'https://example.org/block/abc'
+  } });
+  assert.ok(metadata.startsWith(' ua="Googlebot/2.1'));
+  assert.ok(metadata.includes('\\"test\\"'));
+  assert.ok(metadata.includes('\\nHTTP 500'));
+  assert.equal(metadata.includes('\n'), false);
+  assert.ok(metadata.endsWith(' ref="https://example.org/block/abc"'));
+  assert.equal(context.requestLogMetadata({ headers: {} }), '');
+  const longMetadata = context.requestLogMetadata({ headers: { 'user-agent': 'x'.repeat(600) } });
+  assert.ok(longMetadata.includes('…'));
+  assert.ok(longMetadata.length <= 520);
 });
 
 test('local Googlebot snapshot contains the official ranges', async () => {
@@ -175,12 +189,16 @@ test('API request and error logs include the client IP and response status', asy
     );
 
     const googlebot = await fetch('http://127.0.0.1:' + port + '/api/request-log-googlebot', {
-      headers: { 'cf-connecting-ip': '66.249.64.224' }
+      headers: {
+        'cf-connecting-ip': '66.249.64.224',
+        'user-agent': 'Googlebot/2.1 (+http://www.google.com/bot.html)',
+        referer: 'https://example.org/block/abc'
+      }
     });
     assert.equal(googlebot.status, 404);
     await googlebot.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 - googlebot'),
+      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 - googlebot ua="Googlebot/2.1 (+http://www.google.com/bot.html)" ref="https://example.org/block/abc"'),
       'Googlebot request log was not written'
     );
 
