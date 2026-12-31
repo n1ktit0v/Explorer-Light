@@ -168,7 +168,7 @@ test('CEX and DEX trade volumes convert through their own quote rates', async ()
   assert.equal(usdt.trades.quoteUsdtSource, null);
   assert.equal(usdt.trades.items[0].totalUsdt, 6);
   const server = await source('server.js');
-  assert.ok(server.includes('const enriched = withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates);'));
+  assert.ok(server.includes('const enriched = withOrderbookVolumeUsdt(withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates), rates);'));
 });
 
 test('trade volume does not fabricate conversion for missing rates', async () => {
@@ -184,6 +184,40 @@ test('trade volume does not fabricate conversion for missing rates', async () =>
     assert.equal(context.withTradeVolumeUsdt(market, {}), market);
     assert.equal(market.trades.items[0].totalUsdt, undefined);
   }
+});
+
+test('order book volumes convert through quote rates without inventing missing totals', async () => {
+  const context = await conversionContext();
+  const market = {
+    quote: 'BTC',
+    orderbook: {
+      bids: [{ total: 3 }, { total: 0 }, { total: null }, { total: -1 }, {}],
+      asks: [{ total: 20 }]
+    }
+  };
+  const result = plain(context.withOrderbookVolumeUsdt(market, { btcUsdt: 50000, btcUsdtSource: 'test' }));
+  assert.equal(result.orderbook.quoteUsdt, 50000);
+  assert.equal(result.orderbook.quoteUsdtSource, 'test');
+  assert.deepEqual(result.orderbook.bids.map(order => order.totalUsdt), [150000, 0, null, null, null]);
+  assert.equal(result.orderbook.asks[0].totalUsdt, 1000000);
+
+  const usdt = plain(context.withOrderbookVolumeUsdt({
+    quote: 'USDT', orderbook: { bids: [{ total: 6 }], asks: [] }
+  }, {}));
+  assert.equal(usdt.orderbook.quoteUsdt, 1);
+  assert.equal(usdt.orderbook.quoteUsdtSource, null);
+  assert.equal(usdt.orderbook.bids[0].totalUsdt, 6);
+});
+
+test('order book volume stays unavailable when its quote rate is missing', async () => {
+  const context = await conversionContext();
+  for (const quote of ['BTC', 'WBNB', 'WSOL']) {
+    const market = { quote, orderbook: { bids: [{ total: 2 }], asks: [{ total: 3 }] } };
+    assert.equal(context.withOrderbookVolumeUsdt(market, {}), market);
+    assert.equal(market.orderbook.bids[0].totalUsdt, undefined);
+  }
+  const withoutBook = { quote: 'BTC', ticker: {} };
+  assert.equal(context.withOrderbookVolumeUsdt(withoutBook, { btcUsdt: 50000 }), withoutBook);
 });
 
 test('market matrix labels CEX depth at two percent and preserves DEX liquidity', async () => {

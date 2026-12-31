@@ -3246,6 +3246,31 @@ function withTradeVolumeUsdt(market, rates) {
   };
 }
 
+function withOrderbookVolumeUsdt(market, rates) {
+  if (!market?.orderbook || (!Array.isArray(market.orderbook.bids) && !Array.isArray(market.orderbook.asks))) return market;
+  const quote = String(market.quote || '').toUpperCase();
+  const { rate: rawRate, source } = quote === 'USDT'
+    ? { rate: 1, source: null }
+    : quoteUsdtRate(quote, rates);
+  const rate = Number(rawRate);
+  if (!Number.isFinite(rate) || rate <= 0) return market;
+  const convert = order => {
+    const rawTotal = order?.total;
+    const total = rawTotal === null || rawTotal === undefined || rawTotal === '' ? null : marketNumber(rawTotal);
+    return { ...order, totalUsdt: total === null || total < 0 ? null : total * rate };
+  };
+  return {
+    ...market,
+    orderbook: {
+      ...market.orderbook,
+      quoteUsdt: rate,
+      quoteUsdtSource: source,
+      bids: Array.isArray(market.orderbook.bids) ? market.orderbook.bids.map(convert) : market.orderbook.bids,
+      asks: Array.isArray(market.orderbook.asks) ? market.orderbook.asks.map(convert) : market.orderbook.asks
+    }
+  };
+}
+
 async function coreSupplyYerb() {
   try {
     const supply = await cached('core-supply-yerb', 60000, () => supplyData());
@@ -4274,7 +4299,7 @@ async function handleApi(req, res, url) {
     const rates = await resolveQuoteRates(summaries);
     const reference = marketReferenceSummary(rows, rates);
     const history7d = await marketHistoryFor(detail, detail.ticker?.last);
-    const enriched = withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates);
+    const enriched = withOrderbookVolumeUsdt(withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates), rates);
     const historyRanges = DETAIL_CHART_EXCHANGES.has(exchangeId)
       ? await marketHistoryRanges(enriched)
       : null;
