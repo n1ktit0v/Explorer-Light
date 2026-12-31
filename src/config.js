@@ -105,7 +105,9 @@ export const config = Object.freeze({
     password: process.env.RPC_PASSWORD || '',
     cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.42coin', '.cookie'),
     timeoutMs: intEnv('RPC_TIMEOUT_MS', 30000, 1000, 120000),
-    maxConcurrent: intEnv('RPC_MAX_CONCURRENT', 8, 1, 32)
+    queueTimeoutMs: intEnv('RPC_QUEUE_TIMEOUT_MS', 30000, 1000, 120000),
+    maxConcurrent: intEnv('RPC_MAX_CONCURRENT', 8, 1, 32),
+    maxQueue: intEnv('RPC_MAX_QUEUE', 64, 0, 10000)
   }),
   falcon: Object.freeze({
     enabled: boolEnv('FALCON_ENABLED', false),

@@ -1,8 +1,21 @@
 import fs from 'node:fs';
 
+export class RpcError extends Error {
+  constructor(message, options = {}) {
+    super(message);
+    this.name = 'RpcError';
+    this.code = options.code ?? null;
+    this.status = options.status ?? null;
+    this.httpStatus = options.httpStatus ?? null;
+    this.method = options.method ?? null;
+    this.retryOnTimeout = options.retryOnTimeout ?? true;
+  }
+}
+
 class RpcConcurrencyLimit {
-  constructor(limit) {
+  constructor(limit, maxQueue) {
     this.limit = limit;
+    this.maxQueue = Number.isSafeInteger(maxQueue) && maxQueue >= 0 ? maxQueue : 64;
     this.active = 0;
     this.queue = [];
   }
@@ -21,6 +34,13 @@ class RpcConcurrencyLimit {
     if (this.active < this.limit) {
       this.active++;
       return Promise.resolve();
+    }
+    if (this.queue.length >= this.maxQueue) {
+      return Promise.reject(new RpcError('42-coin RPC queue is full; try again shortly.', {
+        code: 'RPC_BUSY',
+        httpStatus: 503,
+        retryOnTimeout: false
+      }));
     }
     return new Promise((resolve, reject) => {
       let waiter;
@@ -45,17 +65,6 @@ class RpcConcurrencyLimit {
     const next = this.queue.shift();
     if (next) next();
     else this.active--;
-  }
-}
-
-export class RpcError extends Error {
-  constructor(message, options = {}) {
-    super(message);
-    this.name = 'RpcError';
-    this.code = options.code ?? null;
-    this.status = options.status ?? null;
-    this.method = options.method ?? null;
-    this.retryOnTimeout = options.retryOnTimeout ?? true;
   }
 }
 
@@ -97,7 +106,9 @@ export class CoreRpc {
     this.nextId = 1;
     this.url = options.protocol + '://' + options.host + ':' + options.port + '/';
     const maxConcurrent = Number.isSafeInteger(options.maxConcurrent) && options.maxConcurrent > 0 ? options.maxConcurrent : 8;
-    this.concurrencyLimit = new RpcConcurrencyLimit(maxConcurrent);
+    const maxQueue = Number.isSafeInteger(options.maxQueue) && options.maxQueue >= 0 ? options.maxQueue : 64;
+    this.queueTimeoutMs = Number.isFinite(options.queueTimeoutMs) && options.queueTimeoutMs > 0 ? options.queueTimeoutMs : 30000;
+    this.concurrencyLimit = new RpcConcurrencyLimit(maxConcurrent, maxQueue);
   }
 
   authValue() {
@@ -115,14 +126,18 @@ export class CoreRpc {
   }
 
   async post(payload, timeoutMs) {
+    const queueController = new AbortController();
     const controller = new AbortController();
     const effectiveTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : this.options.timeoutMs;
-    const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+    const queueTimer = setTimeout(() => queueController.abort(), this.queueTimeoutMs);
+    let timer;
     let started = false;
 
     try {
       return await this.concurrencyLimit.run(async () => {
         started = true;
+        clearTimeout(queueTimer);
+        timer = setTimeout(() => controller.abort(), effectiveTimeout);
         const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
         const response = await fetch(this.url, {
           method: 'POST',
@@ -146,15 +161,23 @@ export class CoreRpc {
 
         if (!reply || typeof reply !== 'object') throw new RpcError('Invalid 42-coin RPC response.');
         return reply;
-      }, controller.signal);
+      }, queueController.signal);
     } catch (error) {
       if (error?.name === 'AbortError') {
-        throw new RpcError('42-coin RPC request timed out after ' + effectiveTimeout + ' ms.', { retryOnTimeout: started });
+        if (!started) {
+          throw new RpcError('42-coin RPC queue timed out after ' + this.queueTimeoutMs + ' ms.', {
+            code: 'RPC_BUSY',
+            httpStatus: 503,
+            retryOnTimeout: false
+          });
+        }
+        throw new RpcError('42-coin RPC request timed out after ' + effectiveTimeout + ' ms.', { retryOnTimeout: true });
       }
       if (error instanceof RpcError) throw error;
       throw new RpcError('Unable to reach 42-coin RPC at ' + this.url + ': ' + error.message);
     } finally {
-      clearTimeout(timer);
+      clearTimeout(queueTimer);
+      if (timer) clearTimeout(timer);
     }
   }
 

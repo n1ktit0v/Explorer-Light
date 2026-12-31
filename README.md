@@ -264,8 +264,10 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`RPC_USER\` | empty | Optional RPC username |
 | \`RPC_PASSWORD\` | empty | Optional RPC password |
 | \`RPC_COOKIE_FILE\` | \`~/.42coin/.cookie\` | Cookie-auth path |
-| \`RPC_TIMEOUT_MS\` | \`7000\` | RPC timeout |
+| \`RPC_TIMEOUT_MS\` | \`30000\` | RPC execution timeout after a slot is acquired |
+| \`RPC_QUEUE_TIMEOUT_MS\` | \`30000\` | Maximum wait for an RPC slot; expiration returns 503 RPC_BUSY |
 | \`RPC_MAX_CONCURRENT\` | \`8\` | Maximum concurrent Core RPC requests per Explorer process |
+| \`RPC_MAX_QUEUE\` | \`64\` | Maximum queued Core RPC requests; overflow returns 503 RPC_BUSY |
 | \`RECENT_BLOCKS\` | \`12\` | Blocks shown on home page |
 | \`CACHE_MS\` | \`5000\` | In-memory live-data cache |
 | \`IPFS_PREVIEW_GATEWAYS\` | \`https://ipfs.io,https://ipfs.filebase.io,https://gateway.pinata.cloud\` | Sequential public gateway fallback pool for same-origin IPFS image previews |

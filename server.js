@@ -4438,6 +4438,7 @@ async function handleApi(req, res, url) {
         resolved = await findBlockTransaction(knownBlock);
       } catch (error) {
         console.warn('getblock failed for ?block=' + knownBlock + ': ' + (error?.message || error));
+        if (error instanceof RpcError && error.httpStatus) throw error;
         if (error instanceof RpcError && /timed out/.test(error.message || '')) {
           return sendJson(res, 504, { error: 'The supplied block could not be read because 42-coin RPC timed out. Please try again.' });
         }
@@ -4824,7 +4825,7 @@ async function requestHandler(req, res) {
 
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
-    const status = notFound ? 404 : (isRpc ? 502 : 500);
+    const status = notFound ? 404 : (isRpc ? (error.httpStatus ?? 502) : 500);
     console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
