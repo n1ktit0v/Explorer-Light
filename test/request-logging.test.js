@@ -79,7 +79,7 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.ok(longMetadata.length <= 520);
 });
 
-test('request log shortens browser versions to their major number only', async () => {
+test('request log compacts browser user agents and keeps major versions only', async () => {
   const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = source.indexOf('function requestLogHeader');
   const end = source.indexOf('function requestClientIp', start);
@@ -87,15 +87,15 @@ test('request log shortens browser versions to their major number only', async (
   vm.runInContext(source.slice(start, end), context);
   const cases = [
     [
-      'Mozilla/5.0 AppleWebKit/537.36 Chrome/131.0.6778.85 Safari/537.36',
-      'Mozilla/5.0 AppleWebKit/537.36 Chrome/131 Safari/537.36'
+      '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36',
+      '(WinNT 10.0; Win64; x64) AppleWebKit/537 Chrome/99 Safari/537'
     ],
     [
       'Mozilla/5.0 HeadlessChrome/131.0.6778.85 Edg/131.0.2903.51',
       'Mozilla/5.0 HeadlessChrome/131 Edg/131'
     ],
     ['Mozilla/5.0 Firefox/133.0', 'Mozilla/5.0 Firefox/133'],
-    ['Mozilla/5.0 Version/18.1 Safari/605.1.15', 'Mozilla/5.0 Version/18 Safari/605.1.15'],
+    ['Mozilla/5.0 Version/18.1 Safari/605.1.15', 'Mozilla/5.0 Version/18 Safari/605'],
     ['Googlebot/2.1 (+http://www.google.com/bot.html)', 'Googlebot/2.1 (+http://www.google.com/bot.html)'],
     ['node', 'node']
   ];
@@ -193,12 +193,12 @@ test('API request and error logs include the client IP and response status', asy
     );
 
     const direct = await fetch('http://127.0.0.1:' + port + '/api/request-log-direct', {
-      headers: { 'user-agent': 'Mozilla/5.0 Chrome/131.0.6778.85 Safari/537.36' }
+      headers: { 'user-agent': '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36' }
     });
     assert.equal(direct.status, 404);
     await direct.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="Mozilla/5.0 Chrome/131 Safari/537.36"'),
+      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="(WinNT 10.0; Win64; x64) AppleWebKit/537 Chrome/99 Safari/537"'),
       'Direct request log was not written'
     );
 

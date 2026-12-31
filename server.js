@@ -616,10 +616,13 @@ function requestLogHeader(value, maxLength) {
 }
 
 function requestLogUserAgent(value) {
-  return String(value || '').replace(
-    /\b(HeadlessChrome|Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|EdgA|EdgiOS|OPR|Opera|SamsungBrowser|Version)\/(\d+)(?:\.\d+)+/g,
-    '$1/$2'
-  );
+  return String(value || '')
+    .replace(/\bWindows NT\b/g, 'WinNT')
+    .replace(/\s*\(KHTML, like Gecko\)/g, '')
+    .replace(
+      /\b(HeadlessChrome|Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|EdgA|EdgiOS|OPR|Opera|SamsungBrowser|AppleWebKit|Safari|Version)\/(\d+)(?:\.\d+)+/g,
+      '$1/$2'
+    );
 }
 
 function requestLogMetadata(req) {
