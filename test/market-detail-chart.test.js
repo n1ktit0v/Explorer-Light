@@ -141,8 +141,8 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
     asOf: 1798385613000,
     ticker: {},
     trades: { items: [
-      { side: 'buy', price: 1, amount: 2, total: 2, trader, timestamp: 1798385600000 },
-      { side: 'sell', price: 2, amount: 1, total: 2, id: 7 }
+      { side: 'buy', price: 1, amount: 2, total: 2, totalUsdt: 1200, trader, timestamp: 1798385600000 },
+      { side: 'sell', price: 2, amount: 1, total: 2, totalUsdt: null, id: 7 }
     ] },
     tradesStatus: { available: true, partial: false },
     valuation: null,
@@ -179,7 +179,10 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   });
   await vm.runInContext(source.slice(start, end) + '\nrenderMarketDetail("pancakeswap", "42", "WBNB")', context);
   assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>2 loaded · BSC Swap logs</small>'));
-  assert.ok(app.innerHTML.includes('<span>TRADER</span><span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<span>VOL USD</span><span>TRADER</span><span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<span class="trade-volume-usd">1200</span><a class="trade-trader"'));
+  assert.ok(app.innerHTML.includes('<span class="trade-volume-usd">—</span>'));
+  assert.ok(app.innerHTML.indexOf('class="trade-volume-usd"') < app.innerHTML.indexOf('class="trade-trader"'));
   assert.ok(app.innerHTML.includes('<div class="market-trade-table"><div class="market-trade-head">'));
   assert.ok(app.innerHTML.includes('<span class="trade-age"><span class="age-value-full">1798385600</span>'));
   assert.ok(app.innerHTML.includes('<span class="trade-age">—</span><span class="trade-time">#7</span>'));
@@ -204,6 +207,8 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME</span>'));
   assert.equal(app.innerHTML.includes('TIME / ID'), false);
   assert.equal(app.innerHTML.includes('<span>TRADER</span>'), false);
+  assert.equal(app.innerHTML.includes('VOL USD'), false);
+  assert.equal(app.innerHTML.includes('class="trade-volume-usd"'), false);
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
   assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
@@ -220,6 +225,7 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   const title = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > h3\s*\{[^}]*\}/)?.[0] || '';
   const meta = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.rail-heading > small\s*\{[^}]*\}/)?.[0] || '';
   const trader = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-row \.trade-trader\s*\{[^}]*\}/)?.[0] || '';
+  const volume = css.match(/html body\[data-page="markets"\] \.market-trade-stream \.market-trade-row \.trade-volume-usd\s*\{[^}]*\}/)?.[0] || '';
   const columnAlignment = 'html body[data-page="markets"] .market-trade-stream .market-trade-head > *,\nhtml body[data-page="markets"] .market-trade-stream .market-trade-row > * {\n  text-align: center;\n}';
   const buySide = css.match(/\.market-trade-row\.buy \.trade-side\s*\{[^}]*\}/)?.[0] || '';
   assert.ok(css.includes(columnAlignment));
@@ -231,6 +237,9 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(meta.includes('font-size: 14px'));
   assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr)'));
   assert.ok(css.includes('minmax(260px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
+  assert.ok(css.includes('minmax(100px, .7fr) minmax(110px, .8fr) minmax(260px, 1.6fr)'));
+  assert.ok(css.includes('minmax(80px, .8fr) minmax(80px, .8fr) minmax(80px, .8fr) minmax(160px, 1.4fr)'));
+  assert.ok(css.includes('minmax(70px, .8fr) minmax(70px, .8fr) minmax(140px, 1.4fr)'));
   assert.ok(css.includes('minmax(160px, 1.4fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
   assert.ok(css.includes('minmax(140px, 1.4fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
   assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
@@ -242,6 +251,10 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(trader.includes('font-size: 12px'));
   assert.ok(trader.includes('overflow-wrap: anywhere'));
   assert.equal(trader.includes('text-overflow: ellipsis'), false);
+  assert.ok(volume.includes('font-size: 12px'));
+  assert.ok(volume.includes('white-space: nowrap'));
+  assert.ok(css.includes('.market-trade-stream .market-trade-head > :nth-child(8)'));
+  assert.ok(css.includes('grid-row: 4'));
 });
 
 test('desktop trade stream shares content-sized tracks and equalizes every column gap', async () => {
@@ -251,7 +264,7 @@ test('desktop trade stream shares content-sized tracks and equalizes every colum
   const end = css.indexOf('@media (min-width: 1101px)', start);
   const segment = css.slice(start, end);
   assert.ok(support >= 0 && start > support && end > start);
-  assert.ok(segment.includes('grid-template-columns: repeat(7, auto)'));
+  assert.ok(segment.includes('grid-template-columns: repeat(8, auto)'));
   assert.ok(segment.includes('.market-trade-table.no-trader'));
   assert.ok(segment.includes('grid-template-columns: repeat(6, auto)'));
   assert.ok(segment.includes('justify-content: space-between'));

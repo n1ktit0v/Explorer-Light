@@ -2967,6 +2967,7 @@ const MARKET_FEEDS = [
 ];
 
 const CEX_EXCHANGES = new Set(['altquick', 'nofinex']);
+const DEX_EXCHANGES = new Set(['pancakeswap', 'raydium', 'xbts']);
 const DETAIL_CHART_EXCHANGES = new Set(['altquick', 'nofinex', 'pancakeswap', 'raydium', 'xbts']);
 
 async function cexOrderbookSnapshot(feed) {
@@ -3219,6 +3220,29 @@ function withQuoteVolumeUsdt(market, rates) {
       ...market.ticker,
       quoteVolumeUsdt: volume * rate,
       quoteVolumeUsdtSource: source
+    }
+  };
+}
+
+function withTradeVolumeUsdt(market, rates) {
+  if (!DEX_EXCHANGES.has(market?.exchange) || !Array.isArray(market?.trades?.items)) return market;
+  const quote = String(market.quote || '').toUpperCase();
+  const { rate: rawRate, source } = quote === 'USDT'
+    ? { rate: 1, source: null }
+    : quoteUsdtRate(quote, rates);
+  const rate = Number(rawRate);
+  if (!Number.isFinite(rate) || rate <= 0) return market;
+  return {
+    ...market,
+    trades: {
+      ...market.trades,
+      quoteUsdt: rate,
+      quoteUsdtSource: source,
+      items: market.trades.items.map(trade => {
+        const rawTotal = trade?.total;
+        const total = rawTotal === null || rawTotal === undefined || rawTotal === '' ? null : marketNumber(rawTotal);
+        return { ...trade, totalUsdt: total === null || total < 0 ? null : total * rate };
+      })
     }
   };
 }
@@ -4251,7 +4275,7 @@ async function handleApi(req, res, url) {
     const rates = await resolveQuoteRates(summaries);
     const reference = marketReferenceSummary(rows, rates);
     const history7d = await marketHistoryFor(detail, detail.ticker?.last);
-    const enriched = enrichMarketRow({ ...detail, history7d }, reference, rates);
+    const enriched = withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates);
     const historyRanges = DETAIL_CHART_EXCHANGES.has(exchangeId)
       ? await marketHistoryRanges(enriched)
       : null;

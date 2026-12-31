@@ -62,6 +62,7 @@ async function conversionContext() {
     BTC_QUOTED: new Set(['BTC', 'BTCB']),
     BNB_QUOTED: new Set(['BNB', 'WBNB']),
     SOL_QUOTED: new Set(['SOL', 'WSOL']),
+    DEX_EXCHANGES: new Set(['pancakeswap', 'raydium', 'xbts']),
     marketNumber: value => {
       const parsed = Number(value);
       return Number.isFinite(parsed) ? parsed : null;
@@ -139,6 +140,40 @@ test('quote volume does not fabricate values for missing rates or native volume'
   assert.equal(context.withQuoteVolumeUsdt(missingVolume, { btcUsdt: 50000 }), missingVolume);
   const zeroVolume = plain(context.withQuoteVolumeUsdt({ quote: 'BTC', ticker: { quoteVolume: 0 } }, { btcUsdt: 50000 }));
   assert.equal(zeroVolume.ticker.quoteVolumeUsdt, 0);
+});
+
+test('DEX trade volumes convert through their own quote rates', async () => {
+  const context = await conversionContext();
+  const cases = [
+    ['pancakeswap', 'BTCB', 'btcUsdt', 50000, 3, 150000],
+    ['pancakeswap', 'WBNB', 'bnbUsdt', 600, 4, 2400],
+    ['raydium', 'WSOL', 'solUsdt', 100, 5, 500],
+    ['xbts', 'BTC', 'btcUsdt', 50000, 2, 100000]
+  ];
+  for (const [exchange, quote, rateKey, rate, total, expected] of cases) {
+    const market = { exchange, quote, trades: { page: 1, items: [{ total }, { total: 0 }, { total: null }, {}] } };
+    const result = plain(context.withTradeVolumeUsdt(market, { [rateKey]: rate, [`${rateKey}Source`]: 'test' }));
+    assert.equal(result.trades.quoteUsdt, rate);
+    assert.equal(result.trades.quoteUsdtSource, 'test');
+    assert.equal(result.trades.items[0].total, total);
+    assert.equal(result.trades.items[0].totalUsdt, expected);
+    assert.equal(result.trades.items[1].totalUsdt, 0);
+    assert.equal(result.trades.items[2].totalUsdt, null);
+    assert.equal(result.trades.items[3].totalUsdt, null);
+  }
+  const server = await source('server.js');
+  assert.ok(server.includes('const enriched = withTradeVolumeUsdt(enrichMarketRow({ ...detail, history7d }, reference, rates), rates);'));
+});
+
+test('DEX trade volume does not fabricate conversion for CEX or missing rates', async () => {
+  const context = await conversionContext();
+  const cex = { exchange: 'altquick', quote: 'BTC', trades: { items: [{ total: 2 }] } };
+  assert.equal(context.withTradeVolumeUsdt(cex, { btcUsdt: 50000 }), cex);
+  for (const [exchange, quote] of [['pancakeswap', 'BTCB'], ['pancakeswap', 'WBNB'], ['raydium', 'WSOL']]) {
+    const market = { exchange, quote, trades: { items: [{ total: 2 }] } };
+    assert.equal(context.withTradeVolumeUsdt(market, {}), market);
+    assert.equal(market.trades.items[0].totalUsdt, undefined);
+  }
 });
 
 test('market matrix labels CEX depth at two percent and preserves DEX liquidity', async () => {
