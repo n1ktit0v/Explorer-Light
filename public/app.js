@@ -1361,7 +1361,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '</div>' +
     '</section>') +
     '<section class="ledger-section market-trade-stream">' +
-      '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent ' + esc(exchangeName) + ' trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
+      '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
       '<div class="market-trade-table' + (hasTraderColumn ? '' : ' no-trader') + '">' +
         '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span>' + (hasTraderColumn ? '<span>VOL USD</span><span>TRADER</span>' : '') + '<span>AGE</span><span>TIME</span></div>' +
         '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +

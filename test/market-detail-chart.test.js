@@ -178,7 +178,7 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
     esc: value => String(value ?? '')
   });
   await vm.runInContext(source.slice(start, end) + '\nrenderMarketDetail("pancakeswap", "42", "WBNB")', context);
-  assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent PancakeSwap (BSC) trades</h3><small>2 loaded · BSC Swap logs</small>'));
+  assert.ok(app.innerHTML.includes('market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent trades</h3><small>2 loaded · BSC Swap logs</small>'));
   assert.ok(app.innerHTML.includes('<span>VOL USD</span><span>TRADER</span><span>AGE</span><span>TIME</span>'));
   assert.ok(app.innerHTML.includes('<span class="trade-volume-usd">1200</span><a class="trade-trader"'));
   assert.ok(app.innerHTML.includes('<span class="trade-volume-usd">—</span>'));
