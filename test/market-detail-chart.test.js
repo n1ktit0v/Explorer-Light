@@ -213,9 +213,9 @@ test('Market trade stream renders USD volume and removes trader only for CEX', a
   assert.equal(app.innerHTML.includes(trader), false);
   assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
   assert.equal((app.innerHTML.match(/class="market-pane ledger-pane"/g) || []).length, 2);
-  assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span class="order-depth-heading">DEPTH</span><span>VOL USD</span><span>BTC</span><span>42</span><span>PRICE</span></div>'));
-  assert.ok(app.innerHTML.includes('<div class="orderbook-head"><span>PRICE</span><span>42</span><span>BTC</span><span>VOL USD</span><span class="order-depth-heading">DEPTH</span></div>'));
-  assert.ok(app.innerHTML.includes('<div class="orderbook-row bid"><i class="order-depth level-1"></i><span class="order-volume-usd">150000</span><span>3</span><span>2</span><span>1</span></div>'));
+  const sharedOrderbookHead = '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>BTC</span><span>VOL USD</span><span class="order-depth-heading">DEPTH</span></div>';
+  assert.equal(app.innerHTML.split(sharedOrderbookHead).length - 1, 2);
+  assert.ok(app.innerHTML.includes('<div class="orderbook-row bid"><span>1</span><span>2</span><span>3</span><span class="order-volume-usd">150000</span><i class="order-depth level-1"></i></div>'));
   assert.ok(app.innerHTML.includes('<div class="orderbook-row ask"><span>4</span><span>5</span><span>20</span><span class="order-volume-usd">1000000</span><i class="order-depth level-1"></i></div>'));
 });
 
@@ -304,7 +304,7 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(segment.includes('.orderbook-table .orderbook-row'));
   assert.ok(segment.includes('.market-pane .orderbook-table > .orderbook-head'));
   assert.ok(segment.includes('grid-template-columns: minmax(90px, max-content) repeat(4, auto)'));
-  const bidPrice = css.match(/\.orderbook-row\.bid > span:last-child\s*\{[^}]*\}/)?.[0] || '';
+  const bidPrice = css.match(/\.orderbook-row\.bid > span:first-child\s*\{[^}]*\}/)?.[0] || '';
   const bidDepth = css.match(/\.orderbook-row\.bid \.order-depth\s*\{[^}]*\}/)?.[0] || '';
   assert.ok(bidPrice.includes('color: #00bc8c'));
   assert.ok(bidDepth.includes('rgba(0, 188, 140, .35)'));
@@ -320,7 +320,7 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(4)'));
   assert.ok(css.includes('.market-pane:first-child .orderbook-head > :nth-child(5)'));
 
-  const alignmentStart = css.indexOf('@media (min-width: 701px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *');
+  const alignmentStart = css.indexOf('@media (min-width: 901px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *');
   const alignmentEnd = css.indexOf('@media (min-width: 1101px)', alignmentStart);
   const alignment = css.slice(alignmentStart, alignmentEnd);
   assert.ok(alignmentStart >= 0 && alignmentEnd > alignmentStart);
@@ -337,35 +337,41 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.equal(alignment.includes('.orderbook-row > .order-depth'), false);
 });
 
-test('stacked mobile buy orders use the same columns and alignment as sell orders', async () => {
+test('mobile order books share natural columns without buy position overrides', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const baseStart = css.indexOf('.orderbook-head,\n.orderbook-row {');
-  const baseEnd = css.indexOf('.orderbook-head {', baseStart);
-  const base = css.slice(baseStart, baseEnd);
   const stackedStart = css.indexOf('@media (max-width: 900px) {\n  .market-split {');
-  const stackedEnd = css.indexOf('@media (max-width: 700px)', stackedStart);
+  const stackedEnd = css.indexOf('  .market-value-rail {', stackedStart);
   const stacked = css.slice(stackedStart, stackedEnd);
+  const narrowStart = css.indexOf('@media (max-width: 700px) {', stackedEnd);
+  const narrowEnd = css.indexOf('  .market-trade-head,', narrowStart);
+  const narrow = css.slice(narrowStart, narrowEnd);
+  const smallStart = css.indexOf('@media (max-width: 520px) {', narrowEnd);
+  const smallEnd = css.indexOf('  .market-trade-head,', smallStart);
+  const small = css.slice(smallStart, smallEnd);
   const sellTracks = 'grid-template-columns: 110px minmax(90px, 1fr) minmax(90px, 1fr) 90px 80px';
-  assert.ok(baseStart >= 0 && baseEnd > baseStart);
+  const narrowTracks = 'grid-template-columns: 90px minmax(80px, 1fr) minmax(76px, 1fr) 76px 64px';
+  const smallTracks = 'grid-template-columns: 76px minmax(60px, 1fr) minmax(68px, 1fr) minmax(68px, 1fr)';
   assert.ok(stackedStart >= 0 && stackedEnd > stackedStart);
-  assert.ok(base.includes(sellTracks));
+  assert.ok(narrowStart >= 0 && narrowEnd > narrowStart);
+  assert.ok(smallStart >= 0 && smallEnd > smallStart);
   assert.ok(stacked.includes(sellTracks));
-  assert.ok(stacked.includes('.market-split {\n    grid-template-columns: 1fr;'));
+  assert.equal(narrow.split(narrowTracks).length - 1, 2);
+  assert.equal(small.split(smallTracks).length - 1, 2);
+  assert.equal(stacked.includes('grid-column:'), false);
+  assert.equal(narrow.includes('grid-column:'), false);
+  assert.equal(small.includes('grid-column:'), false);
+  assert.ok(small.includes('.orderbook-head > .order-depth-heading,\n  .orderbook-row > .order-depth {\n    display: none;'));
 
+  const desktopStart = css.indexOf('@media (min-width: 901px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(1)');
+  const desktopEnd = css.indexOf('@media (max-width: 900px)', desktopStart);
+  const desktop = css.slice(desktopStart, desktopEnd);
+  assert.ok(desktopStart >= 0 && desktopEnd > desktopStart);
   for (const [child, column] of [['1', '5'], ['2', '4'], ['3', '3'], ['4', '2'], ['5', '1']]) {
-    const placement = 'html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(' + child + '),\n'
+    const placement = '.orderbook-head > :nth-child(' + child + '),\n'
       + '  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(' + child + ') {\n'
       + '    grid-column: ' + column + ';';
-    assert.ok(stacked.includes(placement));
+    assert.ok(desktop.includes(placement));
   }
-
-  const desktopStart = css.indexOf('@media (min-width: 701px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *');
-  const desktopEnd = css.indexOf('@media (min-width: 1101px)', desktopStart);
-  const mobileAlignmentStart = css.indexOf('@media (max-width: 900px)', desktopStart);
-  assert.ok(desktopStart >= 0 && desktopEnd > desktopStart);
-  assert.ok(mobileAlignmentStart > desktopStart && mobileAlignmentStart < desktopEnd);
-  const mobileAlignment = css.slice(mobileAlignmentStart, desktopEnd);
-  assert.ok(mobileAlignment.includes('justify-self: stretch;\n    text-align: left;'));
 });
 
 test('sell order book reverses mirrored buy tracks and clears them on mobile', async () => {

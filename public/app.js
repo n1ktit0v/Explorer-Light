@@ -1253,11 +1253,11 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
 
   const bidRows = bids.slice(0, 24).map((order) =>
     '<div class="orderbook-row bid">' +
-      '<i class="order-depth level-' + scaleLevel(order.total, maxBidTotal) + '"></i>' +
-      '<span class="order-volume-usd">' + marketMoney(order.totalUsdt) + '</span>' +
-      '<span>' + marketMoney(order.total) + '</span>' +
-      '<span>' + number(order.amount, 8) + '</span>' +
       '<span>' + marketPrice(order.price) + '</span>' +
+      '<span>' + number(order.amount, 8) + '</span>' +
+      '<span>' + marketMoney(order.total) + '</span>' +
+      '<span class="order-volume-usd">' + marketMoney(order.totalUsdt) + '</span>' +
+      '<i class="order-depth level-' + scaleLevel(order.total, maxBidTotal) + '"></i>' +
     '</div>'
   ).join('');
 
@@ -1351,7 +1351,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<div class="market-pane ledger-pane">' +
         railHeading('ORDER BOOK', 'Buy orders', number(bids.length) + ' levels loaded') +
         '<div class="orderbook-table">' +
-          '<div class="orderbook-head"><span class="order-depth-heading">DEPTH</span><span>VOL USD</span><span>' + quote + '</span><span>42</span><span>PRICE</span></div>' +
+          '<div class="orderbook-head"><span>PRICE</span><span>42</span><span>' + quote + '</span><span>VOL USD</span><span class="order-depth-heading">DEPTH</span></div>' +
           '<div class="orderbook-list">' + (bidRows || '<div class="ledger-empty">' + 'Order book unavailable.' + '</div>') + '</div>' +
         '</div>' +
       '</div>' +

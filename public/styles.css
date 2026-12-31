@@ -7780,7 +7780,7 @@ html body[data-page="markets"] .market-pane .orderbook-row {
   background: rgba(130, 244, 255, .018);
 }
 
-.orderbook-row.bid > span:last-child {
+.orderbook-row.bid > span:first-child {
   color: #00bc8c;
 }
 
@@ -7900,17 +7900,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
   }
 }
 
-@media (max-width: 900px) {
-  .market-split {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head,
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row {
-    grid-template-columns: 110px minmax(90px, 1fr) minmax(90px, 1fr) 90px 80px;
-  }
-
+@media (min-width: 901px) {
   html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(1),
   html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(1) {
     grid-column: 5;
@@ -7934,6 +7924,18 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
   html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(5),
   html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(5) {
     grid-column: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .market-split {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row {
+    grid-template-columns: 110px minmax(90px, 1fr) minmax(90px, 1fr) 90px 80px;
   }
 
   .market-value-rail {
@@ -11793,7 +11795,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
   }
 }
 
-@media (min-width: 701px) {
+@media (min-width: 901px) {
   html body[data-page="markets"] .market-pane:first-child .orderbook-head > *,
   html body[data-page="markets"] .market-pane:first-child .orderbook-row > * {
     justify-self: end;
@@ -11808,14 +11810,6 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
   html body[data-page="markets"] .market-pane:first-child > .rail-heading::after {
     right: 0;
     left: auto;
-  }
-}
-
-@media (max-width: 900px) {
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *,
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > * {
-    justify-self: stretch;
-    text-align: left;
   }
 }
 
