@@ -245,19 +245,29 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(110px, .8fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
   assert.ok(css.includes('grid-template-columns: 72px minmax(80px, .8fr) minmax(80px, .8fr) minmax(80px, .8fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
   assert.ok(css.includes('grid-template-columns: 56px 80px minmax(70px, .8fr) minmax(70px, .8fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
-  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head > :nth-child(6)'));
-  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head > :nth-child(7)'));
-  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head,\n  html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {\n    grid-template-columns: 56px 88px minmax(0, 1fr);'));
-  assert.ok(css.includes('grid-template-columns: 56px 88px minmax(0, 1fr)'));
-  assert.ok(css.includes('grid-column: 1 / -1'));
-  assert.ok(css.includes('grid-row: 3'));
+  assert.ok(css.includes('grid-template-columns: 48px minmax(60px, .8fr) minmax(60px, .8fr) minmax(72px, 1fr)'));
   assert.ok(trader.includes('font-size: 12px'));
   assert.ok(trader.includes('overflow-wrap: anywhere'));
   assert.equal(trader.includes('text-overflow: ellipsis'), false);
   assert.ok(volume.includes('font-size: 12px'));
   assert.ok(volume.includes('white-space: nowrap'));
-  assert.ok(css.includes('.market-trade-stream .market-trade-head > :nth-child(8)'));
-  assert.ok(css.includes('grid-row: 4'));
+});
+
+test('mobile trade stream uses one natural row without positional overrides', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = css.indexOf('@media (max-width: 600px) {\n  html body[data-page="markets"] .market-trade-stream .market-trade-head');
+  const end = css.indexOf('@media (max-width: 700px)', start);
+  const segment = css.slice(start, end);
+  const tracks = 'grid-template-columns: 48px minmax(60px, .8fr) minmax(60px, .8fr) minmax(72px, 1fr)';
+  assert.ok(start >= 0 && end > start);
+  assert.equal(segment.split(tracks).length - 1, 2);
+  assert.equal(segment.includes('grid-column:'), false);
+  assert.equal(segment.includes('grid-row:'), false);
+  for (const child of [4, 6, 7, 8]) {
+    assert.ok(segment.includes('.market-trade-head > :nth-child(' + child + ')'));
+    assert.ok(segment.includes('.market-trade-row > :nth-child(' + child + ')'));
+  }
+  assert.ok(segment.includes('.market-trade-head > :nth-child(5),\n  html body[data-page="markets"] .market-trade-stream .market-trade-row > :nth-child(5) {\n    display: block;'));
 });
 
 test('desktop trade stream shares content-sized tracks and equalizes every column gap', async () => {
