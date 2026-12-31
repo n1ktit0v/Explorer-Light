@@ -7906,6 +7906,36 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
     gap: 18px;
   }
 
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row {
+    grid-template-columns: 110px minmax(90px, 1fr) minmax(90px, 1fr) 90px 80px;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(1),
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(1) {
+    grid-column: 5;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(2),
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(2) {
+    grid-column: 4;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(3),
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(3) {
+    grid-column: 3;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(4),
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(4) {
+    grid-column: 2;
+  }
+
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(5),
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(5) {
+    grid-column: 1;
+  }
+
   .market-value-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7947,31 +7977,6 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
   html body[data-page="markets"] .market-pane:first-child .orderbook-head,
   html body[data-page="markets"] .market-pane:first-child .orderbook-row {
     grid-template-columns: 90px minmax(80px, 1fr) minmax(76px, 1fr) 76px 64px;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(1),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(1) {
-    grid-column: 5;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(2),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(2) {
-    grid-column: 4;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(3),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(3) {
-    grid-column: 3;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(4),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(4) {
-    grid-column: 2;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(5),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(5) {
-    grid-column: 1;
   }
 
   html body[data-page="markets"] .market-pane .orderbook-head,
@@ -8023,26 +8028,6 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row > * {
   .orderbook-head > .order-depth-heading,
   .orderbook-row > .order-depth {
     display: none;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(2),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(2) {
-    grid-column: 4;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(3),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(3) {
-    grid-column: 3;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(4),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(4) {
-    grid-column: 2;
-  }
-
-  html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(5),
-  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(5) {
-    grid-column: 1;
   }
 
   .market-trade-head,
@@ -11823,6 +11808,14 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
   html body[data-page="markets"] .market-pane:first-child > .rail-heading::after {
     right: 0;
     left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *,
+  html body[data-page="markets"] .market-pane:first-child .orderbook-row > * {
+    justify-self: stretch;
+    text-align: left;
   }
 }
 

@@ -337,6 +337,37 @@ test('order book matches trade stream typography and equalizes column gaps', asy
   assert.equal(alignment.includes('.orderbook-row > .order-depth'), false);
 });
 
+test('stacked mobile buy orders use the same columns and alignment as sell orders', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const baseStart = css.indexOf('.orderbook-head,\n.orderbook-row {');
+  const baseEnd = css.indexOf('.orderbook-head {', baseStart);
+  const base = css.slice(baseStart, baseEnd);
+  const stackedStart = css.indexOf('@media (max-width: 900px) {\n  .market-split {');
+  const stackedEnd = css.indexOf('@media (max-width: 700px)', stackedStart);
+  const stacked = css.slice(stackedStart, stackedEnd);
+  const sellTracks = 'grid-template-columns: 110px minmax(90px, 1fr) minmax(90px, 1fr) 90px 80px';
+  assert.ok(baseStart >= 0 && baseEnd > baseStart);
+  assert.ok(stackedStart >= 0 && stackedEnd > stackedStart);
+  assert.ok(base.includes(sellTracks));
+  assert.ok(stacked.includes(sellTracks));
+  assert.ok(stacked.includes('.market-split {\n    grid-template-columns: 1fr;'));
+
+  for (const [child, column] of [['1', '5'], ['2', '4'], ['3', '3'], ['4', '2'], ['5', '1']]) {
+    const placement = 'html body[data-page="markets"] .market-pane:first-child .orderbook-head > :nth-child(' + child + '),\n'
+      + '  html body[data-page="markets"] .market-pane:first-child .orderbook-row > :nth-child(' + child + ') {\n'
+      + '    grid-column: ' + column + ';';
+    assert.ok(stacked.includes(placement));
+  }
+
+  const desktopStart = css.indexOf('@media (min-width: 701px) {\n  html body[data-page="markets"] .market-pane:first-child .orderbook-head > *');
+  const desktopEnd = css.indexOf('@media (min-width: 1101px)', desktopStart);
+  const mobileAlignmentStart = css.indexOf('@media (max-width: 900px)', desktopStart);
+  assert.ok(desktopStart >= 0 && desktopEnd > desktopStart);
+  assert.ok(mobileAlignmentStart > desktopStart && mobileAlignmentStart < desktopEnd);
+  const mobileAlignment = css.slice(mobileAlignmentStart, desktopEnd);
+  assert.ok(mobileAlignment.includes('justify-self: stretch;\n    text-align: left;'));
+});
+
 test('sell order book reverses mirrored buy tracks and clears them on mobile', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('function bindOrderbookAlignment');
