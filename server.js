@@ -4573,12 +4573,11 @@ async function handleApi(req, res, url) {
     } catch {
       result.data.history.transactions = [];
     }
-    // P2PK addresses are invisible to addr()/hash160 raw() scans; recover the pubkey from the
-    // address history and re-run the full scan including the pay-to-pubkey script.
+    // P2PK recovery uses the same optional public scan opt-in as the AI address fallback.
     const history = result.data.history;
     const recoveryTxids = Array.isArray(history.p2pkTxids) ? history.p2pkTxids : history.txids;
     delete history.p2pkTxids;
-    if (history.utxosAvailable && Array.isArray(recoveryTxids) && recoveryTxids.length) {
+    if (config.addressScan.enabled && history.utxosAvailable && Array.isArray(recoveryTxids) && recoveryTxids.length) {
       try {
         const p2pkScript = await p2pkScriptForAddress(rpc, address, recoveryTxids);
         if (p2pkScript) {

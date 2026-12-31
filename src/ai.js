@@ -194,7 +194,7 @@ const PROHIBITED_CAPABILITIES = Object.freeze([
   'shell_execution'
 ]);
 
-export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeReceived = async () => null }) {
+export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeReceived = async () => null, addressScanEnabled = config.addressScan.enabled }) {
   if (!rpc || typeof rpc.call !== 'function') throw new Error('createAiGateway requires an RPC client.');
   const cache = typeof cached === 'function'
     ? cached
@@ -381,13 +381,10 @@ export function createAiGateway({ rpc, cached, marketPriceUrl = '', lifetimeRece
       rpc.call('getaddressutxos', [{ addresses: [address] }])
     ]);
 
-    // Wallet-less nodes lack getaddressbalance/getaddressutxos (-32601), and without
-    // addressindex getaddressutxos can also return a misleading empty list — fall back to a
-    // cached scantxoutset scan (addr() + raw() script) for balance + UTXOs whenever the
-    // address-RPC answer is missing or empty.
+    // Optional cached scantxoutset fallback, enabled only through ADDRESS_SCAN_ENABLED.
     let utxoList = utxoResult.status === 'fulfilled' && Array.isArray(utxoResult.value) ? utxoResult.value : null;
     let balanceValue = balanceResult.status === 'fulfilled' && balanceResult.value ? balanceResult.value : null;
-    if (!utxoList || utxoList.length === 0 || !balanceValue) {
+    if (addressScanEnabled && (!utxoList || utxoList.length === 0 || !balanceValue)) {
       try {
         const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
           const scanObjects = ['addr(' + address + ')'];

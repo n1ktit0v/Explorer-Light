@@ -78,7 +78,7 @@ test('address filters preserve P2PK unspent outputs and richlist rank', async ()
     cwd: new URL('..', import.meta.url),
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), RPC_HOST: '127.0.0.1', RPC_PROTOCOL: 'http',
       RPC_PORT: String(fake.address().port), RPC_USER: 'test', RPC_PASSWORD: 'test',
-      ADDRESS_INDEX_API_ENABLED: 'false', MARKETS_ENABLED: 'false', NETWORK_MAP_ENABLED: 'false',
+      ADDRESS_INDEX_API_ENABLED: 'false', ADDRESS_SCAN_ENABLED: 'true', MARKETS_ENABLED: 'false', NETWORK_MAP_ENABLED: 'false',
       RICHLIST_FILE: path.join(directory, 'richlist.json'), MARKETS_HISTORY_FILE: path.join(directory, 'markets.json'),
       NETWORK_HISTORY_FILE: path.join(directory, 'network.json'), ADDRESS_RECEIVED_DIR: directory,
       IPFS_IMAGE_CACHE_DIR: directory },

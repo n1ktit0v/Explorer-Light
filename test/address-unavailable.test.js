@@ -33,7 +33,7 @@ test('unavailable address data is distinct from verified zero balances and empty
   const unavailable = await page({ address: 'address', history: { balance: null } });
   assert.match(unavailable, /BALANCE: Unavailable/);
   assert.match(unavailable, /RECEIVED: Unavailable/);
-  assert.match(unavailable, /the balance above equals their total/);
+  assert.match(unavailable, /Unspent output list is unavailable from the current data sources/);
   assert.doesNotMatch(unavailable, /0\.00 42|No unspent outputs/);
   const empty = await page({ address: 'address', history: { balance: { balanceYerb: '0.00000000', receivedYerb: '0.00000000' }, txidsAvailable: true, utxosAvailable: true, txidsTotal: 0, utxosTotal: 0 } });
   assert.match(empty, /BALANCE: 0\.00/);

@@ -109,6 +109,9 @@ export const config = Object.freeze({
     maxConcurrent: intEnv('RPC_MAX_CONCURRENT', 8, 1, 32),
     maxQueue: intEnv('RPC_MAX_QUEUE', 64, 0, 10000)
   }),
+  addressScan: Object.freeze({
+    enabled: boolEnv('ADDRESS_SCAN_ENABLED', false)
+  }),
   falcon: Object.freeze({
     enabled: boolEnv('FALCON_ENABLED', false),
     testnet: boolEnv('FALCON_TESTNET', false),
