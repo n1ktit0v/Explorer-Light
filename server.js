@@ -58,8 +58,8 @@ const rpc = new CoreRpc(config.rpc);
 const scanRpc = new CoreRpc({
   ...config.rpc,
   maxConcurrent: 1,
-  maxQueue: 0,
-  queueTimeoutMs: 1000
+  maxQueue: config.addressScan.maxQueue,
+  queueTimeoutMs: config.addressScan.queueTimeoutMs
 });
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
@@ -4586,8 +4586,9 @@ async function handleApi(req, res, url) {
     delete history.p2pkTxids;
     if (config.addressScan.enabled && history.utxosAvailable && Array.isArray(recoveryTxids) && recoveryTxids.length) {
       try {
-        const p2pkScript = await p2pkScriptForAddress(rpc, address, recoveryTxids);
-        if (p2pkScript) {
+        const scannedList = await cached('address-p2pk-recovery:' + address, config.addressScan.cacheMs, async () => {
+          const p2pkScript = await p2pkScriptForAddress(rpc, address, recoveryTxids);
+          if (!p2pkScript) return null;
           const scanObjects = ['addr(' + address + ')'];
           const falconForm = falconAddressFromP2sh(address, config.falcon);
           if (falconForm !== address) scanObjects.push('addr(' + falconForm + ')');
@@ -4599,36 +4600,36 @@ async function handleApi(req, res, url) {
           scanObjects.push('raw(' + p2pkScript + ')');
           const scan = await scanRpc.call('scantxoutset', ['start', scanObjects], 180000);
           const unspents = Array.isArray(scan?.unspents) ? scan.unspents : [];
-          if (unspents.length) {
-            const scannedList = unspents.map(row => ({
-              txid: row.txid,
-              vout: row.vout,
-              outputIndex: row.vout,
-              height: row.height ?? null,
-              coinbase: Boolean(row.coinbase),
-              satoshis: Math.round(Number(row.amount) * 1e8),
-              scriptPubKey: row.scriptPubKey
-            }));
-            const list = hideZeroUtxo ? filterZeroUtxos(scannedList) : scannedList;
-            const utxoLimit = 40;
-            const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, Math.ceil(list.length / utxoLimit) - 1) * utxoLimit);
-            const utxoEnd = list.length - utxoOffset;
-            history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();
-            history.utxosReturned = history.utxos.length;
-            history.utxosTotal = list.length;
-            if (hideZeroUtxo) history.utxosTotalAll = scannedList.length;
-            history.utxoOffset = utxoOffset;
-            history.utxoLimit = utxoLimit;
-            if (!history.balance) {
-              const total = list.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
-              history.balance = {
-                balanceDuffs: total.toString(),
-                balanceYerb: fromDuffs(total),
-                receivedDuffs: null,
-                receivedYerb: null,
-                source: 'unspent outputs (scantxoutset)'
-              };
-            }
+          return unspents.map(row => ({
+            txid: row.txid,
+            vout: row.vout,
+            outputIndex: row.vout,
+            height: row.height ?? null,
+            coinbase: Boolean(row.coinbase),
+            satoshis: Math.round(Number(row.amount) * 1e8),
+            scriptPubKey: row.scriptPubKey
+          }));
+        });
+        if (Array.isArray(scannedList) && scannedList.length) {
+          const list = hideZeroUtxo ? filterZeroUtxos(scannedList) : scannedList;
+          const utxoLimit = 40;
+          const utxoOffset = Math.min((utxoPage - 1) * utxoLimit, Math.max(0, Math.ceil(list.length / utxoLimit) - 1) * utxoLimit);
+          const utxoEnd = list.length - utxoOffset;
+          history.utxos = list.slice(Math.max(0, utxoEnd - utxoLimit), utxoEnd).reverse();
+          history.utxosReturned = history.utxos.length;
+          history.utxosTotal = list.length;
+          if (hideZeroUtxo) history.utxosTotalAll = scannedList.length;
+          history.utxoOffset = utxoOffset;
+          history.utxoLimit = utxoLimit;
+          if (!history.balance) {
+            const total = list.reduce((sum, row) => sum + BigInt(row.satoshis || 0), 0n);
+            history.balance = {
+              balanceDuffs: total.toString(),
+              balanceYerb: fromDuffs(total),
+              receivedDuffs: null,
+              receivedYerb: null,
+              source: 'unspent outputs (scantxoutset)'
+            };
           }
         }
       } catch (error) { console.warn('p2pk scantxoutset failed for ' + address + ':', error?.message || error); }

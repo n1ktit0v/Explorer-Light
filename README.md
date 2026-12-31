@@ -274,7 +274,10 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`MARKETS_ENABLED\` | \`true\` | Enable external exchange market feeds |
 | \`ADDRESS_INDEX_API_ENABLED\` | \`true\` | Fall back to the public eIquidus address index (eiquidus.42-coin.org) when Core has no addressindex |
 | \`ADDRESS_INDEX_API_BASE\` | \`https://eiquidus.42-coin.org\` | External eIquidus explorer base used for address balance/history fallback |
-| \`ADDRESS_SCAN_ENABLED\` | \`true\` | Enable public scantxoutset fallbacks on an isolated single-worker RPC client; concurrent scan calls fail fast with RPC_BUSY, set false to disable scans |
+| \`ADDRESS_SCAN_ENABLED\` | \`true\` | Enable public scantxoutset fallbacks on an isolated single-worker RPC client; set false to disable scans |
+| \`ADDRESS_SCAN_MAX_QUEUE\` | \`32\` | Maximum scans waiting for the isolated worker; overflow fails fast with RPC_BUSY |
+| \`ADDRESS_SCAN_QUEUE_TIMEOUT_MS\` | \`180000\` | Maximum time a scan may wait for the isolated worker |
+| \`ADDRESS_SCAN_CACHE_MS\` | \`300000\` | Cache lifetime for successful address and P2PK UTXO scan results |
 | \`NOFINEX_API_BASE\` | \`https://www.nofinex.com\` | NoFinex public API base (42/USDT, 42/BTC) |
 | \`ALTQUICK_API_BASE\` | \`https://altquick.com\` | AltQuick public API base (42/BTC) |
 | \`DEXSCREENER_API_BASE\` | \`https://api.dexscreener.com\` | DexScreener public API base (PancakeSwap BSC 42/WBNB, 42/BTCB; also the BTC/USDT rate fallback via pair search) |

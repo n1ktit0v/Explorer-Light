@@ -386,7 +386,7 @@ export function createAiGateway({ rpc, scanRpc = rpc, cached, marketPriceUrl = '
     let balanceValue = balanceResult.status === 'fulfilled' && balanceResult.value ? balanceResult.value : null;
     if (addressScanEnabled && (!utxoList || utxoList.length === 0 || !balanceValue)) {
       try {
-        const scan = await cache('ai:scantxoutset:' + address, 120000, async () => {
+        const scan = await cache('ai:scantxoutset:' + address, config.addressScan.cacheMs, async () => {
           const scanObjects = ['addr(' + address + ')'];
           const falconForm = falconFormOfAddress(address);
           if (falconForm) scanObjects.push('addr(' + falconForm + ')');

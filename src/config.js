@@ -110,7 +110,10 @@ export const config = Object.freeze({
     maxQueue: intEnv('RPC_MAX_QUEUE', 64, 0, 10000)
   }),
   addressScan: Object.freeze({
-    enabled: boolEnv('ADDRESS_SCAN_ENABLED', true)
+    enabled: boolEnv('ADDRESS_SCAN_ENABLED', true),
+    maxQueue: intEnv('ADDRESS_SCAN_MAX_QUEUE', 32, 0, 256),
+    queueTimeoutMs: intEnv('ADDRESS_SCAN_QUEUE_TIMEOUT_MS', 180000, 1000, 600000),
+    cacheMs: intEnv('ADDRESS_SCAN_CACHE_MS', 300000, 1000, 86400000)
   }),
   falcon: Object.freeze({
     enabled: boolEnv('FALCON_ENABLED', false),

@@ -163,7 +163,13 @@ test('public UTXO scans use an isolated RPC client by default', async () => {
   assert.ok(config.includes("enabled: boolEnv('ADDRESS_SCAN_ENABLED', true)"));
   assert.ok(server.includes('const scanRpc = new CoreRpc({'));
   assert.ok(server.includes('const ai = createAiGateway({\n  rpc,\n  scanRpc,\n  cached,'));
-  assert.ok(server.includes('maxConcurrent: 1,\n  maxQueue: 0,'));
+  assert.ok(config.includes("maxQueue: intEnv('ADDRESS_SCAN_MAX_QUEUE', 32, 0, 256)"));
+  assert.ok(config.includes("queueTimeoutMs: intEnv('ADDRESS_SCAN_QUEUE_TIMEOUT_MS', 180000, 1000, 600000)"));
+  assert.ok(config.includes("cacheMs: intEnv('ADDRESS_SCAN_CACHE_MS', 300000, 1000, 86400000)"));
+  assert.ok(server.includes('maxConcurrent: 1,\n  maxQueue: config.addressScan.maxQueue,\n  queueTimeoutMs: config.addressScan.queueTimeoutMs'));
+  assert.ok(server.includes("cached('address-p2pk-recovery:' + address, config.addressScan.cacheMs"));
+  const ai = await readFile(new URL('../src/ai.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes("cache('ai:scantxoutset:' + address, config.addressScan.cacheMs"));
   assert.ok(server.includes("const scan = await scanRpc.call('scantxoutset'"));
 });
 

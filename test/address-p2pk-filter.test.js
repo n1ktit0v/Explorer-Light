@@ -125,7 +125,7 @@ test('address filters preserve P2PK unspent outputs and richlist rank', async ()
     assert.equal(both.utxosTotalAll, 2);
     assert.equal(both.utxos[0].txid, 'utxo');
     assert.equal(both.richlistRank, 1);
-    assert.ok(scans.filter(objects => objects.includes('raw(' + p2pkScript + ')')).length >= 3);
+    assert.equal(scans.filter(objects => objects.includes('raw(' + p2pkScript + ')')).length, 1);
     const outside = await get('', 'outside');
     assert.equal(outside.richlistRank, null);
     assert.equal(outside.richlistRankAvailable, true);
