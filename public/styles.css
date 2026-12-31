@@ -11358,7 +11358,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row {
 
 html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head,
 html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {
-  grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(120px, .8fr) minmax(140px, 1fr);
+  grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(110px, .8fr) minmax(120px, .8fr) minmax(140px, 1fr);
 }
 
 html body[data-page="markets"] .market-trade-stream .market-trade-head {
@@ -11401,7 +11401,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head,
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {
-    grid-template-columns: 72px minmax(80px, .8fr) minmax(80px, .8fr) minmax(64px, 1.2fr) minmax(100px, 1fr);
+    grid-template-columns: 72px minmax(80px, .8fr) minmax(80px, .8fr) minmax(80px, .8fr) minmax(64px, 1.2fr) minmax(100px, 1fr);
   }
 
   html body[data-page="markets"] .market-trade-stream .market-trade-head > :nth-child(4),
@@ -11436,7 +11436,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head,
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {
-    grid-template-columns: 56px 80px minmax(70px, .8fr) minmax(56px, 1fr) minmax(80px, 1fr);
+    grid-template-columns: 56px 80px minmax(70px, .8fr) minmax(70px, .8fr) minmax(56px, 1fr) minmax(80px, 1fr);
   }
 
   html body[data-page="markets"] .market-trade-stream .market-trade-head {
@@ -11514,14 +11514,20 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
 
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head > :nth-child(5),
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row > :nth-child(5) {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
   }
 
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head > :nth-child(6),
   html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row > :nth-child(6) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  html body[data-page="markets"] .market-trade-table.no-trader .market-trade-head > :nth-child(7),
+  html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row > :nth-child(7) {
     grid-column: 2 / -1;
-    grid-row: 2;
+    grid-row: 3;
   }
 }
 
@@ -11817,7 +11823,7 @@ html body[data-page="markets"] .market-trade-stream .market-trade-row .trade-age
     }
 
     html body[data-page="markets"] .market-trade-table.no-trader {
-      grid-template-columns: repeat(6, auto);
+      grid-template-columns: repeat(7, auto);
     }
 
     html body[data-page="markets"] .market-trade-table > .market-trade-list {

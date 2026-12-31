@@ -2967,7 +2967,6 @@ const MARKET_FEEDS = [
 ];
 
 const CEX_EXCHANGES = new Set(['altquick', 'nofinex']);
-const DEX_EXCHANGES = new Set(['pancakeswap', 'raydium', 'xbts']);
 const DETAIL_CHART_EXCHANGES = new Set(['altquick', 'nofinex', 'pancakeswap', 'raydium', 'xbts']);
 
 async function cexOrderbookSnapshot(feed) {
@@ -3225,7 +3224,7 @@ function withQuoteVolumeUsdt(market, rates) {
 }
 
 function withTradeVolumeUsdt(market, rates) {
-  if (!DEX_EXCHANGES.has(market?.exchange) || !Array.isArray(market?.trades?.items)) return market;
+  if (!Array.isArray(market?.trades?.items)) return market;
   const quote = String(market.quote || '').toUpperCase();
   const { rate: rawRate, source } = quote === 'USDT'
     ? { rate: 1, source: null }

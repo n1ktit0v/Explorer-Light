@@ -1287,7 +1287,8 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
       '<span>' + marketPrice(trade.price) + '</span>' +
       '<span>' + number(trade.amount, 8) + '</span>' +
       '<span>' + marketMoney(trade.total) + '</span>' +
-      (hasTraderColumn ? '<span class="trade-volume-usd">' + marketMoney(trade.totalUsdt) + '</span>' + traderCell : '') +
+      '<span class="trade-volume-usd">' + marketMoney(trade.totalUsdt) + '</span>' +
+      (hasTraderColumn ? traderCell : '') +
       '<span class="trade-age">' + tradeAge + '</span>' +
       '<span class="trade-time">' + esc(timeOrId) + '</span>' +
     '</div>';
@@ -1363,7 +1364,7 @@ async function renderMarketDetail(exchange = 'nofinex', base = '42', quote = 'US
     '<section class="ledger-section market-trade-stream">' +
       '<div class="rail-heading market-trade-stream-heading"><span>TRADE STREAM</span><h3>Recent trades</h3><small>' + esc(number(trades.length) + ' loaded' + (tradeStreamStatus ? ' · ' + tradeStreamStatus : '')) + '</small></div>' +
       '<div class="market-trade-table' + (hasTraderColumn ? '' : ' no-trader') + '">' +
-        '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span>' + (hasTraderColumn ? '<span>VOL USD</span><span>TRADER</span>' : '') + '<span>AGE</span><span>TIME</span></div>' +
+        '<div class="market-trade-head"><span>SIDE</span><span>PRICE</span><span>42</span><span>' + quote + '</span><span>VOL USD</span>' + (hasTraderColumn ? '<span>TRADER</span>' : '') + '<span>AGE</span><span>TIME</span></div>' +
         '<div class="market-trade-list">' + (tradeRows || '<div class="ledger-empty">' + esc(tradeEmptyMessage) + '</div>') + '</div>' +
       '</div>' +
     '</section>' +

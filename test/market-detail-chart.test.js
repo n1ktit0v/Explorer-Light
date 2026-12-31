@@ -126,7 +126,7 @@ test('Market detail renders shared range controls and binds chart interactions',
   assert.ok(css.includes('.market-chart-summary'));
 });
 
-test('Market trade stream renders age and removes trader only for CEX', async () => {
+test('Market trade stream renders USD volume and removes trader only for CEX', async () => {
   const { source } = await chartContext();
   const start = source.indexOf('async function renderMarketDetail');
   const end = source.indexOf('async function renderOriginalHome', start);
@@ -204,11 +204,11 @@ test('Market trade stream renders age and removes trader only for CEX', async ()
   };
   await vm.runInContext('renderMarketDetail("altquick", "42", "BTC")', context);
   assert.ok(app.innerHTML.includes('<div class="market-trade-table no-trader">'));
-  assert.ok(app.innerHTML.includes('<span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<span>VOL USD</span><span>AGE</span><span>TIME</span>'));
+  assert.ok(app.innerHTML.includes('<span class="trade-volume-usd">1200</span>'));
+  assert.ok(app.innerHTML.indexOf('class="trade-volume-usd"') < app.innerHTML.indexOf('class="trade-age"'));
   assert.equal(app.innerHTML.includes('TIME / ID'), false);
   assert.equal(app.innerHTML.includes('<span>TRADER</span>'), false);
-  assert.equal(app.innerHTML.includes('VOL USD'), false);
-  assert.equal(app.innerHTML.includes('class="trade-volume-usd"'), false);
   assert.equal(app.innerHTML.includes('class="trade-trader"'), false);
   assert.equal(app.innerHTML.includes(trader), false);
   assert.equal((app.innerHTML.match(/class="orderbook-table"/g) || []).length, 2);
@@ -242,8 +242,11 @@ test('Market trade stream uses larger type and aligned responsive columns', asyn
   assert.ok(css.includes('minmax(70px, .8fr) minmax(70px, .8fr) minmax(140px, 1.4fr)'));
   assert.ok(css.includes('minmax(160px, 1.4fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
   assert.ok(css.includes('minmax(140px, 1.4fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
-  assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
+  assert.ok(css.includes('grid-template-columns: 80px minmax(110px, .8fr) minmax(110px, .8fr) minmax(100px, .7fr) minmax(110px, .8fr) minmax(120px, .8fr) minmax(140px, 1fr)'));
+  assert.ok(css.includes('grid-template-columns: 72px minmax(80px, .8fr) minmax(80px, .8fr) minmax(80px, .8fr) minmax(64px, 1.2fr) minmax(100px, 1fr)'));
+  assert.ok(css.includes('grid-template-columns: 56px 80px minmax(70px, .8fr) minmax(70px, .8fr) minmax(56px, 1fr) minmax(80px, 1fr)'));
   assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head > :nth-child(6)'));
+  assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head > :nth-child(7)'));
   assert.ok(css.includes('.market-trade-table.no-trader .market-trade-head,\n  html body[data-page="markets"] .market-trade-table.no-trader .market-trade-row {\n    grid-template-columns: 56px 88px minmax(0, 1fr);'));
   assert.ok(css.includes('grid-template-columns: 56px 88px minmax(0, 1fr)'));
   assert.ok(css.includes('grid-column: 1 / -1'));
@@ -266,7 +269,7 @@ test('desktop trade stream shares content-sized tracks and equalizes every colum
   assert.ok(support >= 0 && start > support && end > start);
   assert.ok(segment.includes('grid-template-columns: repeat(8, auto)'));
   assert.ok(segment.includes('.market-trade-table.no-trader'));
-  assert.ok(segment.includes('grid-template-columns: repeat(6, auto)'));
+  assert.ok(segment.includes('grid-template-columns: repeat(7, auto)'));
   assert.ok(segment.includes('justify-content: space-between'));
   assert.ok(segment.includes('grid-template-columns: subgrid'));
   assert.ok(segment.includes('column-gap: 12px'));
