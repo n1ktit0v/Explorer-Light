@@ -122,7 +122,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!defaultHtml.includes('miners-top-pos'));
   assert.ok(defaultHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
   assert.ok(defaultHtml.includes('<li class="miners-pos-summary" data-miner-slice="0"><span class="miners-dot mdot-pos"></span><span class="miners-pos-label">PoS</span>'));
-  assertLegendToggle(defaultHtml, 'pos', 'PoS miners');
+  assertLegendToggle(defaultHtml, 'pos', 'PoS only');
   assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
   assert.ok(defaultHtml.includes('compact-pow-a'));
   assert.ok(defaultHtml.includes('<span class="miners-address" title="pow-a" data-miner-address="pow-a">compact-pow-a</span>'));
@@ -141,7 +141,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(posHtml.includes('<div class="miners-top">'));
   assert.ok(!posHtml.includes('miners-top-pos'));
   assert.ok(posHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
-  assertLegendToggle(posHtml, 'default', 'All miners');
+  assertLegendToggle(posHtml, 'default', 'PoS &amp; PoW');
   assert.ok(!posHtml.includes('PoS addresses only'));
   assert.ok(posHtml.includes('pos-shared · 4 blocks (30.8%)'));
   assert.ok(posHtml.includes('pos-multi · 1 blocks (7.7%)'));
