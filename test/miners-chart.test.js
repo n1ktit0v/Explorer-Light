@@ -23,7 +23,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(bind.includes('clearMinersPin = () => {'));
   assert.ok(bind.includes('    pinnedIndex = null;\n    clear();'));
   assert.ok(bind.includes("item.addEventListener('click'"));
-  assert.ok(bind.includes("item.classList.contains('miners-pos-summary')"));
+  assert.ok(!bind.includes("item.classList.contains('miners-pos-summary')"));
   assert.ok(bind.includes("[labelFor(item), item.querySelector('b')]"));
   assert.ok(bind.includes("item.querySelector('button, span:not(.miners-dot)')"));
   assert.ok(bind.includes("section.querySelectorAll('[data-miners-mode]')"));
@@ -53,8 +53,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(!css.includes('.miners-legend a {'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
-  assert.ok(css.includes('.miners-legend li.miners-pos-summary, .miners-pos-label { cursor: default; }'));
-  assert.ok(css.includes('.miners-legend-actions {'));
+  assert.ok(css.includes('.miners-pos-label { color: var(--text); cursor: pointer; }'));
+  assert.ok(css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; padding-left: 22px; display: flex; align-items: center; justify-content: flex-start;'));
   assert.ok(css.includes('.miners-legend-toggle {'));
   assert.ok(css.includes('.miners-flex .miners-legend-wrap { min-width: 300px; margin-left: 24px; }'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
@@ -109,6 +109,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
     assert.ok(blockStart >= 0 && blockStart < wrapStart && wrapStart < actionsStart && actionsStart < toggleStart && toggleStart < legendStart);
     assert.ok(html.includes('<button type="button" class="miners-legend-toggle" data-miners-mode="' + mode + '">' + label + '</button>'));
     assert.equal([...html.matchAll(/data-miners-mode=/g)].length, 1);
+    assert.ok(!html.includes('PoS addresses only'));
   };
   const defaultHtml = render('default');
   assert.ok(defaultHtml.includes('data-miners-view="default"'));
@@ -135,7 +136,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('miners-top-pos'));
   assert.ok(posHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
   assertLegendToggle(posHtml, 'default', 'All miners');
-  assert.ok(posHtml.includes('PoS addresses only'));
+  assert.ok(!posHtml.includes('PoS addresses only'));
   assert.ok(posHtml.includes('pos-shared · 4 blocks (30.8%)'));
   assert.ok(posHtml.includes('pos-multi · 1 blocks (7.7%)'));
   assert.ok(!posHtml.includes('Other PoS'));
@@ -167,6 +168,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('data-miner-ring='));
   const missingHtml = vm.runInContext('minersSectionHtml(' + JSON.stringify([...blocks, { consensus: 'pos', miner: null, miners: [] }]) + ', 100, \'/network\', \'pos\')', context);
   assert.ok(missingHtml.includes('1 block without address data'));
+  assert.ok(!missingHtml.includes('PoS addresses only'));
   assert.ok(!missingHtml.includes('Unknown PoS miner'));
   assert.ok(!missingHtml.includes('Other PoS'));
   assert.equal(render('default'), defaultHtml);
@@ -362,10 +364,12 @@ test('main and PoS donut hover shows the full address and percentage and click p
   assertReadout(1);
   items[0].classList.add('miners-pos-summary');
   items[0].emit('click', { target: items[0] });
-  assertReadout(1);
-  items[0].classList.remove('miners-pos-summary');
+  assertReadout(0);
+  items[0].emit('pointerleave');
+  assertReadout(0);
   context.clearMinersPin();
   assertCleared();
+  items[0].classList.remove('miners-pos-summary');
   const aggregateLabel = items[0].querySelector('button, span:not(.miners-dot)');
   aggregateLabel.removeAttribute('data-miner-address');
   aggregateLabel.textContent = 'PoS';

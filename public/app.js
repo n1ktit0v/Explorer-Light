@@ -2290,7 +2290,7 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
     legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-unknown"></span><span>' + unknownLabel + '</span><b><span class="miners-count">' + unknownMiners + ' blocks</span> \u00b7 <span class="miners-pct">' + ((unknownMiners / total) * 100).toFixed(1) + '%</span></b></li>' });
   slices.forEach((sl, i) => { pushSlice(sl.pct, sl.stroke, sl.title, i); legend.push(sl.legend); });
   const missingNote = posOnly && missingPoSAddresses > 0 ? ' \u00b7 ' + missingPoSAddresses + (missingPoSAddresses === 1 ? ' block' : ' blocks') + ' without address data' : '';
-  const legendToggle = '<div class="miners-legend-actions"><span>' + (posOnly ? 'PoS addresses only' + missingNote : '') + '</span><button type="button" class="miners-legend-toggle" data-miners-mode="' + (posOnly ? 'default' : 'pos') + '">' + (posOnly ? 'All miners' : 'PoS addresses') + '</button></div>';
+  const legendToggle = '<div class="miners-legend-actions"><button type="button" class="miners-legend-toggle" data-miners-mode="' + (posOnly ? 'default' : 'pos') + '">' + (posOnly ? 'All miners' : 'PoS addresses') + '</button><span>' + (posOnly ? missingNote : '') + '</span></div>';
   const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
     '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text></svg>';
@@ -2401,7 +2401,7 @@ function bindMinersChart() {
     item.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
     item.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
     item.addEventListener('click', (event) => {
-      if (item.classList.contains('miners-pos-summary') || event.target?.closest?.('a, button, input, select, textarea')) return;
+      if (event.target?.closest?.('a, button, input, select, textarea')) return;
       pinnedIndex = index;
       select(index);
     });
