@@ -4857,6 +4857,9 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 
 .miners-block { margin: 6px 0 14px; }
 .miners-block h4 { margin: 0 0 8px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.miners-mode-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin: 0 0 8px; color: var(--muted); font: 12px var(--mono); }
+.miners-mode-reset { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.miners-mode-reset:hover, .miners-mode-reset:focus-visible { border-color: var(--green); }
 .miners-flex { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .miners-flex .miners-legend { margin-left: 24px; } /* 24px margin + 12px flex gap = 36px total */
 .miners-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
@@ -4885,29 +4888,16 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-legend .is-selected.mdot-7 { color: #ffb35c; }
 .miners-legend .is-selected.mdot-8 { color: #8fa3b8; }
 .miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font: 14px/1.5 var(--mono); min-width: 300px; }
+.miners-block[data-miners-view="pos"] .miners-legend { max-height: 420px; overflow-y: auto; padding-right: 8px; }
+.miners-pos-address { min-width: 0; overflow-wrap: anywhere; word-break: break-all; }
 .miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
 .miners-legend a { color: var(--text); text-decoration: none; cursor: pointer; }
+.miners-pos-toggle { padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.miners-pos-toggle:hover, .miners-pos-toggle:focus-visible { color: #4ade80; }
 .miners-legend .miners-count { display: inline-block; width: 10ch; text-align: right; cursor: text; }
 .miners-legend .miners-pct { display: inline-block; width: 5ch; text-align: left; cursor: text; }
 .miners-legend b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 14px; cursor: text; }
-.miners-details-toggle { padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
-.miners-details-toggle:hover, .miners-details-toggle:focus-visible { color: #4ade80; }
-.miners-details { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.miners-details[hidden] { display: none; }
-.miners-details-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.miners-details-head h4 { margin: 0; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
-.miners-details > p { color: var(--muted); font: 12px/1.5 var(--mono); }
-.miners-details-close { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: none; color: var(--text); font: 12px var(--mono); cursor: pointer; }
-.miners-details-close:hover, .miners-details-close:focus-visible { border-color: var(--green); }
-.miners-details-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
-.miners-details-table { width: 100%; border-collapse: collapse; font: 12px/1.5 var(--mono); }
-.miners-details-table th, .miners-details-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.miners-details-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-solid); color: var(--muted); }
-.miners-details-table th:nth-child(2), .miners-details-table .miners-detail-count { text-align: right; white-space: nowrap; }
-.miners-details-table a { color: var(--text); }
-.miners-detail-address { overflow-wrap: anywhere; word-break: break-all; }
-.miners-detail-missing { color: var(--muted); }
 
 .tape-activity,
 .output-microbar {

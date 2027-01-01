@@ -23,11 +23,10 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(bind.includes("item.querySelector('b').addEventListener('click'"));
   assert.ok(bind.includes("[labelFor(item), item.querySelector('b')]"));
   assert.ok(bind.includes("item.querySelector('a, button, span:not(.miners-dot)')"));
-  assert.ok(bind.includes("section.querySelector('#pos-miner-details')"));
-  assert.ok(bind.includes("section.querySelector('[data-miners-details-toggle]')"));
-  assert.ok(bind.includes('details.hidden = !open;'));
-  assert.ok(bind.includes("detailsToggle.setAttribute('aria-expanded', String(open))"));
-  assert.ok(!bind.includes('section.outerHTML'));
+  assert.ok(bind.includes("section.querySelectorAll('[data-miners-mode]')"));
+  assert.ok(bind.includes('section.outerHTML = minersSectionHtml(view.blocks, view.windowSize, view.basePath, mode);'));
+  assert.ok(bind.includes('event.stopPropagation();'));
+  assert.ok(bind.includes('bindMinersChart();'));
   assert.ok(bind.includes("label.classList.add('is-selected')"));
   assert.ok(bind.includes("name.startsWith('mdot-')"));
   const colors = {
@@ -50,120 +49,126 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-legend a { color: var(--text); text-decoration: none; cursor: pointer; }'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
-  assert.ok(css.includes('.miners-details[hidden] { display: none; }'));
-  assert.ok(css.includes('.miners-details-scroll { max-height: 420px; overflow: auto;'));
-  assert.ok(css.includes('.miners-detail-address { overflow-wrap: anywhere;'));
+  assert.ok(css.includes('.miners-pos-toggle {'));
+  assert.ok(css.includes('.miners-mode-bar {'));
+  assert.ok(css.includes('.miners-mode-reset {'));
+  assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: 420px; overflow-y: auto;'));
+  assert.ok(css.includes('.miners-pos-address {'));
+  assert.ok(!css.includes('.miners-details'));
 });
 
-test('PoS details list every address without block rows or changing the summary ring', async () => {
+test('PoS mode charts and lists every address without a table or grouping', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-  const start = app.indexOf('function minerAddresses(');
+  const start = app.indexOf('function minersSectionHtml(');
   const end = app.indexOf('function bindMinersChart()', start);
   assert.ok(start >= 0 && end > start);
   const context = vm.createContext({
     esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;'),
-    compactHash: value => value,
+    compactHash: value => 'compact-' + value,
     number: value => String(value),
-    telemetryRail: () => ''
+    telemetryRail: () => '',
+    minersView: null
   });
   vm.runInContext(app.slice(start, end), context);
   const blocks = [
-    ...Array.from({ length: 10 }, (_, index) => ({ consensus: 'pow', miner: 'pow-' + index, height: 200 + index, hash: 'pow-hash-' + index })),
-    { consensus: 'pow', miner: null, height: 210, hash: 'pow-hash-210' },
-    { consensus: 'pos', height: 101, hash: 'hash-101', miner: 'pos-a', miners: ['pos-a', 'pos-b', 'pos-a'] },
-    { consensus: 'pos', height: 102, hash: 'hash-102', miner: 'pos-b', miners: ['pos-b'] },
-    { consensus: 'pos', height: 103, hash: 'hash-103', miner: 'pos-c' },
-    { consensus: 'pos', height: 104, hash: 'hash-104', miner: null, miners: [] },
-    { consensus: 'pos', height: 105, hash: 'hash-105', miner: 'pos-d', miners: ['pos-d', 'pos-e', 'pos-f', 'pos-g', 'pos-h', 'pos-i', 'pos-j'] }
+    { consensus: 'pow', miner: 'pow-a' },
+    { consensus: 'pow', miner: 'pow-a' },
+    { consensus: 'pow', miner: 'pow-b' },
+    { consensus: 'pow', miner: null },
+    ...Array.from({ length: 3 }, () => ({ consensus: 'pos', miner: 'pos-shared' })),
+    ...Array.from({ length: 8 }, (_, index) => ({ consensus: 'pos', miner: 'pos-' + (index + 1) })),
+    { consensus: 'pos', miner: 'pos-shared', miners: ['pos-shared', 'pos-multi', 'pos-shared'] }
   ];
-  const html = vm.runInContext('minersSectionHtml(' + JSON.stringify(blocks) + ', 100, \'/network\')', context);
-  const detailsStart = html.indexOf('<section class="miners-details"');
-  assert.ok(detailsStart > 0);
-  const main = html.slice(0, detailsStart);
-  const details = html.slice(detailsStart);
-  assert.ok(main.includes('Other PoW (2)'));
-  assert.ok(main.includes('Unknown miner'));
-  assert.ok(main.includes('PoS · 5 blocks'));
-  assert.ok(!main.includes('pos-a'));
-  assert.ok(!main.includes('pos-b'));
-  assert.ok(!main.includes('pos-c'));
-  assert.ok(!main.includes('without address data'));
-  assert.equal([...main.matchAll(/<circle data-miner-slice=/g)].length, 11);
-  assert.ok(details.includes('id="pos-miner-details" hidden'));
-  assert.ok(details.includes('data-miners-details-close'));
-  assert.ok(details.includes('PoS address details'));
-  assert.ok(html.includes('aria-label="Show PoS address details"'));
-  assert.ok(details.includes('10 addresses · 5 PoS blocks in the selected window'));
-  assert.ok(details.includes('1 block without address data'));
-  assert.ok(details.includes('<th>Address</th><th>Blocks</th>'));
-  assert.ok(!details.includes('/block/'));
-  const body = details.split('<tbody>')[1].split('</tbody>')[0];
-  assert.equal([...body.matchAll(/<tr>/g)].length, 10);
-  assert.equal([...body.matchAll(/class="miners-detail-address"/g)].length, 10);
-  const firstRow = body.split('</tr>')[0];
-  assert.ok(firstRow.includes('pos-b'));
-  assert.ok(firstRow.includes('class="miners-detail-count">2</td>'));
-  for (const address of ['pos-a', 'pos-b', 'pos-c', 'pos-d', 'pos-e', 'pos-f', 'pos-g', 'pos-h', 'pos-i', 'pos-j']) {
-    assert.ok(details.includes(address));
+  const render = mode => vm.runInContext('minersSectionHtml(' + JSON.stringify(blocks) + ', 100, \'/network\', \'' + mode + '\')', context);
+  const defaultHtml = render('default');
+  assert.ok(defaultHtml.includes('data-miners-view="default"'));
+  assert.ok(defaultHtml.includes('class="miners-pos-toggle" data-miners-mode="pos"'));
+  assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
+  assert.ok(defaultHtml.includes('compact-pow-a'));
+  assert.ok(defaultHtml.includes('Unknown miner'));
+  assert.ok(!defaultHtml.includes('pos-shared'));
+  assert.ok(!defaultHtml.includes('pos-1'));
+  assert.ok(defaultHtml.includes('class="miners-donut-label">16</text>'));
+  assert.equal([...defaultHtml.matchAll(/<circle data-miner-slice=/g)].length, 4);
+
+  const posHtml = render('pos');
+  assert.ok(posHtml.includes('data-miners-view="pos"'));
+  assert.ok(posHtml.includes('PoS addresses only'));
+  assert.ok(posHtml.includes('class="miners-mode-reset" data-miners-mode="default"'));
+  assert.ok(posHtml.includes('pos-shared · 4 blocks (30.8%)'));
+  assert.ok(posHtml.includes('pos-multi · 1 blocks (7.7%)'));
+  assert.ok(!posHtml.includes('Other PoS'));
+  assert.ok(!posHtml.includes('Unknown PoS miner'));
+  assert.ok(!posHtml.includes('without address data'));
+  assert.ok(!posHtml.includes('pow-a'));
+  assert.ok(!posHtml.includes('pow-b'));
+  assert.ok(!posHtml.includes('PoS · 12 blocks'));
+  assert.ok(!posHtml.includes('class="miners-pos-toggle"'));
+  assert.ok(!posHtml.includes('<table'));
+  assert.ok(!posHtml.includes('miners-details'));
+  assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
+  assert.ok(posHtml.includes('class="miners-donut-sub">PoS blocks</text>'));
+  assert.equal([...posHtml.matchAll(/<circle data-miner-slice=/g)].length, 10);
+  assert.equal([...posHtml.matchAll(/class="miners-pos-address"/g)].length, 10);
+  assert.ok(posHtml.includes('class="miners-pos-address" href="/address/pos-shared" title="pos-shared">pos-shared</a>'));
+  for (const address of ['pos-shared', 'pos-multi', 'pos-1', 'pos-2', 'pos-3', 'pos-4', 'pos-5', 'pos-6', 'pos-7', 'pos-8']) {
+    assert.ok(posHtml.includes(address));
   }
-  assert.ok(!details.includes('Unknown PoS miner'));
-  assert.ok(!details.includes('Other PoS'));
+  const circles = [...posHtml.matchAll(/<circle data-miner-slice="[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.ok(circles.every(circle => circle.includes('r="60"') && circle.includes('stroke-width="32"')));
+  const dashTotal = circles.reduce((sum, circle) => sum + Number(circle.match(/stroke-dasharray="([0-9.]+)/)[1]), 0);
+  assert.ok(Math.abs(dashTotal - 2 * Math.PI * 60) < 0.2);
+  assert.ok(!posHtml.includes('data-miner-ring='));
+  const missingHtml = vm.runInContext('minersSectionHtml(' + JSON.stringify([...blocks, { consensus: 'pos', miner: null, miners: [] }]) + ', 100, \'/network\', \'pos\')', context);
+  assert.ok(missingHtml.includes('1 block without address data'));
+  assert.ok(!missingHtml.includes('Unknown PoS miner'));
+  assert.ok(!missingHtml.includes('Other PoS'));
+  assert.equal(render('default'), defaultHtml);
 });
 
-test('PoS details toggle preserves the main ring and supports Close', async () => {
+test('PoS mode click rerenders the section with the stored blocks and rebinds handlers', async () => {
   const appSource = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = appSource.indexOf('function bindMinersChart()');
   const end = appSource.indexOf('function bindPeerChart()', start);
   const listeners = {};
-  const attributes = {};
-  const slice = { dataset: { minerSlice: '0' }, classList: { add() {}, remove() {}, toggle() {} } };
-  let focused = false;
-  const toggle = {
-    title: '',
-    addEventListener: (type, handler) => { listeners.toggle = handler; },
-    setAttribute: (name, value) => { attributes[name] = value; },
-    focus: () => { focused = true; }
+  const button = {
+    dataset: { minersMode: 'pos' },
+    addEventListener: (type, handler) => { listeners[type] = handler; }
   };
-  const close = { addEventListener: (type, handler) => { listeners.close = handler; } };
-  const details = { hidden: true };
   const section = {
     isConnected: true,
-    outerHTML: 'summary-ring',
-    querySelectorAll: selector => selector === '[data-miner-slice]' ? [slice] : [],
-    querySelector: selector => {
-      if (selector === '#pos-miner-details') return details;
-      if (selector === '[data-miners-details-toggle]') return toggle;
-      if (selector === '[data-miners-details-close]') return close;
-      return null;
-    }
+    outerHTML: '',
+    querySelectorAll: selector => selector === '[data-miners-mode]' ? [button] : [],
+    querySelector: () => null
   };
   const app = { querySelector: selector => selector === '.miners-section' ? section : null };
-  const context = vm.createContext({ app, clearMinersPin: null });
+  const blocks = [{ consensus: 'pos', miner: 'pos-a' }];
+  const calls = [];
+  const context = vm.createContext({
+    app,
+    minersView: { blocks, windowSize: 500, basePath: '/network' },
+    clearMinersPin: null,
+    minersSectionHtml: (...args) => {
+      calls.push(args);
+      return '<section data-mode="pos"></section>';
+    }
+  });
   vm.runInContext(appSource.slice(start, end), context);
   context.bindMinersChart();
-  const event = () => ({
-    prevented: false,
-    stopped: false,
-    preventDefault() { this.prevented = true; },
-    stopPropagation() { this.stopped = true; }
-  });
-  const openEvent = event();
-  listeners.toggle(openEvent);
-  assert.equal(details.hidden, false);
-  assert.equal(attributes['aria-expanded'], 'true');
-  assert.equal(toggle.title, 'Hide PoS address details');
-  assert.equal(section.outerHTML, 'summary-ring');
-  assert.ok(openEvent.prevented);
-  assert.ok(openEvent.stopped);
-  const closeEvent = event();
-  listeners.close(closeEvent);
-  assert.equal(details.hidden, true);
-  assert.equal(attributes['aria-expanded'], 'false');
-  assert.equal(toggle.title, 'Show PoS address details');
-  assert.equal(section.outerHTML, 'summary-ring');
-  assert.ok(focused);
-  assert.ok(closeEvent.prevented);
-  assert.ok(closeEvent.stopped);
+  let rebounds = 0;
+  context.bindMinersChart = () => { rebounds += 1; };
+  let prevented = false;
+  let stopped = false;
+  listeners.click({ preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], blocks);
+  assert.equal(calls[0][1], 500);
+  assert.equal(calls[0][2], '/network');
+  assert.equal(calls[0][3], 'pos');
+  assert.equal(section.outerHTML, '<section data-mode="pos"></section>');
+  assert.equal(rebounds, 1);
+  assert.ok(prevented);
+  assert.ok(stopped);
 });
 
 test('PoS extraction decodes txid coinstake and returns every unique address', async () => {
