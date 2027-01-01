@@ -2280,7 +2280,7 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
     const pct = cnt / total;
     const color = palette[i % palette.length];
     slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
+      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><span class="miners-address" title="' + esc(addr) + '" data-miner-address="' + esc(addr) + '">' + esc(compactHash(addr)) + '</span><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
   });
   const consensusLabel = posOnly ? 'PoS' : 'PoW';
   if (otherMiners > 0) slices.push({ pct: otherMiners / total, stroke: '#6b7f76', dot: 'mdot-other', title: 'Other ' + consensusLabel + ' miners \u00b7 ' + otherMiners + ' blocks',
@@ -2293,8 +2293,8 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   const headingAside = posOnly ? '<div class="miners-mode-bar"><span>PoS addresses only' + missingNote + '</span><button type="button" class="miners-mode-reset" data-miners-mode="default">All miners</button></div>' : '<small>PoW/PoS · contributors</small>';
   const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
-    (posOnly ? '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>' : '') + '</svg>';
-  const chart = posOnly ? '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>' : donut;
+    '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text></svg>';
+  const chart = '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>';
   const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '"><div class="miners-flex">' +
     chart + '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
@@ -2312,7 +2312,7 @@ function bindMinersChart() {
   if (!section) return;
   const slices = section.querySelectorAll('[data-miner-slice]');
   const legendItems = section.querySelectorAll('.miners-legend [data-miner-slice]');
-  const labelFor = (item) => item.querySelector('a, button, span:not(.miners-dot)');
+  const labelFor = (item) => item.querySelector('button, span:not(.miners-dot)');
   const donut = section.querySelector('.miners-donut');
   const chart = section.querySelector('.miners-chart');
   const readout = section.querySelector('.miners-donut-selection');
@@ -2343,17 +2343,18 @@ function bindMinersChart() {
   const showReadout = (index) => {
     if (!readout || !donut) return;
     const item = section.querySelector('.miners-legend [data-miner-slice="' + index + '"]');
-    const link = item?.querySelector('a');
-    const address = link?.title || link?.textContent || '';
+    const label = item ? labelFor(item) : null;
+    const address = label?.getAttribute('data-miner-address') || '';
+    const value = address || label?.textContent || '';
     const pct = item?.querySelector('.miners-pct')?.textContent || '';
     const circle = section.querySelector('.miners-donut circle[data-miner-slice="' + index + '"]');
-    const href = link?.getAttribute('href');
+    const href = address ? '/address/' + encodeURIComponent(address) : '';
     const color = circle?.getAttribute('stroke');
-    readout.textContent = address;
-    readout.title = address;
+    readout.textContent = value;
+    readout.title = value;
     if (href) readout.setAttribute('href', href);
     else readout.removeAttribute('href');
-    readout.hidden = !address;
+    readout.hidden = !value;
     if (color) readout.style.setProperty('--donut-segment-color', color);
     if (pctLabel) pctLabel.textContent = pct;
     donut.classList.add('pct-active');

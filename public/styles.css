@@ -4901,7 +4901,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-block[data-miners-view="pos"] .miners-legend { max-height: none; overflow: visible; }
 .miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
-.miners-legend a { color: var(--text); text-decoration: none; cursor: pointer; }
+.miners-legend .miners-address { color: var(--text); cursor: text; }
 .miners-pos-toggle { padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .miners-pos-toggle:hover, .miners-pos-toggle:focus-visible { color: #4ade80; }
 .miners-legend .miners-count { display: inline-block; width: 10ch; text-align: right; cursor: text; }

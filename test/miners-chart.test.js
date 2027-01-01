@@ -24,7 +24,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(bind.includes('    pinnedIndex = null;\n    clear();'));
   assert.ok(bind.includes("item.querySelector('b').addEventListener('click'"));
   assert.ok(bind.includes("[labelFor(item), item.querySelector('b')]"));
-  assert.ok(bind.includes("item.querySelector('a, button, span:not(.miners-dot)')"));
+  assert.ok(bind.includes("item.querySelector('button, span:not(.miners-dot)')"));
   assert.ok(bind.includes("section.querySelectorAll('[data-miners-mode]')"));
   assert.ok(bind.includes('section.outerHTML = minersSectionHtml(view.blocks, view.windowSize, view.basePath, mode);'));
   assert.ok(bind.includes('event.stopPropagation();'));
@@ -48,7 +48,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   for (const [name, color] of Object.entries(colors)) {
     assert.ok(css.includes(`.miners-legend .is-selected.${name} { color: ${color}; }`));
   }
-  assert.ok(css.includes('.miners-legend a { color: var(--text); text-decoration: none; cursor: pointer; }'));
+  assert.ok(css.includes('.miners-legend .miners-address { color: var(--text); cursor: text; }'));
+  assert.ok(!css.includes('.miners-legend a {'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
   assert.ok(css.includes('.miners-pos-toggle {'));
@@ -88,6 +89,15 @@ test('PoS mode charts every address with compact legend labels and no table', as
     { consensus: 'pos', miner: 'pos-shared', miners: ['pos-shared', 'pos-multi', 'pos-shared'] }
   ];
   const render = mode => vm.runInContext('minersSectionHtml(' + JSON.stringify(blocks) + ', 100, \'/network\', \'' + mode + '\')', context);
+  const assertReadoutMarkup = html => {
+    assert.ok(html.includes('<div class="miners-chart">'));
+    assert.ok(html.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
+    assert.ok(html.includes('<text class="miners-donut-hover-pct"'));
+    const svgEnd = html.indexOf('</svg>');
+    const readoutStart = html.indexOf('<a class="miners-donut-selection"');
+    const legendStart = html.indexOf('<ul class="miners-legend">');
+    assert.ok(svgEnd >= 0 && svgEnd < readoutStart && readoutStart < legendStart);
+  };
   const defaultHtml = render('default');
   assert.ok(defaultHtml.includes('data-miners-view="default"'));
   assert.ok(defaultHtml.includes('<div class="miners-top">'));
@@ -97,13 +107,14 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(defaultHtml.includes('class="miners-pos-toggle" data-miners-mode="pos"'));
   assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
   assert.ok(defaultHtml.includes('compact-pow-a'));
+  assert.ok(defaultHtml.includes('<span class="miners-address" title="pow-a" data-miner-address="pow-a">compact-pow-a</span>'));
   assert.ok(defaultHtml.includes('Unknown miner'));
   assert.ok(!defaultHtml.includes('pos-shared'));
   assert.ok(!defaultHtml.includes('pos-1'));
   assert.ok(defaultHtml.includes('class="miners-donut-label">16</text>'));
-  assert.ok(!defaultHtml.includes('class="miners-chart"'));
-  assert.ok(!defaultHtml.includes('miners-donut-selection'));
-  assert.ok(!defaultHtml.includes('miners-donut-hover-pct'));
+  assertReadoutMarkup(defaultHtml);
+  assert.ok(defaultHtml.includes('class="miners-address"'));
+  assert.ok(!defaultHtml.includes('<a href="/address/'));
   assert.equal([...defaultHtml.matchAll(/<circle data-miner-slice=/g)].length, 4);
 
   const posHtml = render('pos');
@@ -130,19 +141,15 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('miners-details'));
   assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
   assert.ok(posHtml.includes('class="miners-donut-sub">PoS blocks</text>'));
-  assert.ok(posHtml.includes('<div class="miners-chart">'));
-  assert.ok(posHtml.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
-  assert.ok(posHtml.includes('<text class="miners-donut-hover-pct"'));
-  const svgEnd = posHtml.indexOf('</svg>');
-  const readoutStart = posHtml.indexOf('<a class="miners-donut-selection"');
-  const legendStart = posHtml.indexOf('<ul class="miners-legend">');
-  assert.ok(svgEnd >= 0 && svgEnd < readoutStart && readoutStart < legendStart);
+  assertReadoutMarkup(posHtml);
+  assert.ok(!posHtml.includes('<a href="/address/'));
   assert.equal([...posHtml.matchAll(/<circle data-miner-slice=/g)].length, 10);
   assert.ok(!posHtml.includes('class="miners-pos-address"'));
-  assert.ok(posHtml.includes('href="/address/pos-shared" title="pos-shared">compact-pos-shared</a>'));
+  assert.ok(posHtml.includes('<span class="miners-address" title="pos-shared" data-miner-address="pos-shared">compact-pos-shared</span>'));
   for (const address of ['pos-shared', 'pos-multi', 'pos-1', 'pos-2', 'pos-3', 'pos-4', 'pos-5', 'pos-6', 'pos-7', 'pos-8']) {
     assert.ok(posHtml.includes('compact-' + address));
     assert.ok(posHtml.includes('title="' + address + '"'));
+    assert.ok(posHtml.includes('data-miner-address="' + address + '"'));
   }
   const circles = [...posHtml.matchAll(/<circle data-miner-slice="[^"]+"[^>]*>/g)].map(match => match[0]);
   assert.ok(circles.every(circle => circle.includes('r="60"') && circle.includes('stroke-width="32"')));
@@ -201,7 +208,7 @@ test('PoS mode click rerenders the section with the stored blocks and rebinds ha
   assert.ok(stopped);
 });
 
-test('PoS donut hover shows the full address and percentage and click pins the readout', async () => {
+test('main and PoS donut hover shows the full address and percentage and click pins the readout', async () => {
   const appSource = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   const start = appSource.indexOf('function bindMinersChart()');
@@ -252,15 +259,13 @@ test('PoS donut hover shows the full address and percentage and click pins the r
   });
   const items = addresses.map((address, index) => {
     const item = new FakeElement({ dataset: { minerSlice: String(index) } });
-    const link = new FakeElement({ textContent: 'compact-' + address, title: address });
+    const label = new FakeElement({ textContent: 'compact-' + address, title: address });
     const bold = new FakeElement();
     const pct = new FakeElement({ textContent: percentages[index] });
     const dot = new FakeElement({ classes: ['mdot-' + index] });
-    link.setAttribute('href', '/address/' + address);
-    item.link = link;
+    label.setAttribute('data-miner-address', address);
     item.querySelector = selector => ({
-      'a': link,
-      'a, button, span:not(.miners-dot)': link,
+      'button, span:not(.miners-dot)': label,
       'b': bold,
       '.miners-pct': pct,
       '.miners-dot': dot
@@ -339,6 +344,16 @@ test('PoS donut hover shows the full address and percentage and click pins the r
   assertCleared();
   circles[1].emit('pointerenter');
   assertReadout(1);
+  chart.emit('pointerleave');
+  assertCleared();
+  const aggregateLabel = items[0].querySelector('button, span:not(.miners-dot)');
+  aggregateLabel.removeAttribute('data-miner-address');
+  aggregateLabel.textContent = 'PoS';
+  circles[0].emit('pointerenter');
+  assert.equal(readout.textContent, 'PoS');
+  assert.equal(readout.title, 'PoS');
+  assert.equal(readout.hidden, false);
+  assert.equal(readout.getAttribute('href'), null);
   chart.emit('pointerleave');
   assertCleared();
   assert.ok(css.includes('.miners-chart { flex: 0 0 224px; width: 224px; max-width: 100%; }'));
