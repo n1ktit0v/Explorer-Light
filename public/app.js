@@ -2326,6 +2326,7 @@ function bindMinersChart() {
       readout.textContent = '';
       readout.title = '';
       readout.removeAttribute('href');
+      delete readout.dataset.minersMode;
       readout.hidden = true;
       readout.style.removeProperty('--donut-segment-color');
     }
@@ -2347,14 +2348,17 @@ function bindMinersChart() {
     const label = item ? labelFor(item) : null;
     const address = label?.getAttribute('data-miner-address') || '';
     const value = address || label?.textContent || '';
+    const posSummary = item?.classList.contains('miners-pos-summary') === true;
     const pct = item?.querySelector('.miners-pct')?.textContent || '';
     const circle = section.querySelector('.miners-donut circle[data-miner-slice="' + index + '"]');
-    const href = address ? '/address/' + encodeURIComponent(address) : '';
+    const href = address ? '/address/' + encodeURIComponent(address) : (posSummary ? '#miners' : '');
     const color = circle?.getAttribute('stroke');
     readout.textContent = value;
     readout.title = value;
     if (href) readout.setAttribute('href', href);
     else readout.removeAttribute('href');
+    if (posSummary) readout.dataset.minersMode = 'pos';
+    else delete readout.dataset.minersMode;
     readout.hidden = !value;
     if (color) readout.style.setProperty('--donut-segment-color', color);
     if (pctLabel) pctLabel.textContent = pct;
@@ -2395,6 +2399,14 @@ function bindMinersChart() {
   });
   chart?.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'touch') restore();
+  });
+  readout?.addEventListener('click', (event) => {
+    if (readout.dataset.minersMode !== 'pos') return;
+    const toggle = section.querySelector('button[data-miners-mode="pos"]');
+    if (!toggle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
   });
   legendItems.forEach((item) => {
     const index = item.dataset.minerSlice;
