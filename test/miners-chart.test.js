@@ -63,8 +63,9 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-flex { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-overview { display: flex; align-items: flex-start; gap: 36px; flex-wrap: wrap; position: sticky; top: 90px; align-self: start; }'));
-  assert.ok(css.includes('.miners-overview .telemetry-rail { min-height: 224px; align-content: center; }'));
-  assert.ok(css.includes('@media (max-width: 900px) { .miners-overview { position: static; } .miners-overview .telemetry-rail { min-height: 0; } }'));
+  assert.ok(css.includes('.miners-overview .telemetry-rail { position: relative; top: 112px; transform: translateY(-50%); }'));
+  assert.ok(!css.includes('.miners-overview .telemetry-rail { min-height: 224px;'));
+  assert.ok(css.includes('@media (max-width: 900px) { .miners-overview { position: static; } .miners-overview .telemetry-rail { top: 0; transform: none; } }'));
   assert.ok(!css.includes('.miners-top.miners-top-pos'));
   assert.ok(!css.includes('.miners-block[data-miners-view="pos"] .miners-flex'));
   assert.ok(css.includes('.rail-heading {\n  min-height: 48px;'));

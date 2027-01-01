@@ -4843,8 +4843,8 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
 .miners-top .miners-block { margin: 0; }
 .miners-overview { display: flex; align-items: flex-start; gap: 36px; flex-wrap: wrap; position: sticky; top: 90px; align-self: start; }
-.miners-overview .telemetry-rail { min-height: 224px; align-content: center; }
-@media (max-width: 900px) { .miners-overview { position: static; } .miners-overview .telemetry-rail { min-height: 0; } }
+.miners-overview .telemetry-rail { position: relative; top: 112px; transform: translateY(-50%); }
+@media (max-width: 900px) { .miners-overview { position: static; } .miners-overview .telemetry-rail { top: 0; transform: none; } }
 
 .miners-donut-label { fill: var(--text); font: 700 20px var(--mono); }
 .miners-donut-sub { fill: var(--muted); font: 600 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
