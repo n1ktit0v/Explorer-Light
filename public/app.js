@@ -2296,15 +2296,16 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
     '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text></svg>';
   const chart = '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>';
   const legendBlock = '<div class="miners-legend-wrap">' + legendToggle + '<ul class="miners-legend">' + legend.join('') + '</ul></div>';
-  const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '"><div class="miners-flex">' +
-    chart + legendBlock + '</div></div>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
+  const overview = '<div class="miners-overview">' + telemetry + chart + '</div>';
+  const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '"><div class="miners-flex">' +
+    overview + legendBlock + '</div></div>';
   return '<section class="ledger-section miners-section" id="miners">' +
     '<div class="rail-heading miners-heading"><h3>' + (posOnly ? 'PoS Miners' : 'All Miners') + '</h3><small>PoW/PoS · contributors</small></div>' +
-    '<div class="miners-top">' + telemetry + combined + '</div>' +
+    '<div class="miners-top">' + combined + '</div>' +
     '</section>';
 }
 

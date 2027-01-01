@@ -62,8 +62,9 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(!css.includes('.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-flex { display: flex; align-items: flex-start;'));
-  assert.ok(css.includes('.miners-chart, .miners-top .telemetry-rail { position: sticky; top: 90px; align-self: start; }'));
-  assert.ok(css.includes('@media (max-width: 900px) { .miners-chart, .miners-top .telemetry-rail { position: static; } }'));
+  assert.ok(css.includes('.miners-overview { display: flex; align-items: flex-start; gap: 36px; flex-wrap: wrap; position: sticky; top: 90px; align-self: start; }'));
+  assert.ok(css.includes('.miners-overview .telemetry-rail { min-height: 224px; align-content: center; }'));
+  assert.ok(css.includes('@media (max-width: 900px) { .miners-overview { position: static; } .miners-overview .telemetry-rail { min-height: 0; } }'));
   assert.ok(!css.includes('.miners-top.miners-top-pos'));
   assert.ok(!css.includes('.miners-block[data-miners-view="pos"] .miners-flex'));
   assert.ok(css.includes('.rail-heading {\n  min-height: 48px;'));
@@ -82,7 +83,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
     esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;'),
     compactHash: value => 'compact-' + value,
     number: value => String(value),
-    telemetryRail: () => '',
+    telemetryRail: () => '<section class="telemetry-rail">telemetry</section>',
     minersView: null
   });
   vm.runInContext(app.slice(start, end), context);
@@ -100,9 +101,12 @@ test('PoS mode charts every address with compact legend labels and no table', as
     assert.ok(html.includes('<div class="miners-chart">'));
     assert.ok(html.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
     assert.ok(html.includes('<text class="miners-donut-hover-pct"'));
+    const overviewStart = html.indexOf('<div class="miners-overview">');
+    const telemetryStart = html.indexOf('<section class="telemetry-rail">');
     const svgEnd = html.indexOf('</svg>');
     const readoutStart = html.indexOf('<a class="miners-donut-selection"');
     const legendStart = html.indexOf('<ul class="miners-legend">');
+    assert.ok(overviewStart >= 0 && overviewStart < telemetryStart && telemetryStart < svgEnd);
     assert.ok(svgEnd >= 0 && svgEnd < readoutStart && readoutStart < legendStart);
   };
   const assertLegendToggle = (html, mode, label) => {
