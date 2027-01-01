@@ -2303,7 +2303,7 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
   return '<section class="ledger-section miners-section" id="miners">' +
-    '<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>' +
+    '<div class="rail-heading miners-heading"><h3>' + (posOnly ? 'PoS Miners' : 'Miners') + '</h3><small>PoW/PoS · contributors</small></div>' +
     '<div class="miners-top">' + telemetry + combined + '</div>' +
     '</section>';
 }
