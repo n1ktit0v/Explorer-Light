@@ -4904,7 +4904,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-details-table { width: 100%; border-collapse: collapse; font: 12px/1.5 var(--mono); }
 .miners-details-table th, .miners-details-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .miners-details-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-solid); color: var(--muted); }
-.miners-details-table td:first-child { white-space: nowrap; }
+.miners-details-table th:nth-child(2), .miners-details-table .miners-detail-count { text-align: right; white-space: nowrap; }
 .miners-details-table a { color: var(--text); }
 .miners-detail-address { overflow-wrap: anywhere; word-break: break-all; }
 .miners-detail-missing { color: var(--muted); }

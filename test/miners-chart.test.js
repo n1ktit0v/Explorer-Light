@@ -55,7 +55,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-detail-address { overflow-wrap: anywhere;'));
 });
 
-test('PoS details list every block and address without changing the summary ring', async () => {
+test('PoS details list every address without block rows or changing the summary ring', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = app.indexOf('function minerAddresses(');
   const end = app.indexOf('function bindMinersChart()', start);
@@ -73,7 +73,8 @@ test('PoS details list every block and address without changing the summary ring
     { consensus: 'pos', height: 101, hash: 'hash-101', miner: 'pos-a', miners: ['pos-a', 'pos-b', 'pos-a'] },
     { consensus: 'pos', height: 102, hash: 'hash-102', miner: 'pos-b', miners: ['pos-b'] },
     { consensus: 'pos', height: 103, hash: 'hash-103', miner: 'pos-c' },
-    { consensus: 'pos', height: 104, hash: 'hash-104', miner: null, miners: [] }
+    { consensus: 'pos', height: 104, hash: 'hash-104', miner: null, miners: [] },
+    { consensus: 'pos', height: 105, hash: 'hash-105', miner: 'pos-d', miners: ['pos-d', 'pos-e', 'pos-f', 'pos-g', 'pos-h', 'pos-i', 'pos-j'] }
   ];
   const html = vm.runInContext('minersSectionHtml(' + JSON.stringify(blocks) + ', 100, \'/network\')', context);
   const detailsStart = html.indexOf('<section class="miners-details"');
@@ -82,25 +83,29 @@ test('PoS details list every block and address without changing the summary ring
   const details = html.slice(detailsStart);
   assert.ok(main.includes('Other PoW (2)'));
   assert.ok(main.includes('Unknown miner'));
-  assert.ok(main.includes('PoS · 4 blocks'));
+  assert.ok(main.includes('PoS · 5 blocks'));
   assert.ok(!main.includes('pos-a'));
   assert.ok(!main.includes('pos-b'));
   assert.ok(!main.includes('pos-c'));
-  assert.ok(!main.includes('Address data unavailable'));
+  assert.ok(!main.includes('without address data'));
   assert.equal([...main.matchAll(/<circle data-miner-slice=/g)].length, 11);
   assert.ok(details.includes('id="pos-miner-details" hidden'));
   assert.ok(details.includes('data-miners-details-close'));
-  assert.ok(details.includes('4 PoS blocks in the selected window'));
+  assert.ok(details.includes('PoS address details'));
+  assert.ok(html.includes('aria-label="Show PoS address details"'));
+  assert.ok(details.includes('10 addresses · 5 PoS blocks in the selected window'));
+  assert.ok(details.includes('1 block without address data'));
+  assert.ok(details.includes('<th>Address</th><th>Blocks</th>'));
+  assert.ok(!details.includes('/block/'));
   const body = details.split('<tbody>')[1].split('</tbody>')[0];
-  assert.equal([...body.matchAll(/<tr>/g)].length, 4);
-  for (const hash of ['hash-101', 'hash-102', 'hash-103', 'hash-104']) assert.ok(details.includes('/block/' + hash));
+  assert.equal([...body.matchAll(/<tr>/g)].length, 10);
+  assert.equal([...body.matchAll(/class="miners-detail-address"/g)].length, 10);
   const firstRow = body.split('</tr>')[0];
-  assert.equal([...firstRow.matchAll(/class="miners-detail-address"/g)].length, 2);
-  assert.ok(firstRow.includes('pos-a'));
   assert.ok(firstRow.includes('pos-b'));
-  assert.ok(!firstRow.includes('pos-c'));
-  assert.ok(details.includes('pos-c'));
-  assert.ok(details.includes('Address data unavailable'));
+  assert.ok(firstRow.includes('class="miners-detail-count">2</td>'));
+  for (const address of ['pos-a', 'pos-b', 'pos-c', 'pos-d', 'pos-e', 'pos-f', 'pos-g', 'pos-h', 'pos-i', 'pos-j']) {
+    assert.ok(details.includes(address));
+  }
   assert.ok(!details.includes('Unknown PoS miner'));
   assert.ok(!details.includes('Other PoS'));
 });
@@ -146,6 +151,7 @@ test('PoS details toggle preserves the main ring and supports Close', async () =
   listeners.toggle(openEvent);
   assert.equal(details.hidden, false);
   assert.equal(attributes['aria-expanded'], 'true');
+  assert.equal(toggle.title, 'Hide PoS address details');
   assert.equal(section.outerHTML, 'summary-ring');
   assert.ok(openEvent.prevented);
   assert.ok(openEvent.stopped);
@@ -153,6 +159,7 @@ test('PoS details toggle preserves the main ring and supports Close', async () =
   listeners.close(closeEvent);
   assert.equal(details.hidden, true);
   assert.equal(attributes['aria-expanded'], 'false');
+  assert.equal(toggle.title, 'Show PoS address details');
   assert.equal(section.outerHTML, 'summary-ring');
   assert.ok(focused);
   assert.ok(closeEvent.prevented);

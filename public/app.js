@@ -2238,18 +2238,23 @@ function minerAddressLink(address) {
 
 function minersDetailsHtml(blocks) {
   const pos = blocks.filter((block) => block.consensus === 'pos');
-  const rows = pos.map((block) => {
+  const minerMap = new Map();
+  let missing = 0;
+  for (const block of pos) {
     const addresses = minerAddresses(block);
-    const height = block.height ?? '—';
-    const hash = block.hash || height;
-    const blockLink = '<a href="/block/' + encodeURIComponent(String(hash)) + '">' + esc(height) + '</a>';
-    const addressList = addresses.length ? addresses.map(minerAddressLink).join(', ') : '<span class="miners-detail-missing">Address data unavailable</span>';
-    return '<tr><td>' + blockLink + '</td><td>' + addressList + '</td></tr>';
-  }).join('');
+    if (!addresses.length) {
+      missing += 1;
+      continue;
+    }
+    for (const address of addresses) minerMap.set(address, (minerMap.get(address) || 0) + 1);
+  }
+  const miners = [...minerMap.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const rows = miners.map(([address, count]) => '<tr><td>' + minerAddressLink(address) + '</td><td class="miners-detail-count">' + count + '</td></tr>').join('');
+  const missingNote = missing ? ' \u00b7 <span class="miners-detail-missing">' + missing + (missing === 1 ? ' block' : ' blocks') + ' without address data</span>' : '';
   return '<section class="miners-details" id="pos-miner-details" hidden>' +
-    '<div class="miners-details-head"><h4>PoS block details</h4><button type="button" class="miners-details-close" data-miners-details-close>Close</button></div>' +
-    '<p>' + pos.length + ' PoS blocks in the selected window · every recognized coinstake address</p>' +
-    '<div class="miners-details-scroll"><table class="miners-details-table"><thead><tr><th>Block</th><th>Addresses</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="miners-details-head"><h4>PoS address details</h4><button type="button" class="miners-details-close" data-miners-details-close>Close</button></div>' +
+    '<p>' + miners.length + ' addresses · ' + pos.length + ' PoS blocks in the selected window' + missingNote + '</p>' +
+    '<div class="miners-details-scroll"><table class="miners-details-table"><thead><tr><th>Address</th><th>Blocks</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '</section>';
 }
 
@@ -2288,7 +2293,7 @@ function minersSectionHtml(blocks, windowSize, basePath) {
     acc += pct;
   };
   const slices = [];
-  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-pos"></span><button type="button" class="miners-details-toggle" data-miners-details-toggle aria-expanded="false" aria-controls="pos-miner-details" aria-label="Show PoS block details" title="Show PoS block details">PoS</button><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
+  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-pos"></span><button type="button" class="miners-details-toggle" data-miners-details-toggle aria-expanded="false" aria-controls="pos-miner-details" aria-label="Show PoS address details" title="Show PoS address details">PoS</button><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
@@ -2379,7 +2384,7 @@ function bindMinersChart() {
     if (!details || !detailsToggle) return;
     details.hidden = !open;
     detailsToggle.setAttribute('aria-expanded', String(open));
-    const label = open ? 'Hide PoS block details' : 'Show PoS block details';
+    const label = open ? 'Hide PoS address details' : 'Show PoS address details';
     detailsToggle.setAttribute('aria-label', label);
     detailsToggle.title = label;
   };
