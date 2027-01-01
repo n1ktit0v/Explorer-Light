@@ -58,11 +58,11 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.equal(context.ipMatchesCidr('::1', '::/0'), true);
   assert.equal(context.ipMatchesCidr('127.0.0.1', '::/0'), false);
 
-  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 - googlebot');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 [googlebot]');
   assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 [42 node]');
   assert.equal(context.requestLogIp('203.0.113.10'), '203.0.113.10');
   context.peerIps.add('66.249.64.224');
-  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 - googlebot,[42 node]');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 [googlebot],[42 node]');
 
   const metadata = context.requestLogMetadata({ headers: {
     'user-agent': 'Googlebot/2.1 "test"\nHTTP 500',
@@ -232,7 +232,7 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(googlebot.status, 404);
     await googlebot.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 - googlebot ua="Googlebot/2.1 (+http://www.google.com/bot.html)" ref="https://example.org/block/abc"'),
+      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 [googlebot] ua="Googlebot/2.1 (+http://www.google.com/bot.html)" ref="https://example.org/block/abc"'),
       'Googlebot request log was not written'
     );
 

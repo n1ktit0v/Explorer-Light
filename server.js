@@ -611,10 +611,9 @@ const googlebotIpMatcher = createIpMatcher(config.http.googlebotCidrs || []);
 function requestLogIp(value) {
   const ip = normalizeRequestIp(value) || String(value || 'unknown');
   const tags = [];
-  if (googlebotIpMatcher(ip)) tags.push('googlebot');
+  if (googlebotIpMatcher(ip)) tags.push('[googlebot]');
   if (peerIps.has(ip)) tags.push('[42 node]');
-  const suffix = tags.map(tag => tag === '[42 node]' ? tag : '- ' + tag).join(',');
-  return ip + (suffix ? ' ' + suffix : '');
+  return ip + (tags.length ? ' ' + tags.join(',') : '');
 }
 
 function requestLogHeader(value, maxLength) {
