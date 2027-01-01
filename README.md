@@ -387,7 +387,8 @@ Database-dependent legacy routes that cannot be reproduced faithfully without re
 
 ### Network map
 
-- `/node-map` provides a global map of the peers currently connected to this Explorer-Light Core node through `getpeerinfo`.
+- `/node-map` provides a global map of the peers currently connected to this Explorer-Light Core node through `getpeerinfo`, plus remembered offline peers for 12 hours.
+- `/network` includes the same live and remembered offline peers in **Peers and versions**. Live snapshots refresh every 15 minutes; `/api/peers` remains a live-only compatibility endpoint.
 - Node locations are approximate IP-geolocation results only; exact operator locations are not exposed.
 - IP geolocation runs server-side, is cached, and is never requested directly from visitors' browsers.
 - The public API is `/api/v1/network-map`.

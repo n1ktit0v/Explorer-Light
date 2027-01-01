@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 test('peer donut and version rows pin selections and clear on blank clicks', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
@@ -32,4 +33,51 @@ test('peer donut and version rows pin selections and clear on blank clicks', asy
   assert.ok(css.includes('.peer-chart-selection[hidden] { display: block; visibility: hidden; }'));
   assert.ok(css.includes('.peer-chart-selection.is-current { color: #4ade80; }'));
   assert.ok(css.includes('.peer-chart-selection.is-outdated { color: #ff7a59; }'));
+});
+
+
+test('offline peer rows show last seen without addnode while live rows keep connection actions', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function peerConnectionHtml(peer)');
+  const end = app.indexOf('async function renderNetworkHealth()', start);
+  const context = vm.createContext({
+    esc: value => String(value),
+    copyButton: (value, label) => '<button data-command="' + value + '">' + label + '</button>',
+    offlinePeer: { address: '5.6.7.8:4242', offline: true, lastSeen: 1700000000000 },
+    liveOutbound: { address: '1.2.3.4:4242', offline: false, inbound: false },
+    liveInbound: { address: '9.8.7.6:4242', offline: false, inbound: true }
+  });
+  vm.runInContext(app.slice(start, end), context);
+
+  const offline = vm.runInContext('peerConnectionHtml(offlinePeer)', context);
+  assert.match(offline, /Offline/);
+  assert.match(offline, /last seen/);
+  assert.doesNotMatch(offline, /addnode|<button/);
+  const outbound = vm.runInContext('peerConnectionHtml(liveOutbound)', context);
+  assert.match(outbound, /Outbound/);
+  assert.match(outbound, /addnode=1\.2\.3\.4:4242/);
+  const inbound = vm.runInContext('peerConnectionHtml(liveInbound)', context);
+  assert.match(inbound, /Inbound/);
+  assert.doesNotMatch(inbound, /addnode|<button/);
+
+  const renderStart = app.indexOf('async function renderNetworkHealth()');
+  const renderEnd = app.indexOf('async function renderMovements()', renderStart);
+  const render = app.slice(renderStart, renderEnd);
+  assert.ok(render.includes('const offlineCount = peers.filter(peer => peer.offline).length;'));
+  assert.ok(render.includes("peer.offline ? ' peer-offline' : ''"));
+  assert.ok(render.includes('offline peers shown for 12 hours'));
+  assert.ok(css.includes('.peer-tools-row.peer-offline'));
+  assert.ok(css.includes('.peer-offline-label'));
+});
+
+
+test('network peers API and background refresh use the remembered snapshot', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const routeStart = server.indexOf("if (path === '/api/v1/network/peers')");
+  const routeEnd = server.indexOf("if (path === '/api/v1/market-price')", routeStart);
+  const route = server.slice(routeStart, routeEnd);
+  assert.ok(route.includes('const snapshot = await peerSnapshotWithMemory();'));
+  assert.ok(route.includes('Offline peers remain visible for 12 hours.'));
+  assert.ok(server.includes('function refreshPeerIps() {\n  return peerSnapshotWithMemory().catch(error => {'));
 });

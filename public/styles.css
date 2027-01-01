@@ -10562,6 +10562,8 @@ body[data-page="addresses"] .ledger-header .address-qr { margin: 0; }
 .input-detail-row, .peer-tools-row, .movement-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 4px; border-bottom: 1px solid var(--line); }
 .input-detail-row > div { overflow-wrap: anywhere; min-width: 0; }
 .peer-tools-row code, .movement-row code { overflow-wrap: anywhere; }
+.peer-tools-row.peer-offline { opacity: .6; }
+.peer-offline-label { color: #94a3b8; font: 600 11px var(--mono); text-transform: uppercase; }
 .peer-isp { color: var(--muted, #8fa3ad); font-size: 12px; overflow-wrap: anywhere; }
 .peer-flag { border-radius: 2px; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
 .map-detail-flag { width: 24px; height: 18px; vertical-align: -4px; margin-right: 8px; }

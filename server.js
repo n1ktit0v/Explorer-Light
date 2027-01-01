@@ -1168,7 +1168,7 @@ function mapNodeStatus(node, view) {
   return 'offline';
 }
 
-// Peers that drop off the live peer list stay on the map for 12 hours as dimmed offline pins.
+// Peers that drop off the live peer list stay in network views for 12 hours as offline rows and dimmed map pins.
 const PEER_MEMORY_MS = 12 * 60 * 60 * 1000;
 const peerMemoryFile = path.join(path.dirname(config.markets.historyFile), 'network-peers.json');
 
@@ -1212,11 +1212,23 @@ async function mergeRememberedPeers(currentPeers) {
   return [...currentPeers, ...offline];
 }
 
-async function networkMapData() {
-  const normalizedView = 'peers';
+async function peerSnapshotWithMemory() {
   const snapshot = await peerSnapshot();
   const livePeers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
-  const peers = (await mergeRememberedPeers(livePeers)).filter(peer => !isLoopbackPeer(peer));
+  const items = (await mergeRememberedPeers(livePeers)).filter(peer => !isLoopbackPeer(peer));
+  return {
+    ...snapshot,
+    uniqueIpCount: new Set(items.map(peer => serviceHost(peer.address)).filter(Boolean)).size,
+    offlineCount: items.filter(peer => peer.offline).length,
+    offlineMemoryMs: PEER_MEMORY_MS,
+    items
+  };
+}
+
+async function networkMapData() {
+  const normalizedView = 'peers';
+  const snapshot = await peerSnapshotWithMemory();
+  const peers = snapshot.items;
   const nodes = peers.map((peer) => ({
     id: peer.address,
     service: peer.address,
@@ -1296,7 +1308,7 @@ async function currentPeers() {
 }
 
 function refreshPeerIps() {
-  return peerSnapshot().catch(error => {
+  return peerSnapshotWithMemory().catch(error => {
     console.warn('Peer IP snapshot unavailable:', error.message);
   });
 }
@@ -3966,7 +3978,7 @@ async function handlePublicApi(req, res, url) {
   }
 
   if (path === '/api/v1/network/peers') {
-    const snapshot = await peerSnapshot();
+    const snapshot = await peerSnapshotWithMemory();
     const hosts = [...new Set(snapshot.items.map(peer => serviceHost(peer.address)).filter(Boolean))];
     const geoByIp = await geolocateIps(hosts);
     const items = snapshot.items.map(peer => ({
@@ -3977,7 +3989,7 @@ async function handlePublicApi(req, res, url) {
       ...snapshot,
       items,
       current: false,
-      note: '42-coin Core connection snapshot, refreshed every 15 minutes. Multiple connections can share an IP address.'
+      note: '42-coin Core connection snapshot, refreshed every 15 minutes. Offline peers remain visible for 12 hours. Multiple connections can share an IP address.'
     });
   }
 

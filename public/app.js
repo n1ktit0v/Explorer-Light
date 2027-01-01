@@ -3894,6 +3894,14 @@ function networkTrendChart(items, field, title, format, secondField) {
     '<div class="chart-range"><span>' + esc(new Date(minTime * 1000).toLocaleString()) + '</span><span>' + esc(new Date(maxTime * 1000).toLocaleString()) + '</span></div></section>';
 }
 
+function peerConnectionHtml(peer) {
+  if (peer.offline) {
+    const lastSeen = Number(peer.lastSeen);
+    return '<span class="peer-offline-label">Offline' + (Number.isFinite(lastSeen) && lastSeen > 0 ? ' · last seen ' + esc(new Date(lastSeen).toLocaleString()) : '') + '</span>';
+  }
+  return '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '');
+}
+
 async function renderNetworkHealth() {
   renderLoading('Reading network observations');
   const days = [1,7,30].includes(Number(new URLSearchParams(location.search).get('days'))) ? Number(new URLSearchParams(location.search).get('days')) : 7;
@@ -3908,6 +3916,8 @@ async function renderNetworkHealth() {
     const host = peer.address?.startsWith('[') ? peer.address.slice(0, peer.address.indexOf(']') + 1) : peer.address?.split(':')[0];
     return [host || peer.address, peer];
   })).values()];
+  const offlineCount = peers.filter(peer => peer.offline).length;
+  const onlineCount = peers.length - offlineCount;
   document.title = 'Network health · 42-coin Explorer'; setRpcState('online', 'Core online');
   app.innerHTML = ledgerHeader('NETWORK', 'Network health', 'Observed hashrate, difficulty, miners and current peer connections') +
     '<nav class="rail-pagination network-range-nav"><a href="/network?days=1">24 hours</a><a href="/network?days=7">7 days</a><a href="/network?days=30">30 days</a></nav>' +
@@ -3915,8 +3925,8 @@ async function renderNetworkHealth() {
     '<p class="network-note">' + number(history.items.length) + ' observations · sampled every five minutes · gaps remain visible · ' + days + '-day window</p>' +
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
     '<section class="peer-panel">' +
-    '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(snapshot.count) + ' connections · grouped by client version') + '</div>' +
-    '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for outbound peers.</p>' +
+    '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(onlineCount) + ' online · ' + number(offlineCount) + ' offline · ' + number(snapshot.count) + ' live connections · grouped by client version') + '</div>' +
+    '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for live outbound peers. Offline peers remain visible for 12 hours.</p>' +
     (() => {
       const groups = new Map();
       for (const peer of peers) {
@@ -3929,10 +3939,11 @@ async function renderNetworkHealth() {
       const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ade80' : '#ff7a59';
       const groupsHtml = sortedGroups.map(([version, list], segIndex) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
+        const offlineInGroup = list.filter(peer => peer.offline).length;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
         return '<section class="peer-version-group"><div class="peer-version-head" data-peer-seg="' + segIndex + '">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">Show</button>' +
-        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version)) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version)) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + (offlineInGroup ? ' · ' + number(offlineInGroup) + ' offline' : '') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
@@ -3941,10 +3952,9 @@ async function renderNetworkHealth() {
             ? '<img class="peer-flag" src="https://flagcdn.com/16x12/' + countryCode + '.png" alt="' + esc(countryCode.toUpperCase()) + '" width="16" height="12" loading="lazy">'
             : '';
           const provider = peer.geo ? [peer.geo.isp, peer.geo.asn ? 'AS' + peer.geo.asn : null].filter(Boolean).join(' · ') : '';
-          return '<div class="peer-tools-row"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
+          return '<div class="peer-tools-row' + (peer.offline ? ' peer-offline' : '') + '"><code>' + esc(peer.address) + '</code><span>protocol ' + number(peer.version) + '</span>' +
             (location ? '<span>' + esc(location) + '</span>' : '') + (flag || '') +
-            (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') +
-            '<span>' + (peer.inbound ? 'Inbound' : 'Outbound') + '</span>' + (!peer.inbound ? copyButton('addnode=' + peer.address, 'addnode command') : '') + '</div>';
+            (provider ? '<span class="peer-isp">' + esc(provider) + '</span>' : '') + peerConnectionHtml(peer) + '</div>';
         }).join('') +
         '</div></section>';
       }).join('');
@@ -3973,7 +3983,7 @@ async function renderNetworkHealth() {
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + '<div class="peer-chart-selection" aria-live="polite" hidden></div></aside></div>' +
-        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 15 minutes.</p>' +
+        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
   bindMinersChart();
