@@ -122,6 +122,14 @@ test('home rhythm time markers use their block consensus badge colors', async ()
   });
   const markup = vm.runInContext(app.slice(start, end) + '\nrhythmTimes', context);
   assert.equal(markup, '<span class="rhythm-time rhythm-pow">6m</span><span class="rhythm-time rhythm-pos">1h</span>');
-  assert.match(css, /\.rhythm-time\.rhythm-pos\s*\{[^}]*color: #8fd6a0;/s);
-  assert.match(css, /\.rhythm-time\.rhythm-pow\s*\{[^}]*color: #e0a08f;/s);
+  assert.match(css, /\.rhythm-time\.rhythm-pos\s*\{[^}]*color: #00bc8c;/s);
+  assert.match(css, /\.rhythm-time\.rhythm-pow\s*\{[^}]*color: #ff8f9b;/s);
+  const posBadge = css.match(/\.tape-consensus\.tape-pos\s*\{([^}]*)\}/s)?.[1] || '';
+  const powBadge = css.match(/\.tape-consensus\.tape-pow\s*\{([^}]*)\}/s)?.[1] || '';
+  assert.ok(posBadge.includes('color: #00bc8c'));
+  assert.ok(posBadge.includes('border-color: rgba(0, 188, 140, .45)'));
+  assert.ok(powBadge.includes('color: #ff8f9b'));
+  assert.ok(powBadge.includes('border-color: rgba(255, 143, 155, .45)'));
+  assert.ok(css.includes('.telemetry-trend-up { color: #00bc8c; }'));
+  assert.ok(css.includes('.telemetry-trend-down { color: #ff8f9b; }'));
 });

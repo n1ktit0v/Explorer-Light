@@ -4643,11 +4643,11 @@ tbody tr:hover {
 }
 
 .rhythm-time.rhythm-pos {
-  color: #8fd6a0;
+  color: #00bc8c;
 }
 
 .rhythm-time.rhythm-pow {
-  color: #e0a08f;
+  color: #ff8f9b;
 }
 
 .rhythm-tick {
@@ -4979,13 +4979,13 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 }
 
 .tape-consensus.tape-pos {
-  color: #8fd6a0;
-  border-color: rgba(120, 200, 140, .45);
+  color: #00bc8c;
+  border-color: rgba(0, 188, 140, .45);
 }
 
 .tape-consensus.tape-pow {
-  color: #e0a08f;
-  border-color: rgba(224, 130, 105, .45);
+  color: #ff8f9b;
+  border-color: rgba(255, 143, 155, .45);
 }
 
 .ledger-actions .tape-consensus {
@@ -5166,8 +5166,8 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
   padding: 2px 6px;
   border-radius: 3px;
 }
-.tx-badge.txin, .tx-badge.pos { color: #8fd6a0; }
-.tx-badge.txout, .tx-badge.pow { color: #e0a08f; }
+.tx-badge.txin, .tx-badge.pos { color: #00bc8c; }
+.tx-badge.txout, .tx-badge.pow { color: #ff8f9b; }
 .tx-badge.tx { color: var(--green); }
 
 .ledger-empty,
@@ -7170,11 +7170,11 @@ body::after {
 }
 
 .recent-tx-kind.is-pos {
-  color: #8fd6a0;
+  color: #00bc8c;
 }
 
 .recent-tx-kind.is-pow {
-  color: #e0a08f;
+  color: #ff8f9b;
 }
 
 .recent-tx-id {
