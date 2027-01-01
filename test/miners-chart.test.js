@@ -53,11 +53,11 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-mode-bar {'));
   assert.ok(css.includes('.miners-mode-reset {'));
   assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: 420px; overflow-y: auto;'));
-  assert.ok(css.includes('.miners-pos-address {'));
+  assert.ok(!css.includes('.miners-pos-address'));
   assert.ok(!css.includes('.miners-details'));
 });
 
-test('PoS mode charts and lists every address without a table or grouping', async () => {
+test('PoS mode charts every address with compact legend labels and no table', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const start = app.indexOf('function minersSectionHtml(');
   const end = app.indexOf('function bindMinersChart()', start);
@@ -109,10 +109,11 @@ test('PoS mode charts and lists every address without a table or grouping', asyn
   assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
   assert.ok(posHtml.includes('class="miners-donut-sub">PoS blocks</text>'));
   assert.equal([...posHtml.matchAll(/<circle data-miner-slice=/g)].length, 10);
-  assert.equal([...posHtml.matchAll(/class="miners-pos-address"/g)].length, 10);
-  assert.ok(posHtml.includes('class="miners-pos-address" href="/address/pos-shared" title="pos-shared">pos-shared</a>'));
+  assert.ok(!posHtml.includes('class="miners-pos-address"'));
+  assert.ok(posHtml.includes('href="/address/pos-shared" title="pos-shared">compact-pos-shared</a>'));
   for (const address of ['pos-shared', 'pos-multi', 'pos-1', 'pos-2', 'pos-3', 'pos-4', 'pos-5', 'pos-6', 'pos-7', 'pos-8']) {
-    assert.ok(posHtml.includes(address));
+    assert.ok(posHtml.includes('compact-' + address));
+    assert.ok(posHtml.includes('title="' + address + '"'));
   }
   const circles = [...posHtml.matchAll(/<circle data-miner-slice="[^"]+"[^>]*>/g)].map(match => match[0]);
   assert.ok(circles.every(circle => circle.includes('r="60"') && circle.includes('stroke-width="32"')));

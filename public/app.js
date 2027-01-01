@@ -2279,10 +2279,8 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   topMiners.forEach(([addr, cnt], i) => {
     const pct = cnt / total;
     const color = palette[i % palette.length];
-    const addressClass = posOnly ? ' class="miners-pos-address"' : '';
-    const addressLabel = posOnly ? esc(addr) : esc(compactHash(addr));
     slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><a' + addressClass + ' href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + addressLabel + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
+      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
   });
   const consensusLabel = posOnly ? 'PoS' : 'PoW';
   if (otherMiners > 0) slices.push({ pct: otherMiners / total, stroke: '#6b7f76', dot: 'mdot-other', title: 'Other ' + consensusLabel + ' miners \u00b7 ' + otherMiners + ' blocks',
