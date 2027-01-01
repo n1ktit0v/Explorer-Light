@@ -275,6 +275,12 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`ADDRESS_INDEX_API_ENABLED\` | \`true\` | Fall back to the public eIquidus address index (eiquidus.42-coin.org) when Core has no addressindex |
 | \`ADDRESS_INDEX_API_BASE\` | \`https://eiquidus.42-coin.org\` | External eIquidus explorer base used for address balance/history fallback |
 | \`ADDRESS_SCAN_ENABLED\` | \`true\` | Enable public scantxoutset fallbacks on an isolated single-worker RPC client; set false to disable scans |
+| \`ADDRESS_SCAN_RPC_PROTOCOL\` | Main RPC protocol | Optional dedicated scan RPC protocol |
+| \`ADDRESS_SCAN_RPC_HOST\` | Main RPC host | Dedicated scan RPC host; required together with the port when configuring a separate endpoint |
+| \`ADDRESS_SCAN_RPC_PORT\` | Main RPC port | Dedicated scan RPC port; required together with the host when configuring a separate endpoint |
+| \`ADDRESS_SCAN_RPC_USER\` | Main RPC username | Optional scan RPC username; set together with the scan password |
+| \`ADDRESS_SCAN_RPC_PASSWORD\` | Main RPC password | Optional scan RPC password; set together with the scan username |
+| \`ADDRESS_SCAN_RPC_COOKIE_FILE\` | Main RPC cookie path | Optional scan RPC cookie path; overrides inherited scan username/password authentication |
 | \`ADDRESS_SCAN_MAX_QUEUE\` | \`32\` | Maximum scans waiting for the isolated worker; overflow fails fast with RPC_BUSY |
 | \`ADDRESS_SCAN_QUEUE_TIMEOUT_MS\` | \`180000\` | Maximum time a scan may wait for the isolated worker |
 | \`ADDRESS_SCAN_CACHE_MS\` | \`300000\` | Cache lifetime for successful address and P2PK UTXO scan results |
@@ -293,7 +299,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`AI_MAX_BODY_BYTES\` | \`32768\` | AI query body limit |
 | \`AI_MARKET_PRICE_URL\` | empty | Optional trusted JSON market endpoint |
 
-Explicit RPC credentials override cookie authentication.
+Explicit RPC credentials override cookie authentication. `ADDRESS_SCAN_RPC_*` settings apply only to the isolated UTXO scan client; light RPC requests continue to use `RPC_*`. Without scan overrides, the scan client inherits the main endpoint and authentication. Configure the scan host and port together, and use either a complete scan username/password pair or a scan cookie file to override inherited authentication.
 
 ### Client IP request logs
 
@@ -333,7 +339,7 @@ The included \`deploy/\` examples provide a local systemd service and nginx reve
 - Keep Explorer Light bound to \`127.0.0.1\` when nginx is on the same server.
 - When Cloudflare connects directly, restrict the Explorer port to the official Cloudflare CIDRs.
 - Keep 42-coin RPC bound to localhost.
-- Do not expose RPC port \`2121\` publicly.
+- Do not expose RPC ports publicly, including \`2121\` and any dedicated scan RPC port.
 - Put HTTPS and any public rate limiting in front of Explorer Light at nginx.
 - Do not add RPC credentials to frontend JavaScript.
 

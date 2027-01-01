@@ -18,13 +18,17 @@ async function close(server) {
   await new Promise(resolve => server.close(resolve));
 }
 
-test('address scans are isolated from light RPC and concurrent scans fail fast', async () => {
+test('address scans use a dedicated RPC endpoint and remain isolated from light RPC', async () => {
   const addressA = '9QEnUA3JnXaFXCAjm6fC2naraT6otg6jmV';
   const addressB = 'yaDfcdCupB1T5YoVRjYr8fXCvB8U5AuNX8';
   const peerMethods = new Set();
   const pendingScans = [];
+  const mainAuthHeaders = [];
+  const scanAuthHeaders = [];
   let scanAttempts = 0;
+  let mainScanAttempts = 0;
   const core = http.createServer(async (req, res) => {
+    mainAuthHeaders.push(req.headers.authorization);
     let body = '';
     for await (const chunk of req) body += chunk;
     const payload = JSON.parse(body);
@@ -43,13 +47,27 @@ test('address scans are isolated from light RPC and concurrent scans fail fast',
     if (payload.method === 'getblockcount') return reply(200);
     if (payload.method === 'getblockhash') return reply('hash-200');
     if (payload.method === 'scantxoutset') {
-      scanAttempts++;
-      pendingScans.push({ payload, response: res });
-      return;
+      mainScanAttempts++;
+      return reply(null, { code: -32601, message: 'Unexpected main RPC scan' });
     }
     reply(null, { code: -32601, message: 'Method not found' });
   });
   const corePort = await listen(core);
+
+  const replica = http.createServer(async (req, res) => {
+    scanAuthHeaders.push(req.headers.authorization);
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const payload = JSON.parse(body);
+    const reply = (result, error = null) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: payload.id, result, error }));
+    };
+    if (payload.method !== 'scantxoutset') return reply(null, { code: -32601, message: 'Unexpected replica RPC method' });
+    scanAttempts++;
+    pendingScans.push({ payload, response: res });
+  });
+  const replicaPort = await listen(replica);
 
   const external = http.createServer((req, res) => {
     if (req.url === '/richlist') {
@@ -84,14 +102,19 @@ test('address scans are isolated from light RPC and concurrent scans fail fast',
       PORT: String(port),
       RPC_HOST: '127.0.0.1',
       RPC_PORT: String(corePort),
-      RPC_USER: 'test',
-      RPC_PASSWORD: 'test',
+      RPC_USER: 'main-user',
+      RPC_PASSWORD: 'main-password',
       RPC_TIMEOUT_MS: '1000',
       RPC_QUEUE_TIMEOUT_MS: '1000',
       RPC_MAX_CONCURRENT: '4',
       RPC_MAX_QUEUE: '16',
       ADDRESS_SCAN_ENABLED: 'true',
       ADDRESS_SCAN_MAX_QUEUE: '0',
+      ADDRESS_SCAN_RPC_PROTOCOL: 'http',
+      ADDRESS_SCAN_RPC_HOST: '127.0.0.1',
+      ADDRESS_SCAN_RPC_PORT: String(replicaPort),
+      ADDRESS_SCAN_RPC_USER: 'scan-user',
+      ADDRESS_SCAN_RPC_PASSWORD: 'scan-password',
       ADDRESS_INDEX_API_ENABLED: 'true',
       ADDRESS_INDEX_API_BASE: 'http://127.0.0.1:' + externalPort,
       ADDRESS_INDEX_API_TIMEOUT_MS: '1000',
@@ -133,7 +156,7 @@ test('address scans are isolated from light RPC and concurrent scans fail fast',
     await new Promise(resolve => setImmediate(resolve));
 
     firstRequest = fetch('http://127.0.0.1:' + port + '/api/address/' + addressA);
-    await waitFor(() => pendingScans.length === 1, 'First scan did not reach Core');
+    await waitFor(() => pendingScans.length === 1, 'First scan did not reach replica Core');
 
     const health = await fetch('http://127.0.0.1:' + port + '/api/health', { signal: AbortSignal.timeout(3000) });
     assert.equal(health.status, 200);
@@ -155,6 +178,12 @@ test('address scans are isolated from light RPC and concurrent scans fail fast',
     assert.equal(firstBody.history.utxosTotal, 1);
     assert.equal(firstBody.history.balance.balanceYerb, '1.50000000');
     assert.equal(firstBody.history.balance.source, 'unspent outputs (scantxoutset)');
+    assert.equal(scanAttempts, 1);
+    assert.equal(mainScanAttempts, 0);
+    assert.ok(mainAuthHeaders.length > 0);
+    assert.ok(mainAuthHeaders.every(value => value === 'Basic ' + Buffer.from('main-user:main-password').toString('base64')));
+    assert.ok(scanAuthHeaders.length > 0);
+    assert.ok(scanAuthHeaders.every(value => value === 'Basic ' + Buffer.from('scan-user:scan-password').toString('base64')));
   } finally {
     releaseScans([]);
     await Promise.allSettled([firstRequest, secondRequest].filter(Boolean));
@@ -164,6 +193,7 @@ test('address scans are isolated from light RPC and concurrent scans fail fast',
       await exited;
     }
     await close(core);
+    await close(replica);
     await close(external);
     await fs.rm(directory, { recursive: true, force: true });
   }

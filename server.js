@@ -57,6 +57,7 @@ const BUILD_VERSION = resolveBuildVersion();
 const rpc = new CoreRpc(config.rpc);
 const scanRpc = new CoreRpc({
   ...config.rpc,
+  ...config.addressScan.rpc,
   maxConcurrent: 1,
   maxQueue: config.addressScan.maxQueue,
   queueTimeoutMs: config.addressScan.queueTimeoutMs
@@ -4846,6 +4847,7 @@ server.setMaxListeners(50); // avoid MaxListenersExceededWarning on close
 server.listen(config.port, config.host, () => {
   console.log('42-coin Explorer Light listening on http://' + config.host + ':' + config.port);
   console.log('42-coin RPC target: ' + config.rpc.protocol + '://' + config.rpc.host + ':' + config.rpc.port);
+  console.log('42-coin scan RPC target: ' + config.addressScan.rpc.protocol + '://' + config.addressScan.rpc.host + ':' + config.addressScan.rpc.port);
   console.log('Database: disabled (RPC-only mode)');
   console.log('AI gateway: ' + (config.ai.enabled ? 'enabled (read-only)' : 'disabled'));
   console.log('Market history: ' + config.markets.historyFile);

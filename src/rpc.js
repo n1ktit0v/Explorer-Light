@@ -119,8 +119,9 @@ export class CoreRpc {
     try {
       return fs.readFileSync(this.options.cookieFile, 'utf8').trim();
     } catch {
+      const prefix = this.options.credentialsEnvPrefix || 'RPC';
       throw new RpcError(
-        '42-coin RPC credentials are missing. Set RPC_USER/RPC_PASSWORD or make the RPC cookie readable at ' + this.options.cookieFile + '.'
+        '42-coin RPC credentials are missing. Set ' + prefix + '_USER/' + prefix + '_PASSWORD or make the RPC cookie readable at ' + this.options.cookieFile + '.'
       );
     }
   }

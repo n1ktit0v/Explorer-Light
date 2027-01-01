@@ -89,6 +89,55 @@ function defaultMarketHistoryFile() {
 
 loadDotEnv();
 
+function normalizeRpcHost(value) {
+  return value === '0.0.0.0' ? '127.0.0.1' : value;
+}
+
+const mainRpc = Object.freeze({
+  protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',
+  host: normalizeRpcHost(process.env.RPC_HOST || '127.0.0.1'),
+  port: intEnv('RPC_PORT', 2121, 1, 65535),
+  user: process.env.RPC_USER || '',
+  password: process.env.RPC_PASSWORD || '',
+  cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.42coin', '.cookie'),
+  timeoutMs: intEnv('RPC_TIMEOUT_MS', 30000, 1000, 120000),
+  queueTimeoutMs: intEnv('RPC_QUEUE_TIMEOUT_MS', 30000, 1000, 120000),
+  maxConcurrent: intEnv('RPC_MAX_CONCURRENT', 8, 1, 32),
+  maxQueue: intEnv('RPC_MAX_QUEUE', 64, 0, 10000)
+});
+
+const scanEndpointConfigured = [
+  'ADDRESS_SCAN_RPC_PROTOCOL',
+  'ADDRESS_SCAN_RPC_HOST',
+  'ADDRESS_SCAN_RPC_PORT',
+  'ADDRESS_SCAN_RPC_USER',
+  'ADDRESS_SCAN_RPC_PASSWORD',
+  'ADDRESS_SCAN_RPC_COOKIE_FILE'
+].some(name => process.env[name] !== undefined);
+const scanHost = process.env.ADDRESS_SCAN_RPC_HOST;
+const scanPort = process.env.ADDRESS_SCAN_RPC_PORT;
+const scanUser = process.env.ADDRESS_SCAN_RPC_USER;
+const scanPassword = process.env.ADDRESS_SCAN_RPC_PASSWORD;
+const scanCookieFile = process.env.ADDRESS_SCAN_RPC_COOKIE_FILE;
+const scanAuthConfigured = Boolean(scanUser || scanPassword || scanCookieFile);
+
+if (scanEndpointConfigured && (!scanHost || !scanPort)) {
+  throw new Error('ADDRESS_SCAN_RPC_HOST and ADDRESS_SCAN_RPC_PORT must be set together when configuring a dedicated scan RPC.');
+}
+if (scanAuthConfigured && !scanCookieFile && (!scanUser || !scanPassword)) {
+  throw new Error('Set both ADDRESS_SCAN_RPC_USER and ADDRESS_SCAN_RPC_PASSWORD, or ADDRESS_SCAN_RPC_COOKIE_FILE.');
+}
+
+const scanRpc = Object.freeze({
+  protocol: (process.env.ADDRESS_SCAN_RPC_PROTOCOL || mainRpc.protocol) === 'https' ? 'https' : 'http',
+  host: normalizeRpcHost(scanHost || mainRpc.host),
+  port: intEnv('ADDRESS_SCAN_RPC_PORT', mainRpc.port, 1, 65535),
+  user: scanAuthConfigured ? scanUser || '' : mainRpc.user,
+  password: scanAuthConfigured ? scanPassword || '' : mainRpc.password,
+  cookieFile: scanAuthConfigured ? scanCookieFile || '' : mainRpc.cookieFile,
+  credentialsEnvPrefix: scanAuthConfigured ? 'ADDRESS_SCAN_RPC' : 'RPC'
+});
+
 export const config = Object.freeze({
   host: process.env.HOST || '127.0.0.1',
   port: intEnv('PORT', 3001, 1, 65535),
@@ -97,19 +146,9 @@ export const config = Object.freeze({
     cloudflareCidrs: Object.freeze(csvEnv('CLOUDFLARE_CIDRS', DEFAULT_CLOUDFLARE_CIDRS)),
     googlebotCidrs: Object.freeze(csvEnv('GOOGLEBOT_CIDRS', DEFAULT_GOOGLEBOT_CIDRS))
   }),
-  rpc: Object.freeze({
-    protocol: process.env.RPC_PROTOCOL === 'https' ? 'https' : 'http',
-    host: (process.env.RPC_HOST || '127.0.0.1') === '0.0.0.0' ? '127.0.0.1' : (process.env.RPC_HOST || '127.0.0.1'),
-    port: intEnv('RPC_PORT', 2121, 1, 65535),
-    user: process.env.RPC_USER || '',
-    password: process.env.RPC_PASSWORD || '',
-    cookieFile: process.env.RPC_COOKIE_FILE || path.join(os.homedir(), '.42coin', '.cookie'),
-    timeoutMs: intEnv('RPC_TIMEOUT_MS', 30000, 1000, 120000),
-    queueTimeoutMs: intEnv('RPC_QUEUE_TIMEOUT_MS', 30000, 1000, 120000),
-    maxConcurrent: intEnv('RPC_MAX_CONCURRENT', 8, 1, 32),
-    maxQueue: intEnv('RPC_MAX_QUEUE', 64, 0, 10000)
-  }),
+  rpc: mainRpc,
   addressScan: Object.freeze({
+    rpc: scanRpc,
     enabled: boolEnv('ADDRESS_SCAN_ENABLED', true),
     maxQueue: intEnv('ADDRESS_SCAN_MAX_QUEUE', 32, 0, 256),
     queueTimeoutMs: intEnv('ADDRESS_SCAN_QUEUE_TIMEOUT_MS', 180000, 1000, 600000),
