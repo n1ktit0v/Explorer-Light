@@ -58,6 +58,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(!css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; padding-left: 22px;'));
   assert.ok(css.includes('.miners-legend-toggle {'));
   assert.ok(css.includes('.miners-flex .miners-legend-wrap { min-width: 300px; margin-left: 24px; }'));
+  assert.ok(css.includes('.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0;'));
+  assert.ok(!css.includes('.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-flex { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-chart, .miners-top .telemetry-rail { position: sticky; top: 90px; align-self: start; }'));

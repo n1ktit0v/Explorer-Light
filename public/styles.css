@@ -4900,7 +4900,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-legend .is-selected.mdot-6 { color: #a8d84a; }
 .miners-legend .is-selected.mdot-7 { color: #ffb35c; }
 .miners-legend .is-selected.mdot-8 { color: #8fa3b8; }
-.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font: 14px/1.5 var(--mono); min-width: 300px; }
+.miners-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font: 14px/1.5 var(--mono); min-width: 300px; }
 .miners-block[data-miners-view="pos"] .miners-legend { max-height: none; overflow: visible; }
 .miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
