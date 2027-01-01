@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import test from 'node:test';
 import vm from 'node:vm';
 import { createTimedCache } from '../src/timed-cache.js';
@@ -14,6 +15,7 @@ test('peer consumers share snapshots while log IPs accumulate without deletions'
     cachedPeerSnapshot: createTimedCache(1, () => now),
     PEER_REFRESH_MS: 30 * 60 * 1000,
     peerIps: new Set(),
+    isLoopbackPeer: () => false,
     normalizeRequestIp: value => value,
     serviceHost: address => address.split(':')[0],
     loadCurrentPeers: async () => {
@@ -61,4 +63,60 @@ test('peer memory is keyed by IP host, so a reconnected node does not duplicate 
 test('self node host must be public; env EXPLORER_SELF_ADDRESS overrides getinfo ip', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.ok(server.includes('const selfHost = (envHost && isPublicIp(envHost)) ? envHost : (isPublicIp(info?.ip) ? String(info.ip) : null);'));
+});
+
+
+test('peer snapshot and network map exclude loopback peers including remembered offline rows', async () => {
+  const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const normalizeStart = server.indexOf('function normalizeRequestIp');
+  const normalizeEnd = server.indexOf('function createIpMatcher', normalizeStart);
+  const serviceStart = server.indexOf('function serviceHost');
+  const serviceEnd = server.indexOf('function isPublicIp', serviceStart);
+  const snapshotStart = server.indexOf('async function peerSnapshot()');
+  const snapshotEnd = server.indexOf('async function loadCurrentPeers()', snapshotStart);
+  const mapStart = server.indexOf('async function networkMapData()');
+  const mapEnd = snapshotStart;
+  const context = vm.createContext({
+    isIP,
+    cachedPeerSnapshot: createTimedCache(1, () => 0),
+    PEER_REFRESH_MS: 30 * 60 * 1000,
+    peerIps: new Set(),
+    loadCurrentPeers: async () => [
+      { address: '127.0.0.1:4242' },
+      { address: '[::1]:4242' },
+      { address: '[::ffff:127.0.0.1]:4242' },
+      { address: '10.0.0.8:4242' },
+      { address: '1.2.3.4:4242' }
+    ],
+    mergeRememberedPeers: async live => {
+      assert.deepEqual(Array.from(live, peer => peer.address), ['10.0.0.8:4242', '1.2.3.4:4242']);
+      return [
+        ...live,
+        { address: '127.0.0.1:4242', offline: true },
+        { address: '5.6.7.8:4242', offline: true }
+      ];
+    },
+    mapNodeStatus: () => 'online',
+    geolocateIps: async () => new Map(),
+    config: { networkMap: { enabled: false, geoCacheMs: 1000 } }
+  });
+  vm.runInContext(server.slice(normalizeStart, normalizeEnd), context);
+  vm.runInContext(server.slice(serviceStart, serviceEnd), context);
+  vm.runInContext(server.slice(snapshotStart, snapshotEnd), context);
+  vm.runInContext(server.slice(mapStart, mapEnd), context);
+
+  assert.equal(vm.runInContext("isLoopbackPeer({ host: '127.0.0.1' })", context), true);
+  assert.equal(vm.runInContext("isLoopbackPeer({ address: '10.0.0.8:4242' })", context), false);
+  const snapshot = await vm.runInContext('peerSnapshot()', context);
+  assert.deepEqual(Array.from(snapshot.items, peer => peer.address), ['10.0.0.8:4242', '1.2.3.4:4242']);
+  assert.equal(snapshot.count, 2);
+  assert.equal(snapshot.uniqueIpCount, 2);
+  assert.deepEqual([...context.peerIps].sort(), ['1.2.3.4', '10.0.0.8']);
+
+  const map = await vm.runInContext('networkMapData()', context);
+  assert.deepEqual(Array.from(map.items, peer => peer.service), ['10.0.0.8:4242', '1.2.3.4:4242', '5.6.7.8:4242']);
+  assert.equal(map.stats.totalNodes, 3);
+  assert.equal(map.stats.offline, 1);
+  assert.equal(map.connectionCount, 2);
+  assert.equal(map.items.some(peer => peer.ip === '127.0.0.1' || peer.ip === '::1'), false);
 });

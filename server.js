@@ -1021,6 +1021,11 @@ function serviceHost(value) {
   return text;
 }
 
+function isLoopbackPeer(peer) {
+  const host = normalizeRequestIp(serviceHost(peer?.address || peer?.host || ''));
+  return host === '127.0.0.1' || host === '::1';
+}
+
 function isPublicIp(ip) {
   const version = isIP(ip);
   if (!version) return false;
@@ -1211,7 +1216,7 @@ async function networkMapData() {
   const normalizedView = 'peers';
   const snapshot = await peerSnapshot();
   const livePeers = [...new Map(snapshot.items.map(peer => [serviceHost(peer.address) || peer.address, peer])).values()];
-  const peers = await mergeRememberedPeers(livePeers);
+  const peers = (await mergeRememberedPeers(livePeers)).filter(peer => !isLoopbackPeer(peer));
   const nodes = peers.map((peer) => ({
     id: peer.address,
     service: peer.address,
@@ -1271,7 +1276,7 @@ async function networkMapData() {
 
 async function peerSnapshot() {
   return cachedPeerSnapshot('snapshot', PEER_REFRESH_MS, async () => {
-    const items = await loadCurrentPeers();
+    const items = (await loadCurrentPeers()).filter(peer => !isLoopbackPeer(peer));
     for (const peer of items) {
       const ip = normalizeRequestIp(serviceHost(peer.address));
       if (ip) peerIps.add(ip);
