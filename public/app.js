@@ -2231,61 +2231,54 @@ function minersSectionHtml(blocks, windowSize, basePath) {
   const total = Math.max(1, blocks.length);
   const pow = blocks.filter((b) => b.consensus === 'pow');
   const pos = blocks.filter((b) => b.consensus === 'pos');
-  const percent = (count) => Math.round((count / total) * 1000) / 10;
-  const powPct = percent(pow.length);
-  const posPct = percent(pos.length);
+  const powPct = Math.round((pow.length / total) * 1000) / 10;
+  const posPct = Math.round((100 - powPct) * 10) / 10;
+  const minerMap = new Map();
+  for (const b of pow) {
+    if (!b.miner) continue;
+    minerMap.set(b.miner, (minerMap.get(b.miner) || 0) + 1);
+  }
+  const minerSlices = [...minerMap.entries()].sort((a, b) => b[1] - a[1]);
+  const topMiners = minerSlices.slice(0, 8);
+  const otherPow = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
   const palette = ['mdot-0', 'mdot-1', 'mdot-2', 'mdot-3', 'mdot-4', 'mdot-5', 'mdot-6', 'mdot-7', 'mdot-8'];
   const strokeColors = ['#ff7a59', '#5aa9ff', '#ffd84d', '#c07bff', '#3fe0c8', '#ff6fa5', '#a8d84a', '#ffb35c', '#8fa3b8'];
-  const slices = [];
-  if (pow.length) slices.push({ ring: 'inner', consensus: 'pow', count: pow.length, pct: pow.length / total, stroke: '#e0a08f', title: 'PoW \u00b7 ' + pow.length + ' blocks (' + powPct.toFixed(1) + '%)',
-    legend: '<li data-miner-slice="' + slices.length + '" data-miner-ring="inner"><span class="miners-dot mdot-pow"></span><span>PoW</span><b><span class="miners-count">' + pow.length + ' blocks</span> \u00b7 <span class="miners-pct">' + powPct + '%</span></b></li>' });
-  if (pos.length) slices.push({ ring: 'inner', consensus: 'pos', count: pos.length, pct: pos.length / total, stroke: '#8fd6a0', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct.toFixed(1) + '%)',
-    legend: '<li data-miner-slice="' + slices.length + '" data-miner-ring="inner"><span class="miners-dot mdot-pos"></span><span>PoS</span><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
-  let colorIndex = 0;
-  for (const group of [{ consensus: 'pow', label: 'PoW', blocks: pow }, { consensus: 'pos', label: 'PoS', blocks: pos }]) {
-    const minerMap = new Map();
-    for (const block of group.blocks) {
-      if (!block.miner) continue;
-      minerMap.set(block.miner, (minerMap.get(block.miner) || 0) + 1);
+  const mr = 60, mc = 2 * Math.PI * mr, sw = 32;
+  let acc = 0;
+  const sliceEls = [];
+  const legend = [];
+  const pushSlice = (pct, color, title, index) => {
+    const len = mc * pct + 0.8;
+    sliceEls.push('<circle data-miner-slice="' + index + '" cx="80" cy="80" r="' + mr + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '"' +
+      ' stroke-dasharray="' + len.toFixed(2) + ' ' + mc.toFixed(2) + '" transform="rotate(' + (acc * 360 - 90).toFixed(2) + ' 80 80)">' +
+      '<title>' + title + '</title></circle>');
+    if (pct >= 0.04) {
+      const mid = (acc + pct / 2) * 360 - 90;
+      const rad = (mid * Math.PI) / 180;
+      const lx = 80 + mr * Math.cos(rad);
+      const ly = 80 + mr * Math.sin(rad);
+      sliceEls.push('<text data-miner-slice="' + index + '" x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" class="miners-slice-label">' + (pct * 100).toFixed(1) + '%</text>');
     }
-    const minerSlices = [...minerMap.entries()].sort((a, b) => b[1] - a[1]);
-    minerSlices.slice(0, 8).forEach(([addr, cnt]) => {
-      const pct = cnt / total;
-      const color = palette[colorIndex % palette.length];
-      const stroke = strokeColors[colorIndex % strokeColors.length];
-      colorIndex += 1;
-      slices.push({ ring: 'outer', consensus: group.consensus, address: addr, count: cnt, pct, stroke, title: group.label + ' \u00b7 ' + addr + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
-        legend: '<li data-miner-slice="' + slices.length + '" data-miner-ring="outer"><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(group.label + ' \u00b7 ' + addr) + '">' + esc(compactHash(addr)) + '</a><span class="miners-legend-consensus">' + group.label + '</span><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
-    });
-    const otherMiners = minerSlices.slice(8).reduce((sum, entry) => sum + entry[1], 0);
-    if (otherMiners > 0) slices.push({ ring: 'outer', consensus: group.consensus, count: otherMiners, pct: otherMiners / total, stroke: '#6b7f76', title: 'Other ' + group.label + ' addresses \u00b7 ' + otherMiners + ' blocks (' + percent(otherMiners).toFixed(1) + '%)',
-      legend: '<li data-miner-slice="' + slices.length + '" data-miner-ring="outer"><span class="miners-dot mdot-other"></span><span>Other ' + group.label + ' addresses (' + (minerSlices.length - 8) + ')</span><b><span class="miners-count">' + otherMiners + ' blocks</span> \u00b7 <span class="miners-pct">' + percent(otherMiners).toFixed(1) + '%</span></b></li>' });
-    const unknown = group.blocks.length - minerSlices.reduce((sum, entry) => sum + entry[1], 0);
-    if (unknown > 0) slices.push({ ring: 'outer', consensus: group.consensus, count: unknown, pct: unknown / total, stroke: '#4a5a52', title: 'Unknown ' + group.label + ' address \u00b7 ' + unknown + ' blocks (' + percent(unknown).toFixed(1) + '%)',
-      legend: '<li data-miner-slice="' + slices.length + '" data-miner-ring="outer"><span class="miners-dot mdot-unknown"></span><span>Unknown ' + group.label + ' address</span><b><span class="miners-count">' + unknown + ' blocks</span> \u00b7 <span class="miners-pct">' + percent(unknown).toFixed(1) + '%</span></b></li>' });
-  }
-  const buildRing = (radius, ring) => {
-    const circumference = 2 * Math.PI * radius;
-    let offset = 0;
-    return slices.map((slice, index) => ({ ...slice, index })).filter((slice) => slice.ring === ring).map((slice) => {
-      const dash = slice.pct * circumference;
-      const consensus = slice.consensus ? ' data-miner-consensus="' + slice.consensus + '"' : '';
-      const address = slice.address ? ' data-miner-address="' + esc(slice.address) + '"' : '';
-      const circle = '<circle data-miner-ring="' + ring + '" data-miner-slice="' + slice.index + '"' + consensus + address +
-        ' data-miner-count="' + slice.count + '" data-miner-pct="' + percent(slice.count).toFixed(1) + '"' +
-        ' cx="80" cy="80" r="' + radius + '" fill="none" stroke="' + slice.stroke + '" class="miners-ring-segment" stroke-width="24"' +
-        ' stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '"' +
-        ' stroke-dashoffset="' + (-offset * circumference).toFixed(2) + '" transform="rotate(-90 80 80)">' +
-        '<title>' + esc(slice.title) + '</title></circle>';
-      offset += slice.pct;
-      return circle;
-    }).join('');
+    acc += pct;
   };
+  const slices = [];
+  if (pos.length) slices.push({ pct: pos.length / total, stroke: '#4ade80', dot: 'mdot-pos', title: 'PoS \u00b7 ' + pos.length + ' blocks (' + posPct + '%)', legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-pos"></span><span>PoS</span><b><span class="miners-count">' + pos.length + ' blocks</span> \u00b7 <span class="miners-pct">' + posPct + '%</span></b></li>' });
+  topMiners.forEach(([addr, cnt], i) => {
+    const pct = cnt / total;
+    const color = palette[i % palette.length];
+    slices.push({ pct, stroke: strokeColors[i % strokeColors.length], dot: color, title: esc(addr) + ' \u00b7 ' + cnt + ' blocks (' + (pct * 100).toFixed(1) + '%)',
+      legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot ' + color + '"></span><a href="/address/' + encodeURIComponent(addr) + '" title="' + esc(addr) + '">' + esc(compactHash(addr)) + '</a><b><span class="miners-count">' + cnt + ' blocks</span> \u00b7 <span class="miners-pct">' + (pct * 100).toFixed(1) + '%</span></b></li>' });
+  });
+  if (otherPow > 0) slices.push({ pct: otherPow / total, stroke: '#6b7f76', dot: 'mdot-other', title: 'Other PoW miners \u00b7 ' + otherPow + ' blocks',
+    legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-other"></span><span>Other PoW (' + (minerSlices.length - 8) + ')</span><b><span class="miners-count">' + otherPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((otherPow / total) * 100).toFixed(1) + '%</span></b></li>' });
+  const unknownPow = pow.length - minerSlices.reduce((sum, e) => sum + e[1], 0);
+  if (unknownPow > 0) slices.push({ pct: unknownPow / total, stroke: '#4a5a52', dot: 'mdot-unknown', title: 'Unknown miner \u00b7 ' + unknownPow + ' blocks',
+    legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-unknown"></span><span>Unknown miner</span><b><span class="miners-count">' + unknownPow + ' blocks</span> \u00b7 <span class="miners-pct">' + ((unknownPow / total) * 100).toFixed(1) + '%</span></b></li>' });
+  slices.forEach((sl, i) => { pushSlice(sl.pct, sl.stroke, sl.title, i); legend.push(sl.legend); });
   const combined = '<div class="miners-block"><div class="miners-flex">' +
-    '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" role="img" aria-label="PoW and PoS in the inner ring; miner addresses in the outer ring">' +
-    buildRing(62, 'outer') + buildRing(38, 'inner') +
+    '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="Block share">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + blocks.length + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">blocks</text></svg>' +
-    '<ul class="miners-legend">' + slices.map((slice) => slice.legend).join('') + '</ul></div></div>';
+    '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
