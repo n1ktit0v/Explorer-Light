@@ -130,6 +130,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!defaultHtml.includes('pos-shared'));
   assert.ok(!defaultHtml.includes('pos-1'));
   assert.ok(defaultHtml.includes('class="miners-donut-label">16</text>'));
+  assert.ok(defaultHtml.includes('class="miners-slice-label"'));
   assertReadoutMarkup(defaultHtml);
   assert.ok(defaultHtml.includes('class="miners-address"'));
   assert.ok(!defaultHtml.includes('<a href="/address/'));
@@ -156,6 +157,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('miners-details'));
   assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
   assert.ok(posHtml.includes('class="miners-donut-sub">PoS blocks</text>'));
+  assert.ok(!posHtml.includes('class="miners-slice-label"'));
   assertReadoutMarkup(posHtml);
   assert.ok(!posHtml.includes('<a href="/address/'));
   assert.equal([...posHtml.matchAll(/<circle data-miner-slice=/g)].length, 10);
