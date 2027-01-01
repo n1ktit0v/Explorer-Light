@@ -2291,10 +2291,12 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   slices.forEach((sl, i) => { pushSlice(sl.pct, sl.stroke, sl.title, i); legend.push(sl.legend); });
   const missingNote = posOnly && missingPoSAddresses > 0 ? ' \u00b7 ' + missingPoSAddresses + (missingPoSAddresses === 1 ? ' block' : ' blocks') + ' without address data' : '';
   const modeBar = posOnly ? '<div class="miners-mode-bar"><span>PoS addresses only' + missingNote + '</span><button type="button" class="miners-mode-reset" data-miners-mode="default">All miners</button></div>' : '';
+  const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
+    '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
+    (posOnly ? '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>' : '') + '</svg>';
+  const chart = posOnly ? '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>' : donut;
   const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '">' + modeBar + '<div class="miners-flex">' +
-    '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
-    '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text></svg>' +
-    '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
+    chart + '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
@@ -2311,7 +2313,22 @@ function bindMinersChart() {
   const slices = section.querySelectorAll('[data-miner-slice]');
   const legendItems = section.querySelectorAll('.miners-legend [data-miner-slice]');
   const labelFor = (item) => item.querySelector('a, button, span:not(.miners-dot)');
+  const donut = section.querySelector('.miners-donut');
+  const chart = section.querySelector('.miners-chart');
+  const readout = section.querySelector('.miners-donut-selection');
+  const pctLabel = section.querySelector('.miners-donut-hover-pct');
   let pinnedIndex = null;
+  const clearReadout = () => {
+    donut?.classList.remove('pct-active');
+    if (pctLabel) pctLabel.textContent = '';
+    if (readout) {
+      readout.textContent = '';
+      readout.title = '';
+      readout.removeAttribute('href');
+      readout.hidden = true;
+      readout.style.removeProperty('--donut-segment-color');
+    }
+  };
   const clear = () => {
     slices.forEach((el) => el.classList.remove('is-selected'));
     legendItems.forEach((item) => {
@@ -2321,6 +2338,25 @@ function bindMinersChart() {
         [...label.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.remove(name));
       });
     });
+    clearReadout();
+  };
+  const showReadout = (index) => {
+    if (!readout || !donut) return;
+    const item = section.querySelector('.miners-legend [data-miner-slice="' + index + '"]');
+    const link = item?.querySelector('a');
+    const address = link?.title || link?.textContent || '';
+    const pct = item?.querySelector('.miners-pct')?.textContent || '';
+    const circle = section.querySelector('.miners-donut circle[data-miner-slice="' + index + '"]');
+    const href = link?.getAttribute('href');
+    const color = circle?.getAttribute('stroke');
+    readout.textContent = address;
+    readout.title = address;
+    if (href) readout.setAttribute('href', href);
+    else readout.removeAttribute('href');
+    readout.hidden = !address;
+    if (color) readout.style.setProperty('--donut-segment-color', color);
+    if (pctLabel) pctLabel.textContent = pct;
+    donut.classList.add('pct-active');
   };
   const select = (index) => {
     clear();
@@ -2333,6 +2369,7 @@ function bindMinersChart() {
       label.classList.add('is-selected');
       [...dot.classList].filter((name) => name.startsWith('mdot-')).forEach((name) => label.classList.add(name));
     });
+    showReadout(index);
   };
   const restore = () => pinnedIndex === null ? clear() : select(pinnedIndex);
   clearMinersPin = () => {
@@ -2346,11 +2383,16 @@ function bindMinersChart() {
   section.querySelectorAll('.miners-donut circle[data-miner-slice]').forEach((circle) => {
     const index = circle.dataset.minerSlice;
     circle.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });
-    circle.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });
+    circle.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'touch' && !event.relatedTarget?.closest?.('.miners-chart')) restore();
+    });
     circle.addEventListener('click', () => {
       pinnedIndex = index;
       select(index);
     });
+  });
+  chart?.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'touch') restore();
   });
   legendItems.forEach((item) => {
     const index = item.dataset.minerSlice;

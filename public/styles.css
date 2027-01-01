@@ -4845,6 +4845,16 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 
 .miners-donut-label { fill: var(--text); font: 700 20px var(--mono); }
 .miners-donut-sub { fill: var(--muted); font: 600 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.miners-chart { flex: 0 0 224px; width: 224px; max-width: 100%; }
+.miners-chart .miners-donut { display: block; width: 100%; height: auto; }
+.miners-donut-selection { display: block; height: 1.5em; margin: 8px 0 0; overflow: hidden; color: var(--donut-segment-color, var(--text)); font: 12px/1.5 var(--mono); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.miners-donut-selection[hidden] { display: block; visibility: hidden; }
+.miners-donut-selection[href] { cursor: pointer; text-decoration: none; }
+.miners-donut-selection[href]:hover { text-decoration: underline; }
+.miners-donut-selection[href]:focus-visible { outline: 1px solid var(--green-hot); outline-offset: 2px; }
+.miners-donut-hover-pct { font: 700 12px var(--mono); fill: var(--text); opacity: 0; transition: opacity .12s ease; pointer-events: none; }
+.miners-donut.pct-active .miners-donut-hover-pct { opacity: 1; }
+.miners-donut.pct-active .miners-donut-label, .miners-donut.pct-active .miners-donut-sub { opacity: 0; }
 .miners-slice-label { fill: var(--ink); font: 700 10px var(--mono); pointer-events: none; }
 .miners-donut circle { transition: stroke-width .12s ease, opacity .12s ease; cursor: pointer; }
 .miners-donut circle:hover { stroke-width: 38; }

@@ -12,7 +12,9 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   const bind = app.slice(start, end);
   assert.ok(bind.includes("circle.addEventListener('pointerenter'"));
   assert.ok(bind.includes("circle.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
-  assert.ok(bind.includes("circle.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
+  assert.ok(bind.includes("circle.addEventListener('pointerleave', (event) => {"));
+  assert.ok(bind.includes("!event.relatedTarget?.closest?.('.miners-chart')"));
+  assert.ok(bind.includes("chart?.addEventListener('pointerleave'"));
   assert.ok(bind.includes("item.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
   assert.ok(bind.includes("item.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') restore(); });"));
   assert.ok(bind.includes("circle.addEventListener('click'"));
@@ -89,6 +91,9 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!defaultHtml.includes('pos-shared'));
   assert.ok(!defaultHtml.includes('pos-1'));
   assert.ok(defaultHtml.includes('class="miners-donut-label">16</text>'));
+  assert.ok(!defaultHtml.includes('class="miners-chart"'));
+  assert.ok(!defaultHtml.includes('miners-donut-selection'));
+  assert.ok(!defaultHtml.includes('miners-donut-hover-pct'));
   assert.equal([...defaultHtml.matchAll(/<circle data-miner-slice=/g)].length, 4);
 
   const posHtml = render('pos');
@@ -108,6 +113,13 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('miners-details'));
   assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
   assert.ok(posHtml.includes('class="miners-donut-sub">PoS blocks</text>'));
+  assert.ok(posHtml.includes('<div class="miners-chart">'));
+  assert.ok(posHtml.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
+  assert.ok(posHtml.includes('<text class="miners-donut-hover-pct"'));
+  const svgEnd = posHtml.indexOf('</svg>');
+  const readoutStart = posHtml.indexOf('<a class="miners-donut-selection"');
+  const legendStart = posHtml.indexOf('<ul class="miners-legend">');
+  assert.ok(svgEnd >= 0 && svgEnd < readoutStart && readoutStart < legendStart);
   assert.equal([...posHtml.matchAll(/<circle data-miner-slice=/g)].length, 10);
   assert.ok(!posHtml.includes('class="miners-pos-address"'));
   assert.ok(posHtml.includes('href="/address/pos-shared" title="pos-shared">compact-pos-shared</a>'));
@@ -170,6 +182,152 @@ test('PoS mode click rerenders the section with the stored blocks and rebinds ha
   assert.equal(rebounds, 1);
   assert.ok(prevented);
   assert.ok(stopped);
+});
+
+test('PoS donut hover shows the full address and percentage and click pins the readout', async () => {
+  const appSource = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = appSource.indexOf('function bindMinersChart()');
+  const end = appSource.indexOf('function bindPeerChart()', start);
+  class FakeClassList extends Set {
+    remove(...names) { names.forEach(name => this.delete(name)); }
+    toggle(name, force) {
+      if (force === undefined) force = !this.has(name);
+      if (force) this.add(name);
+      else this.delete(name);
+      return force;
+    }
+  }
+  class FakeElement {
+    constructor({ dataset = {}, classes = [], textContent = '', title = '' } = {}) {
+      this.dataset = dataset;
+      this.classList = new FakeClassList(classes);
+      this.textContent = textContent;
+      this.title = title;
+      this.hidden = false;
+      this.isConnected = true;
+      this.attributes = new Map();
+      this.listeners = {};
+      this.style = {
+        values: new Map(),
+        setProperty: (name, value) => this.style.values.set(name, String(value)),
+        removeProperty: name => this.style.values.delete(name)
+      };
+    }
+    addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
+    emit(type, event = {}) {
+      for (const handler of this.listeners[type] || []) handler({ pointerType: 'mouse', relatedTarget: null, ...event });
+    }
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+    getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
+    removeAttribute(name) { this.attributes.delete(name); }
+    closest(selector) { return this.isChart && selector === '.miners-chart' ? this : null; }
+    querySelector() { return null; }
+    querySelectorAll() { return []; }
+  }
+  const addresses = ['pos-address-0', 'pos-address-1'];
+  const percentages = ['60.0%', '40.0%'];
+  const colors = ['#4ade80', '#5aa9ff'];
+  const circles = addresses.map((address, index) => {
+    const circle = new FakeElement({ dataset: { minerSlice: String(index) } });
+    circle.setAttribute('stroke', colors[index]);
+    return circle;
+  });
+  const items = addresses.map((address, index) => {
+    const item = new FakeElement({ dataset: { minerSlice: String(index) } });
+    const link = new FakeElement({ textContent: 'compact-' + address, title: address });
+    const bold = new FakeElement();
+    const pct = new FakeElement({ textContent: percentages[index] });
+    const dot = new FakeElement({ classes: ['mdot-' + index] });
+    link.setAttribute('href', '/address/' + address);
+    item.link = link;
+    item.querySelector = selector => ({
+      'a': link,
+      'a, button, span:not(.miners-dot)': link,
+      'b': bold,
+      '.miners-pct': pct,
+      '.miners-dot': dot
+    })[selector] || null;
+    return item;
+  });
+  const donut = new FakeElement();
+  const chart = new FakeElement();
+  const readout = new FakeElement();
+  const pctLabel = new FakeElement();
+  chart.isChart = true;
+  readout.hidden = true;
+  const section = new FakeElement();
+  section.querySelectorAll = selector => {
+    if (selector === '[data-miner-slice]') return [...circles, ...items];
+    if (selector === '.miners-legend [data-miner-slice]') return items;
+    if (selector === '.miners-donut circle[data-miner-slice]') return circles;
+    return [];
+  };
+  section.querySelector = selector => {
+    const fixed = {
+      '.miners-donut': donut,
+      '.miners-chart': chart,
+      '.miners-donut-selection': readout,
+      '.miners-donut-hover-pct': pctLabel
+    };
+    if (fixed[selector]) return fixed[selector];
+    const legend = selector.match(/^\.miners-legend \[data-miner-slice="([^"]+)"\]$/);
+    if (legend) return items[Number(legend[1])] || null;
+    const circle = selector.match(/^\.miners-donut circle\[data-miner-slice="([^"]+)"\]$/);
+    if (circle) return circles[Number(circle[1])] || null;
+    return null;
+  };
+  const context = vm.createContext({
+    app: { querySelector: selector => selector === '.miners-section' ? section : null },
+    clearMinersPin: null,
+    minersView: null,
+    minersSectionHtml: () => ''
+  });
+  vm.runInContext(appSource.slice(start, end), context);
+  context.bindMinersChart();
+  const assertReadout = index => {
+    assert.equal(readout.textContent, addresses[index]);
+    assert.equal(readout.title, addresses[index]);
+    assert.equal(readout.hidden, false);
+    assert.equal(readout.getAttribute('href'), '/address/' + addresses[index]);
+    assert.equal(readout.style.values.get('--donut-segment-color'), colors[index]);
+    assert.equal(pctLabel.textContent, percentages[index]);
+    assert.ok(donut.classList.has('pct-active'));
+  };
+  const assertCleared = () => {
+    assert.equal(readout.textContent, '');
+    assert.equal(readout.title, '');
+    assert.equal(readout.hidden, true);
+    assert.equal(readout.getAttribute('href'), null);
+    assert.equal(readout.style.values.has('--donut-segment-color'), false);
+    assert.equal(pctLabel.textContent, '');
+    assert.equal(donut.classList.has('pct-active'), false);
+  };
+  assertCleared();
+  circles[0].emit('pointerenter');
+  assertReadout(0);
+  circles[0].emit('pointerleave', { relatedTarget: chart });
+  assertReadout(0);
+  circles[1].emit('pointerenter');
+  assertReadout(1);
+  circles[1].emit('pointerleave');
+  assertCleared();
+  circles[0].emit('pointerenter');
+  circles[0].emit('click');
+  circles[1].emit('pointerenter');
+  assertReadout(1);
+  chart.emit('pointerleave');
+  assertReadout(0);
+  context.clearMinersPin();
+  assertCleared();
+  circles[1].emit('pointerenter');
+  assertReadout(1);
+  chart.emit('pointerleave');
+  assertCleared();
+  assert.ok(css.includes('.miners-chart { flex: 0 0 224px; width: 224px; max-width: 100%; }'));
+  assert.ok(css.includes('.miners-donut-selection[hidden] { display: block; visibility: hidden; }'));
+  assert.ok(css.includes('.miners-donut.pct-active .miners-donut-hover-pct { opacity: 1; }'));
+  assert.ok(css.includes('.miners-donut.pct-active .miners-donut-label, .miners-donut.pct-active .miners-donut-sub { opacity: 0; }'));
 });
 
 test('PoS extraction decodes txid coinstake and returns every unique address', async () => {
