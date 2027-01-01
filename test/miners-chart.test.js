@@ -22,7 +22,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(app.includes('let clearMinersPin = null;'));
   assert.ok(bind.includes('clearMinersPin = () => {'));
   assert.ok(bind.includes('    pinnedIndex = null;\n    clear();'));
-  assert.ok(bind.includes("item.querySelector('b').addEventListener('click'"));
+  assert.ok(bind.includes("item.addEventListener('click'"));
+  assert.ok(bind.includes("item.classList.contains('miners-pos-summary')"));
   assert.ok(bind.includes("[labelFor(item), item.querySelector('b')]"));
   assert.ok(bind.includes("item.querySelector('button, span:not(.miners-dot)')"));
   assert.ok(bind.includes("section.querySelectorAll('[data-miners-mode]')"));
@@ -48,13 +49,14 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   for (const [name, color] of Object.entries(colors)) {
     assert.ok(css.includes(`.miners-legend .is-selected.${name} { color: ${color}; }`));
   }
-  assert.ok(css.includes('.miners-legend .miners-address { color: var(--text); cursor: text; }'));
+  assert.ok(css.includes('.miners-legend .miners-address { color: var(--text); cursor: pointer; }'));
   assert.ok(!css.includes('.miners-legend a {'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
-  assert.ok(css.includes('.miners-pos-toggle {'));
-  assert.ok(css.includes('.miners-mode-bar {'));
-  assert.ok(css.includes('.miners-mode-reset {'));
+  assert.ok(css.includes('.miners-legend li.miners-pos-summary, .miners-pos-label { cursor: default; }'));
+  assert.ok(css.includes('.miners-legend-actions {'));
+  assert.ok(css.includes('.miners-legend-toggle {'));
+  assert.ok(css.includes('.miners-flex .miners-legend-wrap { min-width: 300px; margin-left: 24px; }'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-flex { display: flex; align-items: flex-start;'));
   assert.ok(!css.includes('.miners-top.miners-top-pos'));
@@ -98,13 +100,23 @@ test('PoS mode charts every address with compact legend labels and no table', as
     const legendStart = html.indexOf('<ul class="miners-legend">');
     assert.ok(svgEnd >= 0 && svgEnd < readoutStart && readoutStart < legendStart);
   };
+  const assertLegendToggle = (html, mode, label) => {
+    const blockStart = html.indexOf('<div class="miners-block"');
+    const wrapStart = html.indexOf('<div class="miners-legend-wrap">');
+    const actionsStart = html.indexOf('<div class="miners-legend-actions">');
+    const toggleStart = html.indexOf('<button type="button" class="miners-legend-toggle"');
+    const legendStart = html.indexOf('<ul class="miners-legend">');
+    assert.ok(blockStart >= 0 && blockStart < wrapStart && wrapStart < actionsStart && actionsStart < toggleStart && toggleStart < legendStart);
+    assert.ok(html.includes('<button type="button" class="miners-legend-toggle" data-miners-mode="' + mode + '">' + label + '</button>'));
+    assert.equal([...html.matchAll(/data-miners-mode=/g)].length, 1);
+  };
   const defaultHtml = render('default');
   assert.ok(defaultHtml.includes('data-miners-view="default"'));
   assert.ok(defaultHtml.includes('<div class="miners-top">'));
   assert.ok(!defaultHtml.includes('miners-top-pos'));
   assert.ok(defaultHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
-  assert.ok(!defaultHtml.includes('miners-mode-bar'));
-  assert.ok(defaultHtml.includes('class="miners-pos-toggle" data-miners-mode="pos"'));
+  assert.ok(defaultHtml.includes('<li class="miners-pos-summary" data-miner-slice="0"><span class="miners-dot mdot-pos"></span><span class="miners-pos-label">PoS</span>'));
+  assertLegendToggle(defaultHtml, 'pos', 'PoS addresses');
   assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
   assert.ok(defaultHtml.includes('compact-pow-a'));
   assert.ok(defaultHtml.includes('<span class="miners-address" title="pow-a" data-miner-address="pow-a">compact-pow-a</span>'));
@@ -121,13 +133,9 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(posHtml.includes('data-miners-view="pos"'));
   assert.ok(posHtml.includes('<div class="miners-top">'));
   assert.ok(!posHtml.includes('miners-top-pos'));
-  const headingStart = posHtml.indexOf('<div class="rail-heading miners-heading">');
-  const modeStart = posHtml.indexOf('<div class="miners-mode-bar">');
-  const topStart = posHtml.indexOf('<div class="miners-top">');
-  const blockStart = posHtml.indexOf('<div class="miners-block"');
-  assert.ok(headingStart >= 0 && headingStart < modeStart && modeStart < topStart && topStart < blockStart);
+  assert.ok(posHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
+  assertLegendToggle(posHtml, 'default', 'All miners');
   assert.ok(posHtml.includes('PoS addresses only'));
-  assert.ok(posHtml.includes('class="miners-mode-reset" data-miners-mode="default"'));
   assert.ok(posHtml.includes('pos-shared · 4 blocks (30.8%)'));
   assert.ok(posHtml.includes('pos-multi · 1 blocks (7.7%)'));
   assert.ok(!posHtml.includes('Other PoS'));
@@ -136,7 +144,8 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!posHtml.includes('pow-a'));
   assert.ok(!posHtml.includes('pow-b'));
   assert.ok(!posHtml.includes('PoS · 12 blocks'));
-  assert.ok(!posHtml.includes('class="miners-pos-toggle"'));
+  assert.ok(!posHtml.includes('miners-pos-summary'));
+  assert.ok(!posHtml.includes('miners-pos-label'));
   assert.ok(!posHtml.includes('<table'));
   assert.ok(!posHtml.includes('miners-details'));
   assert.ok(posHtml.includes('class="miners-donut-label">12</text>'));
@@ -215,6 +224,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
   const end = appSource.indexOf('function bindPeerChart()', start);
   class FakeClassList extends Set {
     remove(...names) { names.forEach(name => this.delete(name)); }
+    contains(name) { return this.has(name); }
     toggle(name, force) {
       if (force === undefined) force = !this.has(name);
       if (force) this.add(name);
@@ -345,6 +355,16 @@ test('main and PoS donut hover shows the full address and percentage and click p
   circles[1].emit('pointerenter');
   assertReadout(1);
   chart.emit('pointerleave');
+  assertCleared();
+  items[1].emit('click', { target: items[1] });
+  assertReadout(1);
+  items[1].emit('pointerleave');
+  assertReadout(1);
+  items[0].classList.add('miners-pos-summary');
+  items[0].emit('click', { target: items[0] });
+  assertReadout(1);
+  items[0].classList.remove('miners-pos-summary');
+  context.clearMinersPin();
   assertCleared();
   const aggregateLabel = items[0].querySelector('button, span:not(.miners-dot)');
   aggregateLabel.removeAttribute('data-miner-address');
