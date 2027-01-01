@@ -613,7 +613,8 @@ function requestLogIp(value) {
   const tags = [];
   if (googlebotIpMatcher(ip)) tags.push('googlebot');
   if (peerIps.has(ip)) tags.push('[42 node]');
-  return ip + (tags.length ? ' - ' + tags.join(',') : '');
+  const suffix = tags.map(tag => tag === '[42 node]' ? tag : '- ' + tag).join(',');
+  return ip + (suffix ? ' ' + suffix : '');
 }
 
 function requestLogHeader(value, maxLength) {
