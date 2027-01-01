@@ -612,7 +612,7 @@ function requestLogIp(value) {
   const ip = normalizeRequestIp(value) || String(value || 'unknown');
   const tags = [];
   if (googlebotIpMatcher(ip)) tags.push('googlebot');
-  if (peerIps.has(ip)) tags.push('42-node');
+  if (peerIps.has(ip)) tags.push('[42 node]');
   return ip + (tags.length ? ' - ' + tags.join(',') : '');
 }
 
@@ -625,6 +625,7 @@ function requestLogHeader(value, maxLength) {
 
 function requestLogUserAgent(value) {
   return String(value || '')
+    .replace(/\b(?:Windows NT|WinNT) [^;)]+;\s*/g, '')
     .replace(/\bWindows NT\b/g, 'WinNT')
     .replace(/\s*\(KHTML, like Gecko\)/g, '')
     .replace(
