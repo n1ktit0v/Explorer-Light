@@ -783,11 +783,14 @@ async function getBlocksVerbose2(hashes) {
 async function decodeCoinbases(blocks) {
   // Decode tx[0] (coinbase) and tx[1] (coinstake for PoS) when they are raw hex strings.
   const jobs = [];
+  const txidJobs = [];
   blocks.forEach((block, i) => {
     if (!Array.isArray(block?.tx)) return;
     for (const pos of [0, 1]) {
       const entry = block.tx[pos];
-      if (typeof entry === 'string' && /^[0-9a-f]+$/i.test(entry) && entry.length !== 64) jobs.push([i, pos, entry]);
+      if (typeof entry !== 'string' || !/^[0-9a-f]+$/i.test(entry)) continue;
+      if (entry.length === 64) txidJobs.push([i, pos, entry, block.hash]);
+      else jobs.push([i, pos, entry]);
     }
   });
   for (let start = 0; start < jobs.length; start += 20) {
@@ -795,18 +798,29 @@ async function decodeCoinbases(blocks) {
     const decoded = await rpc.batch(chunk.map(([, , hex]) => ({ method: 'decoderawtransaction', params: [hex] }))).catch(() => []);
     chunk.forEach(([i, pos], k) => { if (decoded[k]) blocks[i].tx[pos] = decoded[k]; });
   }
+  for (let start = 0; start < txidJobs.length; start += 4) {
+    const chunk = txidJobs.slice(start, start + 4);
+    const decoded = await Promise.all(chunk.map(([, , txid, hash]) => decodeBlockTransactions(rpc, { tx: [txid], hash })));
+    chunk.forEach(([i, pos], k) => {
+      const tx = decoded[k]?.[0];
+      if (tx) blocks[i].tx[pos] = tx;
+    });
+  }
   return blocks;
 }
 
 // Miner address of a decoded block: PoW -> coinbase (tx[0]) output with an address;
 // PoS coinbase is nonstandard, the stake reward is paid by coinstake (tx[1]).
-function blockMiner(block) {
+function blockMiners(block) {
   const isPos = String(block?.flags || '').includes('proof-of-stake');
   const sourceTx = Array.isArray(block?.tx) ? (isPos ? (block.tx[1] ?? block.tx[0]) : block.tx[0]) : null;
-  const minerOutput = Array.isArray(sourceTx?.vout)
-    ? sourceTx.vout.find((vout) => (outputDestinations(vout) || []).length > 0)
-    : null;
-  return (outputDestinations(minerOutput) || [])[0] ?? null;
+  if (!Array.isArray(sourceTx?.vout)) return [];
+  const addresses = sourceTx.vout.flatMap((vout) => outputDestinations(vout) || []);
+  return [...new Set(addresses.filter((address) => typeof address === 'string' && address))];
+}
+
+function blockMiner(block) {
+  return blockMiners(block)[0] ?? null;
 }
 
 async function recentBlocks(limit, offset = 0) {
@@ -848,17 +862,21 @@ async function extractionData(limit = 100) {
   const hashes = await rpc.batch(heights.map((height) => ({ method: 'getblockhash', params: [height] })));
   const rawBlocks = await getBlocksVerbose2(hashes);
   const blocks = await decodeCoinbases(rawBlocks.filter(Boolean));
-  return blocks.map((block, index) => ({
-    ...(block || {}),
-    height: block?.height ?? heights[index],
-    hash: block?.hash ?? hashes[index],
-    time: block?.time ?? null,
-    consensus: String(block?.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
-    transactions: Array.isArray(block?.tx) ? block.tx.length : (block?.nTx ?? null),
-    // t42 getblockstats is unavailable; the block header carries the minted amount.
-    rewardYerb: block?.mint != null ? String(block.mint) : null,
-    miner: blockMiner(block)
-  }));
+  return blocks.map((block, index) => {
+    const miners = blockMiners(block);
+    return {
+      ...(block || {}),
+      height: block?.height ?? heights[index],
+      hash: block?.hash ?? hashes[index],
+      time: block?.time ?? null,
+      consensus: String(block?.flags || '').includes('proof-of-stake') ? 'pos' : 'pow',
+      transactions: Array.isArray(block?.tx) ? block.tx.length : (block?.nTx ?? null),
+      // t42 getblockstats is unavailable; the block header carries the minted amount.
+      rewardYerb: block?.mint != null ? String(block.mint) : null,
+      miner: miners[0] ?? null,
+      miners
+    };
+  });
 }
 
 async function recentTransactions(limit = 50, blockLimit = 8, blockOffset = 0) {
