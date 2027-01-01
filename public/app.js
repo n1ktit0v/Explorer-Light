@@ -3070,7 +3070,7 @@ async function renderNetworkMap() {
       '<label>Country<select id="map-country"><option value="">All countries</option>' + countryOptions + '</select></label>' +
       '<button type="button" id="map-clear">Clear filters</button>' +
       '<a class="map-refresh" href="/node-map?view=' + view + '">Refresh snapshot</a>' +
-      '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 30 minutes' : '') + '</span>' +
+      '<span class="map-updated">Updated ' + esc(data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'time unavailable') + (view === 'peers' ? ' · refreshes every 15 minutes' : '') + '</span>' +
     '</form>' +
     '<div class="network-map-workspace"><section class="panel network-map-panel">' +
       '<div class="network-map-layout">' +
@@ -3973,7 +3973,7 @@ async function renderNetworkHealth() {
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + '<div class="peer-chart-selection" aria-live="polite" hidden></div></aside></div>' +
-        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 30 minutes.</p>' +
+        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · refreshes every 15 minutes.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
   bindMinersChart();

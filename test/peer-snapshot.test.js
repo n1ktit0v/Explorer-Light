@@ -13,7 +13,7 @@ test('peer consumers share snapshots while log IPs accumulate without deletions'
   let calls = 0;
   const context = vm.createContext({
     cachedPeerSnapshot: createTimedCache(1, () => now),
-    PEER_REFRESH_MS: 30 * 60 * 1000,
+    PEER_REFRESH_MS: 15 * 60 * 1000,
     peerIps: new Set(),
     isLoopbackPeer: () => false,
     normalizeRequestIp: value => value,
@@ -29,9 +29,9 @@ test('peer consumers share snapshots while log IPs accumulate without deletions'
   const snapshot = await vm.runInContext('peerSnapshot()', context);
   assert.equal(snapshot.count, 3);
   assert.equal(snapshot.uniqueIpCount, 2);
-  assert.equal(snapshot.refreshIntervalSeconds, 1800);
+  assert.equal(snapshot.refreshIntervalSeconds, 900);
   assert.deepEqual([...context.peerIps].sort(), ['1.2.3.4', '5.6.7.8']);
-  now = 1799999;
+  now = 899999;
   const items = await vm.runInContext('currentPeers()', context);
   assert.strictEqual(items, snapshot.items);
   assert.equal(calls, 1);
@@ -79,7 +79,7 @@ test('peer snapshot and network map exclude loopback peers including remembered 
   const context = vm.createContext({
     isIP,
     cachedPeerSnapshot: createTimedCache(1, () => 0),
-    PEER_REFRESH_MS: 30 * 60 * 1000,
+    PEER_REFRESH_MS: 15 * 60 * 1000,
     peerIps: new Set(),
     loadCurrentPeers: async () => [
       { address: '127.0.0.1:4242' },

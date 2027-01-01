@@ -64,7 +64,7 @@ const scanRpc = new CoreRpc({
 });
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
-const PEER_REFRESH_MS = 30 * 60 * 1000;
+const PEER_REFRESH_MS = 15 * 60 * 1000;
 const peerIps = new Set();
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
 const addressReceived = new AddressReceived(process.env.ADDRESS_RECEIVED_DIR || '/var/lib/42-explorer/address-received');
@@ -3977,7 +3977,7 @@ async function handlePublicApi(req, res, url) {
       ...snapshot,
       items,
       current: false,
-      note: '42-coin Core connection snapshot, refreshed every 30 minutes. Multiple connections can share an IP address.'
+      note: '42-coin Core connection snapshot, refreshed every 15 minutes. Multiple connections can share an IP address.'
     });
   }
 
