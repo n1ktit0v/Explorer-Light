@@ -631,7 +631,8 @@ function requestLogUserAgent(value) {
     .replace(
       /\b(HeadlessChrome|Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|EdgA|EdgiOS|OPR|Opera|SamsungBrowser|AppleWebKit|Safari|Version)\/(\d+)(?:\.\d+)+/g,
       '$1/$2'
-    );
+    )
+    .replace(/\bAppleWebKit\b/g, 'AppleWK');
 }
 
 function requestLogMetadata(req) {

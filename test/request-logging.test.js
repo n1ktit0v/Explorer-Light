@@ -88,11 +88,11 @@ test('request log compacts browser user agents and keeps major versions only', a
   const cases = [
     [
       '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36',
-      '(Win64; x64) AppleWebKit/537 Chrome/99 Safari/537'
+      '(Win64; x64) AppleWK/537 Chrome/99 Safari/537'
     ],
     [
       '(WinNT 10.0; Win64; x64) AppleWebKit/537 Chrome/99 Safari/537',
-      '(Win64; x64) AppleWebKit/537 Chrome/99 Safari/537'
+      '(Win64; x64) AppleWK/537 Chrome/99 Safari/537'
     ],
     [
       'Mozilla/5.0 HeadlessChrome/131.0.6778.85 Edg/131.0.2903.51',
@@ -202,7 +202,7 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(direct.status, 404);
     await direct.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="(Win64; x64) AppleWebKit/537 Chrome/99 Safari/537"'),
+      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="(Win64; x64) AppleWK/537 Chrome/99 Safari/537"'),
       'Direct request log was not written'
     );
 
