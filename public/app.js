@@ -3926,7 +3926,7 @@ async function renderNetworkHealth() {
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
     '<section class="peer-panel">' +
     '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(onlineCount) + ' online · ' + number(offlineCount) + ' offline · ' + number(snapshot.count) + ' live connections · grouped by client version') + '</div>' +
-    '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for live outbound peers. Offline peers remain visible for 12 hours.</p>' +
+    '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for live outbound peers.</p>' +
     (() => {
       const groups = new Map();
       for (const peer of peers) {
