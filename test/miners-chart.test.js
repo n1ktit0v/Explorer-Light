@@ -49,7 +49,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   for (const [name, color] of Object.entries(colors)) {
     assert.ok(css.includes(`.miners-legend .is-selected.${name} { color: ${color}; }`));
   }
-  assert.ok(css.includes('.miners-legend .miners-address { color: var(--text); cursor: pointer; }'));
+  assert.ok(css.includes('.miners-legend .miners-address { color: var(--text); cursor: text; }'));
   assert.ok(!css.includes('.miners-legend a {'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
@@ -60,6 +60,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-flex .miners-legend-wrap { min-width: 300px; margin-left: 24px; }'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
   assert.ok(css.includes('.miners-flex { display: flex; align-items: flex-start;'));
+  assert.ok(css.includes('.miners-chart, .miners-top .telemetry-rail { position: sticky; top: 90px; align-self: start; }'));
+  assert.ok(css.includes('@media (max-width: 900px) { .miners-chart, .miners-top .telemetry-rail { position: static; } }'));
   assert.ok(!css.includes('.miners-top.miners-top-pos'));
   assert.ok(!css.includes('.miners-block[data-miners-view="pos"] .miners-flex'));
   assert.ok(css.includes('.rail-heading {\n  min-height: 48px;'));

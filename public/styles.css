@@ -4842,6 +4842,8 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-top { display: flex; align-items: flex-start; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
 .miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
 .miners-top .miners-block { margin: 0; }
+.miners-chart, .miners-top .telemetry-rail { position: sticky; top: 90px; align-self: start; }
+@media (max-width: 900px) { .miners-chart, .miners-top .telemetry-rail { position: static; } }
 
 .miners-donut-label { fill: var(--text); font: 700 20px var(--mono); }
 .miners-donut-sub { fill: var(--muted); font: 600 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
@@ -4902,7 +4904,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-block[data-miners-view="pos"] .miners-legend { max-height: none; overflow: visible; }
 .miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
-.miners-legend .miners-address { color: var(--text); cursor: pointer; }
+.miners-legend .miners-address { color: var(--text); cursor: text; }
 .miners-pos-label { color: var(--text); cursor: pointer; }
 .miners-legend .miners-count { display: inline-block; width: 10ch; text-align: right; cursor: text; }
 .miners-legend .miners-pct { display: inline-block; width: 5ch; text-align: left; cursor: text; }
