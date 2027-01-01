@@ -4840,6 +4840,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 }
 
 .miners-top { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
+.miners-top.miners-top-pos { align-items: flex-start; }
 .miners-top .telemetry-rail { flex: 0 0 auto; min-width: 200px; margin: 0; border: 0; background: none; }
 .miners-top .miners-block { margin: 0; }
 

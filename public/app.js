@@ -2303,7 +2303,7 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   ]);
   return '<section class="ledger-section miners-section" id="miners">' +
     '<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>' +
-    '<div class="miners-top">' + telemetry + combined + '</div>' +
+    '<div class="miners-top' + (posOnly ? ' miners-top-pos' : '') + '">' + telemetry + combined + '</div>' +
     '</section>';
 }
 

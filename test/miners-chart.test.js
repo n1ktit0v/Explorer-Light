@@ -54,6 +54,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-pos-toggle {'));
   assert.ok(css.includes('.miners-mode-bar {'));
   assert.ok(css.includes('.miners-mode-reset {'));
+  assert.ok(css.includes('.miners-top.miners-top-pos { align-items: flex-start; }'));
   assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-flex { align-items: flex-start; }'));
   assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: none; overflow: visible; }'));
   assert.ok(!css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: 420px; overflow-y: auto;'));
@@ -86,6 +87,8 @@ test('PoS mode charts every address with compact legend labels and no table', as
   const render = mode => vm.runInContext('minersSectionHtml(' + JSON.stringify(blocks) + ', 100, \'/network\', \'' + mode + '\')', context);
   const defaultHtml = render('default');
   assert.ok(defaultHtml.includes('data-miners-view="default"'));
+  assert.ok(defaultHtml.includes('<div class="miners-top">'));
+  assert.ok(!defaultHtml.includes('miners-top-pos'));
   assert.ok(defaultHtml.includes('class="miners-pos-toggle" data-miners-mode="pos"'));
   assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
   assert.ok(defaultHtml.includes('compact-pow-a'));
@@ -100,6 +103,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
 
   const posHtml = render('pos');
   assert.ok(posHtml.includes('data-miners-view="pos"'));
+  assert.ok(posHtml.includes('<div class="miners-top miners-top-pos">'));
   assert.ok(posHtml.includes('PoS addresses only'));
   assert.ok(posHtml.includes('class="miners-mode-reset" data-miners-mode="default"'));
   assert.ok(posHtml.includes('pos-shared · 4 blocks (30.8%)'));
