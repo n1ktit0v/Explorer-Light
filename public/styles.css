@@ -4905,7 +4905,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .miners-legend li { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
 
 .miners-legend .miners-address { color: var(--text); cursor: text; }
-.miners-pos-label { color: var(--text); cursor: pointer; }
+.miners-pos-label { color: var(--text); cursor: text; }
 .miners-legend .miners-count { display: inline-block; width: 10ch; text-align: right; cursor: text; }
 .miners-legend .miners-pct { display: inline-block; width: 5ch; text-align: left; cursor: text; }
 .miners-legend b { margin-left: auto; color: var(--text); font-weight: 600; padding-left: 14px; cursor: text; }

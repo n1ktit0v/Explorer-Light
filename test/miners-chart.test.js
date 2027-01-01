@@ -53,7 +53,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(!css.includes('.miners-legend a {'));
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
-  assert.ok(css.includes('.miners-pos-label { color: var(--text); cursor: pointer; }'));
+  assert.ok(css.includes('.miners-pos-label { color: var(--text); cursor: text; }'));
   assert.ok(css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; display: flex; align-items: center; justify-content: flex-start;'));
   assert.ok(!css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; padding-left: 22px;'));
   assert.ok(css.includes('.miners-legend-toggle {'));
