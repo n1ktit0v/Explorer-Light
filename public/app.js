@@ -2290,20 +2290,20 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
     legend: '<li data-miner-slice="' + slices.length + '"><span class="miners-dot mdot-unknown"></span><span>' + unknownLabel + '</span><b><span class="miners-count">' + unknownMiners + ' blocks</span> \u00b7 <span class="miners-pct">' + ((unknownMiners / total) * 100).toFixed(1) + '%</span></b></li>' });
   slices.forEach((sl, i) => { pushSlice(sl.pct, sl.stroke, sl.title, i); legend.push(sl.legend); });
   const missingNote = posOnly && missingPoSAddresses > 0 ? ' \u00b7 ' + missingPoSAddresses + (missingPoSAddresses === 1 ? ' block' : ' blocks') + ' without address data' : '';
-  const modeBar = posOnly ? '<div class="miners-mode-bar"><span>PoS addresses only' + missingNote + '</span><button type="button" class="miners-mode-reset" data-miners-mode="default">All miners</button></div>' : '';
+  const headingAside = posOnly ? '<div class="miners-mode-bar"><span>PoS addresses only' + missingNote + '</span><button type="button" class="miners-mode-reset" data-miners-mode="default">All miners</button></div>' : '<small>PoW/PoS · contributors</small>';
   const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
     (posOnly ? '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>' : '') + '</svg>';
   const chart = posOnly ? '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>' : donut;
-  const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '">' + modeBar + '<div class="miners-flex">' +
+  const combined = '<div class="miners-block" data-miners-view="' + (posOnly ? 'pos' : 'default') + '"><div class="miners-flex">' +
     chart + '<ul class="miners-legend">' + legend.join('') + '</ul></div></div>';
   const telemetry = telemetryRail([
     { label: 'BLOCKS', value: number(blocks.length), noteHtml: 'latest ' + windowSize + ' \u00b7 window ' + '<span class=\"miners-window\"><a href=\"' + basePath + '?window=100\"' + (windowSize === 100 ? ' class=\"is-active\"' : '') + '>100</a><a href=\"' + basePath + '?window=500\"' + (windowSize === 500 ? ' class=\"is-active\"' : '') + '>500</a><a href=\"' + basePath + '?window=1000\"' + (windowSize === 1000 ? ' class=\"is-active\"' : '') + '>1000</a></span>' },
     { label: 'POW / POS', value: pow.length + ' / ' + pos.length, note: powPct + '% / ' + posPct + '% of window' }
   ]);
   return '<section class="ledger-section miners-section" id="miners">' +
-    '<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>' +
-    '<div class="miners-top' + (posOnly ? ' miners-top-pos' : '') + '">' + telemetry + combined + '</div>' +
+    '<div class="rail-heading miners-heading"><h3>Miners</h3>' + headingAside + '</div>' +
+    '<div class="miners-top">' + telemetry + combined + '</div>' +
     '</section>';
 }
 
