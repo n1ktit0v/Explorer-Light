@@ -54,7 +54,8 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('text-align: right; cursor: text;'));
   assert.ok(css.includes('text-align: left; cursor: text;'));
   assert.ok(css.includes('.miners-pos-label { color: var(--text); cursor: pointer; }'));
-  assert.ok(css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; padding-left: 22px; display: flex; align-items: center; justify-content: flex-start;'));
+  assert.ok(css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; display: flex; align-items: center; justify-content: flex-start;'));
+  assert.ok(!css.includes('.miners-legend-actions { min-height: 28px; margin: 0 0 8px; padding-left: 22px;'));
   assert.ok(css.includes('.miners-legend-toggle {'));
   assert.ok(css.includes('.miners-flex .miners-legend-wrap { min-width: 300px; margin-left: 24px; }'));
   assert.ok(css.includes('.miners-top { display: flex; align-items: flex-start;'));
@@ -117,7 +118,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!defaultHtml.includes('miners-top-pos'));
   assert.ok(defaultHtml.includes('<div class="rail-heading miners-heading"><h3>Miners</h3><small>PoW/PoS · contributors</small></div>'));
   assert.ok(defaultHtml.includes('<li class="miners-pos-summary" data-miner-slice="0"><span class="miners-dot mdot-pos"></span><span class="miners-pos-label">PoS</span>'));
-  assertLegendToggle(defaultHtml, 'pos', 'PoS addresses');
+  assertLegendToggle(defaultHtml, 'pos', 'PoS miners');
   assert.ok(defaultHtml.includes('PoS · 12 blocks (75%)'));
   assert.ok(defaultHtml.includes('compact-pow-a'));
   assert.ok(defaultHtml.includes('<span class="miners-address" title="pow-a" data-miner-address="pow-a">compact-pow-a</span>'));
