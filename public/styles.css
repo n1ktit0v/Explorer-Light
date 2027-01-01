@@ -4642,6 +4642,14 @@ tbody tr:hover {
   text-overflow: ellipsis;
 }
 
+.rhythm-time.rhythm-pos {
+  color: #8fd6a0;
+}
+
+.rhythm-time.rhythm-pow {
+  color: #e0a08f;
+}
+
 .rhythm-tick {
   display: block;
   cursor: pointer;

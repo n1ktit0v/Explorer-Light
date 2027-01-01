@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 test('home miner addresses share block hash identity markup and styles', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
@@ -107,4 +108,20 @@ test('home rhythm ticks have visible compact time markers', async () => {
   const mobileEnd = css.indexOf('@media', mobileStart + 1);
   const mobile = css.slice(mobileStart, mobileEnd);
   assert.match(mobile, /\.rhythm-times\s*\{[^}]*font-size: 7px;/s);
+});
+
+test('home rhythm time markers use their block consensus badge colors', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('const rhythmTimes = blocks.slice()');
+  const end = app.indexOf('const newestHeight', start);
+  const context = vm.createContext({
+    blocks: [{ flags: 'proof-of-work', time: 1 }, { flags: 'proof-of-stake', time: 2 }],
+    timeAgo: epoch => epoch === 1 ? '6m' : '1h',
+    esc: value => String(value)
+  });
+  const markup = vm.runInContext(app.slice(start, end) + '\nrhythmTimes', context);
+  assert.equal(markup, '<span class="rhythm-time rhythm-pow">6m</span><span class="rhythm-time rhythm-pos">1h</span>');
+  assert.match(css, /\.rhythm-time\.rhythm-pos\s*\{[^}]*color: #8fd6a0;/s);
+  assert.match(css, /\.rhythm-time\.rhythm-pow\s*\{[^}]*color: #e0a08f;/s);
 });

@@ -1583,9 +1583,10 @@ async function renderHome() {
     return '<a class="rhythm-tick level-' + scaleLevel(txCount, maxTx) + '" href="/block/' + encodeURIComponent(block.height) + '" aria-label="Open block ' + esc(block.height) + '" title="Block ' +
       esc(block.height) + ' · ' + number(txCount) + ' transaction' + (txCount === 1 ? '' : 's') + '"></a>';
   }).join('');
-  const rhythmTimes = blocks.slice().map((block) =>
-    '<span class="rhythm-time">' + esc(timeAgo(block.time, true)) + '</span>'
-  ).join('');
+  const rhythmTimes = blocks.slice().map((block) => {
+    const consensus = String(block.flags || '').includes('proof-of-stake') ? 'pos' : 'pow';
+    return '<span class="rhythm-time rhythm-' + consensus + '">' + esc(timeAgo(block.time, true)) + '</span>';
+  }).join('');
 
   const newestHeight = blocks.length ? Number(blocks[0].height) : null;
   const oldestHeight = blocks.length ? Number(blocks[blocks.length - 1].height) : null;
