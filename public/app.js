@@ -3798,7 +3798,8 @@ function networkTrendChart(items, field, title, format, secondField) {
   const main = segmentsFor(field);
   const secondary = secondField ? segmentsFor(secondField) : null;
   if (!main) return '<section class="network-chart"><h3>' + title + '</h3><p>No observations for this metric in the selected window.</p></section>';
-  const lines = main.segments.map(points => '<polyline class="network-chart-line" points="' + points.join(' ') + '"/>').join('')
+  const mainClass = 'network-chart-line' + (field === 'difficulty' ? ' network-chart-line-pow' : '');
+  const lines = main.segments.map(points => '<polyline class="' + mainClass + '" points="' + points.join(' ') + '"/>').join('')
     + (secondary ? secondary.segments.map(points => '<polyline class="network-chart-line network-chart-line-pos" points="' + points.join(' ') + '"/>').join('') : '');
   const rangeText = esc(format(main.minimum)) + ' – ' + esc(format(main.maximum))
     + (secondary ? ' · PoS ' + esc(format(secondary.minimum)) + ' – ' + esc(format(secondary.maximum)) : '');

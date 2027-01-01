@@ -11143,9 +11143,12 @@ html[data-layout-theme="new"] .layout-toggle .color-theme-toggle {
 }
 html[data-layout-theme="original"] .layout-toggle .color-theme-toggle { display: none; }
 
+.network-chart .network-chart-line.network-chart-line-pow {
+  stroke: #e0a08f;
+}
+
 .network-chart .network-chart-line.network-chart-line-pos {
-  stroke: #ffb454;
-  stroke-dasharray: 5 4;
+  stroke: #8fd6a0;
 }
 
 .market-trade-row .trade-trader {

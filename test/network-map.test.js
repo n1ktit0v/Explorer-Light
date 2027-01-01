@@ -189,13 +189,19 @@ test('server injects build version (git HEAD short hash) into footer and asset ?
 });
 
 
-test('network difficulty chart renders PoW + PoS series (posDifficulty, dashed blue)', async () => {
+test('network difficulty chart renders solid PoW red and PoS green series', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
   assert.ok(app.includes("function networkTrendChart(items, field, title, format, secondField)"));
   assert.ok(app.includes("'posDifficulty'"));
+  assert.ok(app.includes('network-chart-line-pow'));
   assert.ok(app.includes('network-chart-line-pos'));
-  assert.ok(css.includes('.network-chart-line-pos'));
+  const powRule = css.match(/\.network-chart \.network-chart-line\.network-chart-line-pow\s*\{([^}]*)\}/s)?.[1] || '';
+  const posRule = css.match(/\.network-chart \.network-chart-line\.network-chart-line-pos\s*\{([^}]*)\}/s)?.[1] || '';
+  assert.ok(powRule.includes('stroke: #e0a08f'));
+  assert.ok(posRule.includes('stroke: #8fd6a0'));
+  assert.ok(!powRule.includes('stroke-dasharray'));
+  assert.ok(!posRule.includes('stroke-dasharray'));
 });
 
 
