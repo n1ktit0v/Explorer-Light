@@ -54,6 +54,7 @@ test('miner slices and stats clicks color and pin legend labels and stats', asyn
   assert.ok(css.includes('.miners-pos-toggle {'));
   assert.ok(css.includes('.miners-mode-bar {'));
   assert.ok(css.includes('.miners-mode-reset {'));
+  assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-flex { align-items: flex-start; }'));
   assert.ok(css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: none; overflow: visible; }'));
   assert.ok(!css.includes('.miners-block[data-miners-view="pos"] .miners-legend { max-height: 420px; overflow-y: auto;'));
   assert.ok(!css.includes('.miners-pos-address'));
