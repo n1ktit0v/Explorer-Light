@@ -198,8 +198,10 @@ test('network difficulty chart renders solid PoW red and PoS green series', asyn
   assert.ok(app.includes('network-chart-line-pos'));
   const powRule = css.match(/\.network-chart \.network-chart-line\.network-chart-line-pow\s*\{([^}]*)\}/s)?.[1] || '';
   const posRule = css.match(/\.network-chart \.network-chart-line\.network-chart-line-pos\s*\{([^}]*)\}/s)?.[1] || '';
-  assert.ok(powRule.includes('stroke: #e0a08f'));
-  assert.ok(posRule.includes('stroke: #8fd6a0'));
+  assert.ok(app.includes("const strokeColors = ['#ff7a59'"));
+  assert.ok(app.includes("stroke: '#4ade80'"));
+  assert.ok(powRule.includes('stroke: #ff7a59'));
+  assert.ok(posRule.includes('stroke: #4ade80'));
   assert.ok(!powRule.includes('stroke-dasharray'));
   assert.ok(!posRule.includes('stroke-dasharray'));
 });
