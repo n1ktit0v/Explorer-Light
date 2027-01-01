@@ -380,16 +380,19 @@ function exchangeTelemetryChange(ticker) {
   return change;
 }
 
-function telemetryIndicator(change, responseScale = 1) {
+function telemetryIndicator(change, responseScale = 1, unit = '%') {
   const numeric = telemetryNumber(change);
   if (numeric === null) return '';
-  const percent = (numeric > 0 ? '+' : '') + numeric.toFixed(2) + '%';
+  const dents = unit === 'Dents';
+  const value = dents
+    ? (numeric > 0 ? '+' : '') + Math.round(numeric).toLocaleString() + ' Dents'
+    : (numeric > 0 ? '+' : '') + numeric.toFixed(2) + '%';
   const label = numeric === 0
     ? 'No change over 24 hours'
-    : (numeric > 0 ? 'Up ' : 'Down ') + Math.abs(numeric).toFixed(2) + '% over 24 hours';
+    : (numeric > 0 ? 'Up ' : 'Down ') + (dents ? Math.abs(Math.round(numeric)).toLocaleString() + ' Dents' : Math.abs(numeric).toFixed(2) + '%') + ' over 24 hours';
   if (numeric === 0) {
     return '<svg class="telemetry-trend telemetry-trend-flat" width="8" height="12" viewBox="0 0 8 12" role="img" aria-label="' + esc(label) + '">' +
-      '<title>' + esc(percent + ' · 24h') + '</title><circle cx="4" cy="6" r="2.5" fill="currentColor"/></svg>';
+      '<title>' + esc(value + ' · 24h') + '</title><circle cx="4" cy="6" r="2.5" fill="currentColor"/></svg>';
   }
   const up = numeric > 0;
   const length = Math.min(72, 10 * (1 + Math.abs(numeric) / 100 * responseScale));
@@ -401,7 +404,7 @@ function telemetryIndicator(change, responseScale = 1) {
   const wingY = up ? endY + 5 : endY - 5;
   const direction = up ? 'up' : 'down';
   return '<svg class="telemetry-trend telemetry-trend-' + direction + '" width="' + width + '" height="12" viewBox="0 0 ' + width + ' 12" role="img" aria-label="' + esc(label) + '">' +
-    '<title>' + esc(percent + ' · 24h') + '</title>' +
+    '<title>' + esc(value + ' · 24h') + '</title>' +
     '<path d="M1 ' + startY + 'L' + endX + ' ' + endY + 'M' + wingX + ' ' + endY + 'H' + endX + 'V' + wingY + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
@@ -423,7 +426,7 @@ function marketBaselineFor(baselines, market) {
 
 function telemetryRail(items) {
   return '<section class="telemetry-rail">' + items.map((item) => {
-    const trend = telemetryIndicator(item.change24hPct, item.trendResponse ?? 1);
+    const trend = telemetryIndicator(item.change24hPct, item.trendResponse ?? 1, item.trendUnit ?? '%');
     return '<div class="telemetry-cell">' +
       '<span>' + esc(item.label) + '</span>' +
       '<strong' + (trend ? ' class="has-telemetry-trend"' : '') + '>' + (item.renderValue ? item.renderValue() : esc(item.value)) + trend + '</strong>' +
@@ -1533,7 +1536,7 @@ async function renderHome() {
   const maxTx = Math.max(1, ...blocks.map((block) => Number(block.transactions || 0)));
 
   const telemetry = telemetryRail([
-    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
+    { label: 'MONEY SUPPLY', value: supply?.totalAmountYerb != null ? yerb(supply.totalAmountYerb, 8) : '—', change24hPct: moneySupplyChange(supply?.totalAmountYerb, baselines?.network?.moneySupply), trendUnit: 'Dents', note: 'getinfo moneysupply' + (supply?.height != null ? ' · #' + number(supply.height) : '') },
     { label: 'POS DIFFICULTY', value: posDifficulty != null ? number(posDifficulty, 8) : '—', change24hPct: telemetryChange(posDifficulty, baselines?.network?.posDifficulty), trendResponse: 0.2, note: 'proof-of-stake target' },
     { label: 'POW DIFFICULTY', value: number(powDifficulty, 8), change24hPct: telemetryChange(powDifficulty, baselines?.network?.powDifficulty), trendResponse: 0.2, note: 'proof-of-work target' },
     { label: 'CONNECTIONS', value: number(status.network?.connections), change24hPct: telemetryChange(status.network?.connections, baselines?.network?.connections), note: 'live node sessions' },
