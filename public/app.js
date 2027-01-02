@@ -2293,7 +2293,8 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   const legendToggle = '<div class="miners-legend-actions"><span>' + (posOnly ? missingNote : '') + '</span><button type="button" class="miners-legend-toggle" data-miners-mode="' + (posOnly ? 'default' : 'pos') + '">' + (posOnly ? 'Show all miners' : 'PoS miners only') + '</button></div>';
   const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
     '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="98" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
-    '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text></svg>';
+    '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text>' +
+    '<text class="miners-donut-hover-blocks" x="80" y="98" text-anchor="middle"></text></svg>';
   const chart = '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>';
   const legendBlock = '<div class="miners-legend-wrap">' + legendToggle + '<ul class="miners-legend">' + legend.join('') + '</ul></div>';
   const telemetry = telemetryRail([
@@ -2319,10 +2320,12 @@ function bindMinersChart() {
   const chart = section.querySelector('.miners-chart');
   const readout = section.querySelector('.miners-donut-selection');
   const pctLabel = section.querySelector('.miners-donut-hover-pct');
+  const blocksLabel = section.querySelector('.miners-donut-hover-blocks');
   let pinnedIndex = null;
   const clearReadout = () => {
     donut?.classList.remove('pct-active');
     if (pctLabel) pctLabel.textContent = '';
+    if (blocksLabel) blocksLabel.textContent = '';
     if (readout) {
       readout.textContent = '';
       readout.title = '';
@@ -2351,6 +2354,7 @@ function bindMinersChart() {
     const value = address || label?.textContent || '';
     const posSummary = item?.classList.contains('miners-pos-summary') === true;
     const pct = item?.querySelector('.miners-pct')?.textContent || '';
+    const blockCount = item?.querySelector('.miners-count')?.textContent || '';
     const circle = section.querySelector('.miners-donut circle[data-miner-slice="' + index + '"]');
     const href = address ? '/address/' + encodeURIComponent(address) : (posSummary ? '#miners' : '');
     const color = circle?.getAttribute('stroke');
@@ -2363,6 +2367,7 @@ function bindMinersChart() {
     readout.hidden = !value;
     if (color) readout.style.setProperty('--donut-segment-color', color);
     if (pctLabel) pctLabel.textContent = pct;
+    if (blocksLabel) blocksLabel.textContent = blockCount;
     donut.classList.add('pct-active');
   };
   const select = (index) => {

@@ -102,6 +102,7 @@ test('PoS mode charts every address with compact legend labels and no table', as
     assert.ok(html.includes('<div class="miners-chart">'));
     assert.ok(html.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
     assert.ok(html.includes('<text class="miners-donut-hover-pct"'));
+    assert.ok(html.includes('<text class="miners-donut-hover-blocks"'));
     const overviewStart = html.indexOf('<div class="miners-overview">');
     const telemetryStart = html.indexOf('<section class="telemetry-rail">');
     const svgEnd = html.indexOf('</svg>');
@@ -277,6 +278,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
   }
   const addresses = ['pos-address-0', 'pos-address-1'];
   const percentages = ['60.0%', '40.0%'];
+  const blockCounts = ['12 blocks', '8 blocks'];
   const colors = ['#4ade80', '#5aa9ff'];
   const circles = addresses.map((address, index) => {
     const circle = new FakeElement({ dataset: { minerSlice: String(index) } });
@@ -288,12 +290,14 @@ test('main and PoS donut hover shows the full address and percentage and click p
     const label = new FakeElement({ textContent: 'compact-' + address, title: address });
     const bold = new FakeElement();
     const pct = new FakeElement({ textContent: percentages[index] });
+    const count = new FakeElement({ textContent: blockCounts[index] });
     const dot = new FakeElement({ classes: ['mdot-' + index] });
     label.setAttribute('data-miner-address', address);
     item.querySelector = selector => ({
       'button, span:not(.miners-dot)': label,
       'b': bold,
       '.miners-pct': pct,
+      '.miners-count': count,
       '.miners-dot': dot
     })[selector] || null;
     return item;
@@ -303,6 +307,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
   const readout = new FakeElement();
   const posToggle = new FakeElement();
   const pctLabel = new FakeElement();
+  const blocksLabel = new FakeElement();
   let toggleClicks = 0;
   posToggle.addEventListener('click', () => { toggleClicks += 1; });
   chart.isChart = true;
@@ -320,6 +325,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
       '.miners-chart': chart,
       '.miners-donut-selection': readout,
       '.miners-donut-hover-pct': pctLabel,
+      '.miners-donut-hover-blocks': blocksLabel,
       'button[data-miners-mode="pos"]': posToggle
     };
     if (fixed[selector]) return fixed[selector];
@@ -344,6 +350,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
     assert.equal(readout.getAttribute('href'), '/address/' + addresses[index]);
     assert.equal(readout.style.values.get('--donut-segment-color'), colors[index]);
     assert.equal(pctLabel.textContent, percentages[index]);
+    assert.equal(blocksLabel.textContent, blockCounts[index]);
     assert.ok(donut.classList.has('pct-active'));
   };
   const assertCleared = () => {
@@ -354,6 +361,7 @@ test('main and PoS donut hover shows the full address and percentage and click p
     assert.equal(readout.dataset.minersMode, undefined);
     assert.equal(readout.style.values.has('--donut-segment-color'), false);
     assert.equal(pctLabel.textContent, '');
+    assert.equal(blocksLabel.textContent, '');
     assert.equal(donut.classList.has('pct-active'), false);
   };
   assertCleared();
