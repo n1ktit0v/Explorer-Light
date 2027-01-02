@@ -3939,11 +3939,10 @@ async function renderNetworkHealth() {
       const versionColor = version => versionAtLeast(version, 0, 13, 0) ? '#4ade80' : '#ff7a59';
       const groupsHtml = sortedGroups.map(([version, list], segIndex) => {
         const share = peers.length ? Math.round((list.length / peers.length) * 100) : 0;
-        const offlineInGroup = list.filter(peer => peer.offline).length;
         const versionClass = versionAtLeast(version, 0, 13, 0) ? ' class="version-0130"' : '';
         return '<section class="peer-version-group"><div class="peer-version-head" data-peer-seg="' + segIndex + '">' +
         '<button type="button" class="peer-version-toggle" aria-expanded="false">Show</button>' +
-        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version)) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + (offlineInGroup ? ' · ' + number(offlineInGroup) + ' offline' : '') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
+        '<h3 class="peer-version-title"><code' + versionClass + '>' + esc(String(version)) + '</code></h3><span class="peer-version-count">' + number(list.length) + ' peer' + (list.length === 1 ? '' : 's') + ' <i class="peer-count-dot ' + (versionAtLeast(version, 0, 13, 0) ? 'dot-current' : 'dot-outdated') + '"></i> ' + number(share) + '%</span></div>' +
         '<div class="peer-version-rows" hidden>' +
         list.map(peer => {
           const countryCode = peer.geo ? String(peer.geo.countryCode || '').toLowerCase() : '';
