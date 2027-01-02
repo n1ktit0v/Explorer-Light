@@ -2292,7 +2292,7 @@ function minersSectionHtml(blocks, windowSize, basePath, mode = 'default') {
   const missingNote = posOnly && missingPoSAddresses > 0 ? ' \u00b7 ' + missingPoSAddresses + (missingPoSAddresses === 1 ? ' block' : ' blocks') + ' without address data' : '';
   const legendToggle = '<div class="miners-legend-actions"><span>' + (posOnly ? missingNote : '') + '</span><button type="button" class="miners-legend-toggle" data-miners-mode="' + (posOnly ? 'default' : 'pos') + '">' + (posOnly ? 'Show all miners' : 'PoS miners only') + '</button></div>';
   const donut = '<svg class="miners-donut miners-donut-lg" viewBox="0 0 160 160" width="224" height="224" aria-label="' + (posOnly ? 'PoS address share' : 'Block share') + '">' + sliceEls.join('') +
-    '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="102" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
+    '<text x="80" y="80" text-anchor="middle" class="miners-donut-label">' + (posOnly ? pos.length : blocks.length) + '</text><text x="80" y="98" text-anchor="middle" class="miners-donut-sub">' + (posOnly ? 'PoS blocks' : 'blocks') + '</text>' +
     '<text class="miners-donut-hover-pct" x="80" y="80" text-anchor="middle" dominant-baseline="central"></text></svg>';
   const chart = '<div class="miners-chart">' + donut + '<a class="miners-donut-selection" aria-live="polite" hidden></a></div>';
   const legendBlock = '<div class="miners-legend-wrap">' + legendToggle + '<ul class="miners-legend">' + legend.join('') + '</ul></div>';
