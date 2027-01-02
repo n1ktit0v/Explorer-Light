@@ -115,7 +115,7 @@ test('diagnostics false restores the legacy request log format', async () => {
 });
 
 
-test('request log compacts browser user agents and keeps major versions only', async () => {
+test('diagnostics preserves original user agents while legacy mode compacts them', async () => {
   const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
   const start = source.indexOf('function requestLogHeader');
   const end = source.indexOf('function requestClientIp', start);
@@ -141,8 +141,12 @@ test('request log compacts browser user agents and keeps major versions only', a
   ];
   for (const [userAgent, expected] of cases) {
     assert.equal(
-      context.requestLogMetadata({ headers: { 'user-agent': userAgent } }),
+      context.requestLogMetadata({ headers: { 'user-agent': userAgent } }, false),
       ' ua=' + JSON.stringify(expected)
+    );
+    assert.equal(
+      context.requestLogMetadata({ headers: { 'user-agent': userAgent } }, true),
+      ' ua=' + JSON.stringify(userAgent)
     );
   }
 });
@@ -253,13 +257,14 @@ test('API request and error logs include the client IP and response status', asy
     assert.ok(output.includes('accept="application/json" sec-fetch-site="cross-site" sec-fetch-mode="cors" sec-fetch-dest="empty"'));
     assert.equal(output.includes('do-not-log'), false);
 
+    const directUserAgent = '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36';
     const direct = await fetch('http://127.0.0.1:' + port + '/api/request-log-direct', {
-      headers: { 'user-agent': '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36' }
+      headers: { 'user-agent': directUserAgent }
     });
     assert.equal(direct.status, 404);
     await direct.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="(Win64; x64) AppleWK/537 Chrome/99 Safari/537"'),
+      () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua=' + JSON.stringify(directUserAgent)),
       'Direct request log was not written'
     );
 
@@ -329,6 +334,7 @@ test('API request and error logs include the client IP and response status', asy
     const summary = JSON.parse(summaryLine.slice('HTTP diagnostics '.length));
     assert.ok(summary.total >= 1);
     assert.ok(Array.isArray(summary.topUserAgents));
+    assert.ok(summary.topUserAgents.some(entry => entry.key === directUserAgent));
     assert.ok(summary.topNetworks.some(entry => entry.key === '203.0.113.0/24'));
     assert.equal(output.includes('do-not-log'), false);
   } finally {

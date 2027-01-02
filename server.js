@@ -632,8 +632,10 @@ function requestLogTimestamp(enabled) {
   return enabled ? new Date().toISOString() + ' ' : '';
 }
 
-function requestLogUserAgent(value) {
-  return String(value || '')
+function requestLogUserAgent(value, diagnosticsEnabled = false) {
+  const userAgent = String(value || '');
+  if (diagnosticsEnabled) return userAgent;
+  return userAgent
     .replace(/\b(?:Windows NT|WinNT) [^;)]+;\s*/g, '')
     .replace(/\bWindows NT\b/g, 'WinNT')
     .replace(/\s*\(KHTML, like Gecko\)/g, '')
@@ -646,7 +648,7 @@ function requestLogUserAgent(value) {
 
 function requestLogMetadata(req, diagnosticsEnabled = false) {
   const fields = [
-    ['ua', requestLogUserAgent(req.headers?.['user-agent']), 512]
+    ['ua', requestLogUserAgent(req.headers?.['user-agent'], diagnosticsEnabled), 512]
   ];
   if (diagnosticsEnabled) {
     fields.push(
@@ -4826,7 +4828,7 @@ async function requestHandler(req, res) {
       console.log(requestLogTimestamp(config.http.diagnostics.enabled) + 'HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
       requestDiagnostics?.record({
         ip: clientIp,
-        userAgent: requestLogUserAgent(req.headers?.['user-agent'])
+        userAgent: requestLogUserAgent(req.headers?.['user-agent'], config.http.diagnostics.enabled)
       });
     });
   }
