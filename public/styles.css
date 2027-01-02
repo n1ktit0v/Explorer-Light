@@ -10577,6 +10577,7 @@ body[data-page="addresses"] .ledger-header .address-qr { margin: 0; }
 .peer-version-details summary:hover { color: var(--green-hot); }
 
 .peer-panel { border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; background: var(--panel); margin-top: 32px; }
+.peer-panel + .network-note { margin-bottom: 0; }
 .peer-panel .peer-snapshot-head { margin-top: 0; }
 .peer-snapshot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
 .peer-chart-col { padding: 14px 0; position: sticky; top: 90px; align-self: start; }

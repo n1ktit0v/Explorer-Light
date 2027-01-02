@@ -87,6 +87,7 @@ test('peer update note is outside and below the peer panel border', async () => 
   assert.ok(render.includes('esc(new Date(snapshot.asOf).toLocaleString())'));
   assert.ok(render.includes('Copy an addnode command for your own node.'));
   assert.ok(css.includes('.network-note { font-size: 12px; color: var(--muted); }'));
+  assert.ok(css.includes('.peer-panel + .network-note { margin-bottom: 0; }'));
 });
 
 
