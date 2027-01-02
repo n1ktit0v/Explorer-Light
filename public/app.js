@@ -386,7 +386,7 @@ function telemetryIndicator(change, responseScale = 1, unit = '%') {
   if (numeric === null) return '';
   const dents = unit === 'Dents';
   const value = dents
-    ? (numeric > 0 ? '+' : '') + Math.round(numeric).toLocaleString() + ' Dents'
+    ? (numeric === 0 ? '- ' : numeric > 0 ? '+' : '') + Math.round(numeric).toLocaleString() + ' Dents'
     : (numeric > 0 ? '+' : '') + numeric.toFixed(2) + '%';
   const label = numeric === 0
     ? 'No change over 24 hours'

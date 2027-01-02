@@ -55,7 +55,7 @@ test('money supply trend uses satoshi differences for arrow scale and Dents tool
   const flat = render('41.99995067', { value: '41.99995067' });
   assert.ok(flat.includes('telemetry-trend-flat'));
   assert.ok(flat.includes('<circle'));
-  assert.ok(flat.includes('<title>0 Dents · 24h</title>'));
+  assert.ok(flat.includes('<title>- 0 Dents · 24h</title>'));
   assert.ok(!flat.includes('%'));
   assert.equal(render(null, { value: '41.99995067' }), '');
   const rail = vm.runInContext(`telemetryRail([{ label: 'MONEY SUPPLY', value: '41.99995067', change24hPct: 1, trendUnit: 'Dents' }])`, context);
