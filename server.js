@@ -31,6 +31,7 @@ import { config } from './src/config.js';
 import { batchVerbose, callVerbose, RpcError, CoreRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 import { RequestDiagnostics } from './src/request-diagnostics.js';
+import { LoadDiagnostics } from './src/load-diagnostics.js';
 import { isJsonNavigationApiProbe } from './src/request-guard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,13 +57,18 @@ function resolveBuildVersion() {
   return 'dev';
 }
 const BUILD_VERSION = resolveBuildVersion();
-const rpc = new CoreRpc(config.rpc);
+const loadDiagnostics = config.http.diagnostics.enabled ? new LoadDiagnostics() : null;
+const rpc = new CoreRpc({
+  ...config.rpc,
+  onRpcRequest: methods => loadDiagnostics?.recordRpc('main', methods)
+});
 const scanRpc = new CoreRpc({
   ...config.rpc,
   ...config.addressScan.rpc,
   maxConcurrent: 1,
   maxQueue: config.addressScan.maxQueue,
-  queueTimeoutMs: config.addressScan.queueTimeoutMs
+  queueTimeoutMs: config.addressScan.queueTimeoutMs,
+  onRpcRequest: methods => loadDiagnostics?.recordRpc('scan', methods)
 });
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
@@ -4813,6 +4819,7 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 }
 
 async function requestHandler(req, res) {
+  loadDiagnostics?.recordHttp();
   const clientIp = requestClientIp(req);
   const clientLogIp = requestLogIp(clientIp);
   const logMetadata = requestLogMetadata(req, config.http.diagnostics.enabled);
@@ -4931,6 +4938,13 @@ server.listen(config.port, config.host, () => {
       if (summary.total > 0) console.log('HTTP diagnostics ' + JSON.stringify(summary));
     }, config.http.diagnostics.summaryMs);
     diagnosticsTimer.unref();
+  }
+  if (loadDiagnostics) {
+    const loadDiagnosticsTimer = setInterval(() => {
+      const summary = loadDiagnostics.takeSummary();
+      if (summary.httpTotal > 0 || summary.rpcTotal > 0) console.log('HTTP load diagnostics ' + JSON.stringify(summary));
+    }, config.http.diagnostics.summaryMs);
+    loadDiagnosticsTimer.unref();
   }
   startMarketHistorySnapshots();
   let historyRunning = false;

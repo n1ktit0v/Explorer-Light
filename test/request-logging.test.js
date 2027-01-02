@@ -336,6 +336,26 @@ test('API request and error logs include the client IP and response status', asy
     assert.ok(Array.isArray(summary.topUserAgents));
     assert.ok(summary.topUserAgents.some(entry => entry.key === directUserAgent));
     assert.ok(summary.topNetworks.some(entry => entry.key === '203.0.113.0/24'));
+
+    const readLoadSummaries = () => output.split('\n').flatMap(line => {
+      if (!line.startsWith('HTTP load diagnostics ')) return [];
+      try {
+        return [JSON.parse(line.slice('HTTP load diagnostics '.length))];
+      } catch {
+        return [];
+      }
+    });
+    await waitFor(() => {
+      const summaries = readLoadSummaries();
+      return summaries.some(item => item.httpTotal >= 1) && summaries.some(item => item.rpcMainTotal >= 1);
+    }, 'HTTP load diagnostics were not written');
+    const loadSummaries = readLoadSummaries();
+    const httpLoadSummary = loadSummaries.find(item => item.httpTotal >= 1);
+    const rpcLoadSummary = loadSummaries.find(item => item.rpcMainTotal >= 1);
+    assert.ok(httpLoadSummary.elapsedMs > 0);
+    assert.ok(httpLoadSummary.httpRps > 0);
+    assert.ok(rpcLoadSummary.rpcRps > 0);
+    assert.ok(rpcLoadSummary.rpcMethodTotal >= rpcLoadSummary.rpcTotal);
     assert.equal(output.includes('do-not-log'), false);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {

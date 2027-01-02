@@ -140,6 +140,9 @@ export class CoreRpc {
         clearTimeout(queueTimer);
         timer = setTimeout(() => controller.abort(), effectiveTimeout);
         const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
+        try {
+          this.options.onRpcRequest?.(Array.isArray(payload) ? payload.length : 1);
+        } catch {}
         const response = await fetch(this.url, {
           method: 'POST',
           headers: {
