@@ -59,10 +59,10 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.equal(context.ipMatchesCidr('127.0.0.1', '::/0'), false);
 
   assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 [googlebot]');
-  assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 [42 node]');
+  assert.equal(context.requestLogIp('203.0.113.40'), '203.0.113.40 <<<[42 node]>>>');
   assert.equal(context.requestLogIp('203.0.113.10'), '203.0.113.10');
   context.peerIps.add('66.249.64.224');
-  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 [googlebot],[42 node]');
+  assert.equal(context.requestLogIp('66.249.64.224'), '66.249.64.224 [googlebot],<<<[42 node]>>>');
 
   const metadata = context.requestLogMetadata({ headers: {
     'user-agent': 'Googlebot/2.1 "test"\nHTTP 500',
@@ -296,7 +296,7 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(cloudflare.status, 404);
     await cloudflare.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26 [42 node]'),
+      () => output.includes('HTTP GET /api/request-log-cloudflare 404 ip=203.0.113.26 <<<[42 node]>>>'),
       'Cloudflare request log was not written'
     );
 

@@ -623,7 +623,7 @@ function requestLogIp(value) {
   const ip = normalizeRequestIp(value) || String(value || 'unknown');
   const tags = [];
   if (googlebotIpMatcher(ip)) tags.push('[googlebot]');
-  if (peerIps.has(ip)) tags.push('[42 node]');
+  if (peerIps.has(ip)) tags.push('<<<[42 node]>>>');
   return ip + (tags.length ? ' ' + tags.join(',') : '');
 }
 
