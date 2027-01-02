@@ -91,6 +91,20 @@ test('peer update note is outside and below the peer panel border', async () => 
 });
 
 
+test('network range nav has no extra space before the charts', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderNetworkHealth()');
+  const end = app.indexOf('async function renderMovements()', start);
+  const render = app.slice(start, end);
+  const navIndex = render.indexOf('<nav class="rail-pagination network-range-nav">');
+  const gridIndex = render.indexOf('<div class="network-chart-grid">');
+  assert.ok(navIndex >= 0 && gridIndex > navIndex);
+  assert.ok(css.includes('.network-range-nav {\n  min-height: 0;'));
+  assert.ok(css.includes('.network-range-nav + .network-chart-grid { margin-top: 0; }'));
+});
+
+
 test('observations note uses the same top spacing as the peer update note', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');

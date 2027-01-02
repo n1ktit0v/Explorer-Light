@@ -5367,6 +5367,7 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 }
 
 .network-range-nav {
+  min-height: 0;
   font-size: 12px;
   letter-spacing: .04em;
 }
@@ -5374,6 +5375,8 @@ html body[data-page="addresses"] .ledger-header .ledger-identity { font-size: 15
 .network-range-nav a {
   padding: 4px 8px;
 }
+
+.network-range-nav + .network-chart-grid { margin-top: 0; }
 
 .asset-facts-rail {
   display: grid;
