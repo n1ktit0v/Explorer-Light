@@ -103,6 +103,10 @@ test('PoS mode charts every address with compact legend labels and no table', as
     assert.ok(html.includes('<a class="miners-donut-selection" aria-live="polite" hidden></a>'));
     assert.ok(html.includes('<text class="miners-donut-hover-pct"'));
     assert.ok(html.includes('<text class="miners-donut-hover-blocks"'));
+    assert.ok(html.includes('<text x="80" y="77" text-anchor="middle" class="miners-donut-label">'));
+    assert.ok(html.includes('<text x="80" y="95" text-anchor="middle" class="miners-donut-sub">'));
+    assert.ok(html.includes('<text class="miners-donut-hover-pct" x="80" y="77" text-anchor="middle"></text>'));
+    assert.ok(html.includes('<text class="miners-donut-hover-blocks" x="80" y="95" text-anchor="middle"></text>'));
     const overviewStart = html.indexOf('<div class="miners-overview">');
     const telemetryStart = html.indexOf('<section class="telemetry-rail">');
     const svgEnd = html.indexOf('</svg>');

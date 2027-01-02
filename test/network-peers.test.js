@@ -11,6 +11,8 @@ test('peer donut and version rows pin selections and clear on blank clicks', asy
   assert.ok(start >= 0 && end > start);
   const bind = app.slice(start, end);
   assert.ok(app.includes("'<aside class=\"peer-chart-col\">' + donut + '<div class=\"peer-chart-selection\" aria-live=\"polite\" hidden></div></aside>"));
+  assert.ok(app.includes('<text x="80" y="77" text-anchor="middle" class="peer-chart-total">'));
+  assert.ok(app.includes('<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">known peers</text>'));
   assert.ok(app.includes('data-peer-version='));
   assert.ok(bind.includes("segment.addEventListener('pointerenter'"));
   assert.ok(bind.includes("segment.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') select(index); });"));
