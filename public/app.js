@@ -3932,7 +3932,7 @@ async function renderNetworkHealth() {
     (minerBlocks.length ? minersSectionHtml(minerBlocks, windowSize, '/network') : '') +
     '<section class="peer-panel">' +
     '<div class="peer-snapshot-head">' + railHeading('', 'Peers and versions', number(peers.length) + ' distinct IPs · ' + number(onlineCount) + ' online · ' + number(offlineCount) + ' offline · ' + number(snapshot.count) + ' live connections · grouped by client version') + '</div>' +
-    '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>' +
+    '<p>Copy an addnode command for your own node. Inbound peers may use temporary source ports; commands are offered only for live outbound peers.</p>' +
     (() => {
       const groups = new Map();
       for (const peer of peers) {
@@ -3989,6 +3989,7 @@ async function renderNetworkHealth() {
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">known peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + '<div class="peer-chart-selection" aria-live="polite" hidden></div></aside></div>' +
+        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
     })() + '</section>';
   bindMinersChart();
