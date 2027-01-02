@@ -12,16 +12,21 @@ export class RpcError extends Error {
   }
 }
 
+function callHook(hooks, name, ...args) {
+  try { hooks?.[name]?.(...args); } catch {}
+}
+
 class RpcConcurrencyLimit {
-  constructor(limit, maxQueue) {
+  constructor(limit, maxQueue, { now = () => Date.now() } = {}) {
     this.limit = limit;
     this.maxQueue = Number.isSafeInteger(maxQueue) && maxQueue >= 0 ? maxQueue : 64;
     this.active = 0;
     this.queue = [];
+    this.now = now;
   }
 
-  async run(producer, signal) {
-    await this.acquire(signal);
+  async run(producer, signal, hooks = {}) {
+    await this.acquire(signal, hooks);
     try {
       if (signal?.aborted) throw signal.reason;
       return await producer();
@@ -30,9 +35,10 @@ class RpcConcurrencyLimit {
     }
   }
 
-  acquire(signal) {
+  acquire(signal, hooks = {}) {
     if (this.active < this.limit) {
       this.active++;
+      callHook(hooks, 'onAcquired', 0, false);
       return Promise.resolve();
     }
     if (this.queue.length >= this.maxQueue) {
@@ -44,18 +50,21 @@ class RpcConcurrencyLimit {
     }
     return new Promise((resolve, reject) => {
       let waiter;
+      const enqueuedAt = this.now();
       const onAbort = () => {
         const index = this.queue.indexOf(waiter);
         if (index < 0) return;
         this.queue.splice(index, 1);
-        signal.removeEventListener('abort', onAbort);
+        signal?.removeEventListener('abort', onAbort);
         reject(signal.reason);
       };
       waiter = () => {
         signal?.removeEventListener('abort', onAbort);
+        callHook(hooks, 'onAcquired', this.now() - enqueuedAt, true);
         resolve();
       };
       this.queue.push(waiter);
+      callHook(hooks, 'onQueued', enqueuedAt);
       signal?.addEventListener('abort', onAbort, { once: true });
       if (signal?.aborted) onAbort();
     });
@@ -108,7 +117,16 @@ export class CoreRpc {
     const maxConcurrent = Number.isSafeInteger(options.maxConcurrent) && options.maxConcurrent > 0 ? options.maxConcurrent : 8;
     const maxQueue = Number.isSafeInteger(options.maxQueue) && options.maxQueue >= 0 ? options.maxQueue : 64;
     this.queueTimeoutMs = Number.isFinite(options.queueTimeoutMs) && options.queueTimeoutMs > 0 ? options.queueTimeoutMs : 30000;
-    this.concurrencyLimit = new RpcConcurrencyLimit(maxConcurrent, maxQueue);
+    this.now = typeof options.now === 'function' ? options.now : () => Date.now();
+    this.concurrencyLimit = new RpcConcurrencyLimit(maxConcurrent, maxQueue, { now: this.now });
+  }
+
+  get queueDepth() {
+    return this.concurrencyLimit.queue.length;
+  }
+
+  emitQueueEvent(event) {
+    try { this.options.onRpcQueueEvent?.({ depth: this.queueDepth, ...event }); } catch {}
   }
 
   authValue() {
@@ -133,6 +151,8 @@ export class CoreRpc {
     const queueTimer = setTimeout(() => queueController.abort(), this.queueTimeoutMs);
     let timer;
     let started = false;
+    let queueEnteredAt = null;
+    let queueAcquired = false;
 
     try {
       return await this.concurrencyLimit.run(async () => {
@@ -140,8 +160,10 @@ export class CoreRpc {
         clearTimeout(queueTimer);
         timer = setTimeout(() => controller.abort(), effectiveTimeout);
         const auth = Buffer.from(this.authValue(), 'utf8').toString('base64');
+        const entries = Array.isArray(payload) ? payload : [payload];
+        const methodNames = entries.map(entry => typeof entry?.method === 'string' && entry.method ? entry.method : 'unknown');
         try {
-          this.options.onRpcRequest?.(Array.isArray(payload) ? payload.length : 1);
+          this.options.onRpcRequest?.(methodNames.length, { methods: methodNames });
         } catch {}
         const response = await fetch(this.url, {
           method: 'POST',
@@ -165,8 +187,26 @@ export class CoreRpc {
 
         if (!reply || typeof reply !== 'object') throw new RpcError('Invalid 42-coin RPC response.');
         return reply;
-      }, queueController.signal);
+      }, queueController.signal, {
+        onQueued: enqueuedAt => {
+          queueEnteredAt = enqueuedAt;
+          this.emitQueueEvent({ type: 'queued', queued: true });
+        },
+        onAcquired: (waitMs, queued) => {
+          queueAcquired = true;
+          this.emitQueueEvent({ type: 'acquired', queued, waitMs });
+        }
+      });
     } catch (error) {
+      if (!started && !queueAcquired && (error?.name === 'AbortError' || error?.code === 'RPC_BUSY')) {
+        const reason = error?.name === 'AbortError' ? 'timeout' : (String(error.message).includes('queue is full') ? 'full' : 'timeout');
+        this.emitQueueEvent({
+          type: 'rejected',
+          reason,
+          queued: queueEnteredAt !== null,
+          waitMs: queueEnteredAt === null ? 0 : Math.max(0, this.now() - queueEnteredAt)
+        });
+      }
       if (error?.name === 'AbortError') {
         if (!started) {
           throw new RpcError('42-coin RPC queue timed out after ' + this.queueTimeoutMs + ' ms.', {

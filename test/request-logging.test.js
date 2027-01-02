@@ -347,7 +347,10 @@ test('API request and error logs include the client IP and response status', asy
     });
     await waitFor(() => {
       const summaries = readLoadSummaries();
-      return summaries.some(item => item.httpTotal >= 1) && summaries.some(item => item.rpcMainTotal >= 1);
+      return summaries.some(item => item.httpTotal >= 1)
+        && summaries.some(item => item.rpcMainTotal >= 1)
+        && summaries.some(item => item.rpcBreakdown?.some(entry => entry.method === 'getblock'
+          && entry.source === 'http' && entry.route === '/api/block/:id'));
     }, 'HTTP load diagnostics were not written');
     const loadSummaries = readLoadSummaries();
     const httpLoadSummary = loadSummaries.find(item => item.httpTotal >= 1);
@@ -356,6 +359,22 @@ test('API request and error logs include the client IP and response status', asy
     assert.ok(httpLoadSummary.httpRps > 0);
     assert.ok(rpcLoadSummary.rpcRps > 0);
     assert.ok(rpcLoadSummary.rpcMethodTotal >= rpcLoadSummary.rpcTotal);
+    const blockCall = loadSummaries.flatMap(item => item.rpcBreakdown).find(entry => entry.method === 'getblock'
+      && entry.source === 'http' && entry.route === '/api/block/:id');
+    assert.ok(blockCall);
+    assert.equal(blockCall.client, 'main');
+    assert.ok(blockCall.requests >= 1);
+    assert.ok(blockCall.methods >= blockCall.requests);
+    assert.ok(blockCall.requestRps > 0);
+    assert.ok(blockCall.methodRps > 0);
+    for (const field of [
+      'rpcScanQueueDepth', 'rpcScanQueueDepthMax', 'rpcScanQueueWaitAvgMs',
+      'rpcScanQueueWaitMaxMs', 'rpcScanQueueWaitSamples', 'rpcScanRejectedTotal',
+      'rpcScanQueueFullTotal', 'rpcScanQueueTimeoutTotal', 'rpcScanRejectedOtherTotal'
+    ]) {
+      assert.equal(typeof rpcLoadSummary[field], 'number', field);
+    }
+    assert.equal(JSON.stringify(loadSummaries).includes(blockHash), false);
     assert.equal(output.includes('do-not-log'), false);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {

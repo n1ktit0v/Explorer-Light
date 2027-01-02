@@ -31,7 +31,7 @@ import { config } from './src/config.js';
 import { batchVerbose, callVerbose, RpcError, CoreRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 import { RequestDiagnostics } from './src/request-diagnostics.js';
-import { LoadDiagnostics } from './src/load-diagnostics.js';
+import { LoadDiagnostics, currentRpcSource, runWithRpcRoute } from './src/load-diagnostics.js';
 import { isJsonNavigationApiProbe } from './src/request-guard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -58,9 +58,13 @@ function resolveBuildVersion() {
 }
 const BUILD_VERSION = resolveBuildVersion();
 const loadDiagnostics = config.http.diagnostics.enabled ? new LoadDiagnostics() : null;
+const recordRpc = (client, methods, details = {}) => {
+  if (!loadDiagnostics) return;
+  loadDiagnostics.recordRpc(client, methods, { ...details, ...currentRpcSource() });
+};
 const rpc = new CoreRpc({
   ...config.rpc,
-  onRpcRequest: methods => loadDiagnostics?.recordRpc('main', methods)
+  onRpcRequest: (methods, details) => recordRpc('main', methods, details)
 });
 const scanRpc = new CoreRpc({
   ...config.rpc,
@@ -68,7 +72,8 @@ const scanRpc = new CoreRpc({
   maxConcurrent: 1,
   maxQueue: config.addressScan.maxQueue,
   queueTimeoutMs: config.addressScan.queueTimeoutMs,
-  onRpcRequest: methods => loadDiagnostics?.recordRpc('scan', methods)
+  onRpcRequest: (methods, details) => recordRpc('scan', methods, details),
+  onRpcQueueEvent: event => loadDiagnostics?.recordRpcQueueEvent('scan', event)
 });
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
@@ -4920,7 +4925,12 @@ async function requestHandler(req, res) {
   }
 }
 
-const server = http.createServer(requestHandler);
+const server = http.createServer((req, res) => {
+  if (!loadDiagnostics) return requestHandler(req, res);
+  let route = '/invalid';
+  try { route = new URL(req.url || '/', 'http://localhost').pathname; } catch {}
+  return runWithRpcRoute(route, () => requestHandler(req, res));
+});
 server.setMaxListeners(50); // avoid MaxListenersExceededWarning on close
 server.listen(config.port, config.host, () => {
   console.log('42-coin Explorer Light listening on http://' + config.host + ':' + config.port);
@@ -4941,8 +4951,11 @@ server.listen(config.port, config.host, () => {
   }
   if (loadDiagnostics) {
     const loadDiagnosticsTimer = setInterval(() => {
-      const summary = loadDiagnostics.takeSummary();
-      if (summary.httpTotal > 0 || summary.rpcTotal > 0) console.log('HTTP load diagnostics ' + JSON.stringify(summary));
+      const summary = loadDiagnostics.takeSummary({ scanQueueDepth: scanRpc.queueDepth });
+      const hasActivity = summary.httpTotal > 0 || summary.rpcTotal > 0
+        || summary.rpcScanQueueDepth > 0 || summary.rpcScanQueueDepthMax > 0
+        || summary.rpcScanQueueWaitSamples > 0 || summary.rpcScanRejectedTotal > 0;
+      if (hasActivity) console.log('HTTP load diagnostics ' + JSON.stringify(summary));
     }, config.http.diagnostics.summaryMs);
     loadDiagnosticsTimer.unref();
   }
