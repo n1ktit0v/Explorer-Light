@@ -10653,7 +10653,7 @@ html[data-color-theme="light"] .peer-version-head {
 .tool-form label { display: grid; gap: 8px; flex: 1 1 220px; }
 .tool-form input, .tool-form select { width: 100%; background: transparent; color: inherit; padding: 12px; border: 1px solid var(--line-strong); font: inherit; }
 .tool-form button { padding: 12px 20px; background: transparent; color: inherit; border: 1px solid var(--line-strong); cursor: pointer; font: inherit; }
-.network-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0; }
+.network-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0 0; }
 .network-chart { min-width: 0; padding: 18px; border: 1px solid var(--line-strong); border-radius: 6px; }
 .network-chart svg { width: 100%; height: auto; }
 .network-chart-line { fill: none; stroke: var(--green-hot); stroke-width: 2; vector-effect: non-scaling-stroke; }

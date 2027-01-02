@@ -90,6 +90,19 @@ test('peer update note is outside and below the peer panel border', async () => 
 });
 
 
+test('observations note uses the same top spacing as the peer update note', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderNetworkHealth()');
+  const end = app.indexOf('async function renderMovements()', start);
+  const render = app.slice(start, end);
+  assert.equal([...render.matchAll(/<p class="network-note">/g)].length, 2);
+  assert.ok(css.includes('.network-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0 0; }'));
+  assert.ok(css.includes('#app {\n  gap: 0;'));
+  assert.ok(css.includes('.network-note { font-size: 12px; color: var(--muted); }'));
+});
+
+
 test('network peers API and background refresh use the remembered snapshot', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const routeStart = server.indexOf("if (path === '/api/v1/network/peers')");
