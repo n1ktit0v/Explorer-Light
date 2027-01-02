@@ -627,6 +627,10 @@ function requestLogHeader(value, maxLength) {
   return JSON.stringify(truncated);
 }
 
+function requestLogTimestamp(enabled) {
+  return enabled ? new Date().toISOString() + ' ' : '';
+}
+
 function requestLogUserAgent(value) {
   return String(value || '')
     .replace(/\b(?:Windows NT|WinNT) [^;)]+;\s*/g, '')
@@ -639,15 +643,19 @@ function requestLogUserAgent(value) {
     .replace(/\bAppleWebKit\b/g, 'AppleWK');
 }
 
-function requestLogMetadata(req) {
+function requestLogMetadata(req, diagnosticsEnabled = false) {
   const fields = [
-    ['ua', requestLogUserAgent(req.headers?.['user-agent']), 512],
-    ['accept', req.headers?.accept, 256],
-    ['sec-fetch-site', req.headers?.['sec-fetch-site'], 64],
-    ['sec-fetch-mode', req.headers?.['sec-fetch-mode'], 64],
-    ['sec-fetch-dest', req.headers?.['sec-fetch-dest'], 64],
-    ['ref', req.headers?.referer, 1024]
+    ['ua', requestLogUserAgent(req.headers?.['user-agent']), 512]
   ];
+  if (diagnosticsEnabled) {
+    fields.push(
+      ['accept', req.headers?.accept, 256],
+      ['sec-fetch-site', req.headers?.['sec-fetch-site'], 64],
+      ['sec-fetch-mode', req.headers?.['sec-fetch-mode'], 64],
+      ['sec-fetch-dest', req.headers?.['sec-fetch-dest'], 64]
+    );
+  }
+  fields.push(['ref', req.headers?.referer, 1024]);
   return fields.map(([name, value, maxLength]) => {
     const formatted = requestLogHeader(value, maxLength);
     return formatted ? ' ' + name + '=' + formatted : '';
@@ -4804,7 +4812,7 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 async function requestHandler(req, res) {
   const clientIp = requestClientIp(req);
   const clientLogIp = requestLogIp(clientIp);
-  const logMetadata = requestLogMetadata(req);
+  const logMetadata = requestLogMetadata(req, config.http.diagnostics.enabled);
   let url;
   try {
     url = new URL(req.url || '/', 'http://localhost');
@@ -4814,7 +4822,7 @@ async function requestHandler(req, res) {
   }
   if (isAiPath(url.pathname) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ext/')) {
     res.once('finish', () => {
-      console.log(new Date().toISOString() + ' HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
+      console.log(requestLogTimestamp(config.http.diagnostics.enabled) + 'HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
       requestDiagnostics?.record({
         ip: clientIp,
         userAgent: requestLogUserAgent(req.headers?.['user-agent'])
@@ -4889,7 +4897,7 @@ async function requestHandler(req, res) {
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
     const status = notFound ? 404 : (isRpc ? (error.httpStatus ?? 502) : 500);
-    console.error(new Date().toISOString() + ' HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
+    console.error(requestLogTimestamp(config.http.diagnostics.enabled) + 'HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
       rpcCode: isRpc ? error.code : undefined

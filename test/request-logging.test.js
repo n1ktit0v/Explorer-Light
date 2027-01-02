@@ -73,7 +73,7 @@ test('request IP trusts proxy headers only from verified networks', async () => 
     referer: 'https://example.org/block/abc',
     cookie: 'session=do-not-log',
     authorization: 'Bearer do-not-log'
-  } });
+  } }, true);
   assert.ok(metadata.startsWith(' ua="Googlebot/2.1'));
   assert.ok(metadata.includes('\\"test\\"'));
   assert.ok(metadata.includes('\\nHTTP 500'));
@@ -89,6 +89,31 @@ test('request IP trusts proxy headers only from verified networks', async () => 
   assert.ok(longMetadata.includes('…'));
   assert.ok(longMetadata.length <= 520);
 });
+
+test('diagnostics false restores the legacy request log format', async () => {
+  const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
+  assert.ok(source.includes('const logMetadata = requestLogMetadata(req, config.http.diagnostics.enabled);'));
+  assert.equal(source.split('requestLogTimestamp(config.http.diagnostics.enabled)').length - 1, 2);
+  const start = source.indexOf('function requestLogHeader');
+  const end = source.indexOf('function requestClientIp', start);
+  const context = vm.createContext({});
+  vm.runInContext(source.slice(start, end), context);
+  const request = { headers: {
+    'user-agent': 'Mozilla/5.0 Chrome/145.0.0.0',
+    accept: 'application/json',
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-mode': 'cors',
+    'sec-fetch-dest': 'empty',
+    referer: 'https://example.org/block/abc'
+  } };
+  assert.equal(
+    context.requestLogMetadata(request, false),
+    ' ua="Mozilla/5.0 Chrome/145" ref="https://example.org/block/abc"'
+  );
+  assert.equal(context.requestLogTimestamp(false), '');
+  assert.match(context.requestLogTimestamp(true), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z $/);
+});
+
 
 test('request log compacts browser user agents and keeps major versions only', async () => {
   const source = await fs.readFile(new URL('../server.js', import.meta.url), 'utf8');
