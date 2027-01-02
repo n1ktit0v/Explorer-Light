@@ -74,6 +74,22 @@ test('offline peer rows show last seen without addnode while live rows keep conn
 });
 
 
+test('peer update note replaces addnode help and keeps network-note styling', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('async function renderNetworkHealth()');
+  const end = app.indexOf('async function renderMovements()', start);
+  const render = app.slice(start, end);
+  const note = '<p class="network-note">Updated ';
+  assert.ok(!render.includes('Copy an addnode command for your own node.'));
+  assert.equal([...render.matchAll(/<p class="network-note">Updated /g)].length, 1);
+  assert.ok(render.includes('esc(new Date(snapshot.asOf).toLocaleString())'));
+  assert.ok(render.indexOf('peer-snapshot-head') < render.indexOf(note));
+  assert.ok(render.indexOf(note) < render.indexOf('peer-snapshot-grid'));
+  assert.ok(css.includes('.network-note { font-size: 12px; color: var(--muted); }'));
+});
+
+
 test('network peers API and background refresh use the remembered snapshot', async () => {
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   const routeStart = server.indexOf("if (path === '/api/v1/network/peers')");
