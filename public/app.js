@@ -3980,7 +3980,7 @@ async function renderNetworkHealth() {
       }).join('');
       const donut = '<svg viewBox="0 0 160 160" class="peer-version-chart" role="img" aria-label="Peer share by client version">' + arcs +
         '<text x="80" y="77" text-anchor="middle" class="peer-chart-total">' + number(peers.length) + '</text>' +
-        '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">peers</text></svg>';
+        '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">known peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + '<div class="peer-chart-selection" aria-live="polite" hidden></div></aside></div>' +
         '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>' +
