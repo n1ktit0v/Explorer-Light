@@ -30,6 +30,7 @@ import { ImageCache } from './src/image-cache.js';
 import { config } from './src/config.js';
 import { batchVerbose, callVerbose, RpcError, CoreRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
+import { RequestDiagnostics } from './src/request-diagnostics.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
@@ -64,6 +65,9 @@ const scanRpc = new CoreRpc({
 });
 const cached = createTimedCache();
 const cachedPeerSnapshot = createTimedCache(1);
+const requestDiagnostics = config.http.diagnostics.enabled
+  ? new RequestDiagnostics({ windowMs: config.http.diagnostics.summaryMs })
+  : null;
 const PEER_REFRESH_MS = 15 * 60 * 1000;
 const peerIps = new Set();
 const receivedAddresses = [...new Set((process.env.ADDRESS_UTXO_ONLY || '').split(',').map(value => value.trim()).filter(value => /^[A-Za-z0-9]{20,64}$/.test(value)))].slice(0, 16);
@@ -636,9 +640,18 @@ function requestLogUserAgent(value) {
 }
 
 function requestLogMetadata(req) {
-  const userAgent = requestLogHeader(requestLogUserAgent(req.headers?.['user-agent']), 512);
-  const referer = requestLogHeader(req.headers?.referer, 1024);
-  return (userAgent ? ' ua=' + userAgent : '') + (referer ? ' ref=' + referer : '');
+  const fields = [
+    ['ua', requestLogUserAgent(req.headers?.['user-agent']), 512],
+    ['accept', req.headers?.accept, 256],
+    ['sec-fetch-site', req.headers?.['sec-fetch-site'], 64],
+    ['sec-fetch-mode', req.headers?.['sec-fetch-mode'], 64],
+    ['sec-fetch-dest', req.headers?.['sec-fetch-dest'], 64],
+    ['ref', req.headers?.referer, 1024]
+  ];
+  return fields.map(([name, value, maxLength]) => {
+    const formatted = requestLogHeader(value, maxLength);
+    return formatted ? ' ' + name + '=' + formatted : '';
+  }).join('');
 }
 
 function requestClientIp(req) {
@@ -4789,7 +4802,8 @@ async function sendFile(req, res, fileName, contentType, cacheControl = 'no-cach
 }
 
 async function requestHandler(req, res) {
-  const clientLogIp = requestLogIp(requestClientIp(req));
+  const clientIp = requestClientIp(req);
+  const clientLogIp = requestLogIp(clientIp);
   const logMetadata = requestLogMetadata(req);
   let url;
   try {
@@ -4800,7 +4814,11 @@ async function requestHandler(req, res) {
   }
   if (isAiPath(url.pathname) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ext/')) {
     res.once('finish', () => {
-      console.log('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
+      console.log(new Date().toISOString() + ' HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + res.statusCode + ' ip=' + clientLogIp + logMetadata);
+      requestDiagnostics?.record({
+        ip: clientIp,
+        userAgent: requestLogUserAgent(req.headers?.['user-agent'])
+      });
     });
   }
   try {
@@ -4871,7 +4889,7 @@ async function requestHandler(req, res) {
     const isRpc = error instanceof RpcError;
     const notFound = isRpc && [-5, -8].includes(error.code);
     const status = notFound ? 404 : (isRpc ? (error.httpStatus ?? 502) : 500);
-    console.error('HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
+    console.error(new Date().toISOString() + ' HTTP ' + (req.method || 'UNKNOWN') + ' ' + url.pathname + ' ' + status + ' ip=' + clientLogIp + logMetadata, error);
     return sendJson(res, status, {
       error: error.message || 'Unexpected explorer error.',
       rpcCode: isRpc ? error.code : undefined
@@ -4891,6 +4909,13 @@ server.listen(config.port, config.host, () => {
   refreshPeerIps();
   const peerIpRefreshTimer = setInterval(refreshPeerIps, PEER_REFRESH_MS);
   peerIpRefreshTimer.unref();
+  if (requestDiagnostics) {
+    const diagnosticsTimer = setInterval(() => {
+      const summary = requestDiagnostics.takeSummary();
+      if (summary.total > 0) console.log('HTTP diagnostics ' + JSON.stringify(summary));
+    }, config.http.diagnostics.summaryMs);
+    diagnosticsTimer.unref();
+  }
   startMarketHistorySnapshots();
   let historyRunning = false;
   const sampleNetwork = async () => {

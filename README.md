@@ -258,6 +258,8 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs; CIDR ranges are supported |
 | \`CLOUDFLARE_CIDRS\` | Official Cloudflare ranges | Trusted Cloudflare networks allowed to provide CF-Connecting-IP; override with ranges from https://www.cloudflare.com/ips/ |
 | \`GOOGLEBOT_CIDRS\` | \`src/googlebot-cidrs.txt\` (317 ranges, 2026-12-29) | Optional comma-separated override for the googlebot log tag; source: https://developers.google.com/static/search/apis/ipranges/googlebot.json |
+| \`DIAGNOSTICS_ENABLED\` | \`true\` | Enable bounded in-memory API request aggregation; does not block requests |
+| \`DIAGNOSTICS_SUMMARY_MS\` | \`300000\` | Interval between diagnostic JSON summaries |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |
 | \`RPC_HOST\` | \`127.0.0.1\` | 42-coin RPC host |
 | \`RPC_PORT\` | \`2121\` | 42-coin mainnet RPC port |
@@ -303,9 +305,11 @@ Explicit RPC credentials override cookie authentication. `ADDRESS_SCAN_RPC_*` se
 
 ### Client IP request logs
 
-API and AI request logs include the client IP and response status. With **Cloudflare → Explorer**, the logger accepts `CF-Connecting-IP` only when the socket address matches `CLOUDFLARE_CIDRS`. The default ranges are the official Cloudflare networks; update the override from https://www.cloudflare.com/ips/ when Cloudflare changes them. Restrict the Explorer port to these ranges so visitors cannot bypass Cloudflare or spoof the header.
+API and AI request logs start with an ISO 8601 response timestamp and include the client IP and response status. With **Cloudflare → Explorer**, the logger accepts `CF-Connecting-IP` only when the socket address matches `CLOUDFLARE_CIDRS`. The default ranges are the official Cloudflare networks; update the override from https://www.cloudflare.com/ips/ when Cloudflare changes them. Restrict the Explorer port to these ranges so visitors cannot bypass Cloudflare or spoof the header.
 
-When present, request logs append `ua="…"` and `ref="…"` for User-Agent and Referer. Values are JSON-escaped and limited to 512 and 1024 characters respectively; missing headers are omitted.
+When present, request logs append `ua`, `accept`, `sec-fetch-site`, `sec-fetch-mode`, `sec-fetch-dest`, and `ref` fields. Values are JSON-escaped and limited to 512, 256, 64, 64, 64, and 1024 characters respectively; missing headers are omitted. Cookies and Authorization headers are never logged.
+
+Every `DIAGNOSTICS_SUMMARY_MS` (five minutes by default), Explorer writes an `HTTP diagnostics {…}` JSON line with the window, total requests, dropped requests, top 10 compacted User-Agents, and top 10 networks. IPv4 addresses are grouped by `/24`, IPv6 by `/64`. Each dimension holds at most 10,000 keys; excess new keys are excluded and reported through `droppedRequests`. Aggregation covers completed API/AI requests only, resets after every summary, has no public endpoint, and never blocks traffic. `DIAGNOSTICS_ENABLED=false` disables this aggregation without disabling per-request logs.
 
 Logs can also include the suffixes ` [googlebot]` and ` [42 node]`. The Googlebot tag uses the local official snapshot in `src/googlebot-cidrs.txt`; set `GOOGLEBOT_CIDRS` to a comma-separated override when the official ranges change. The `[42 node]` tag means that the IP has appeared in a Core peer snapshot since Explorer started. New addresses are added at startup and every 15 minutes, while old addresses remain in the in-memory log set until restart. This cumulative set is used only for log tags and does not change `/api/peers` or the network map. The tag does not prove the request protocol, and identifying peers does not issue `getpeerinfo` for individual HTTP requests.
 

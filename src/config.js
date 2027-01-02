@@ -144,7 +144,11 @@ export const config = Object.freeze({
   http: Object.freeze({
     trustedProxyIps: Object.freeze(csvEnv('TRUSTED_PROXY_IPS', '127.0.0.1,::1')),
     cloudflareCidrs: Object.freeze(csvEnv('CLOUDFLARE_CIDRS', DEFAULT_CLOUDFLARE_CIDRS)),
-    googlebotCidrs: Object.freeze(csvEnv('GOOGLEBOT_CIDRS', DEFAULT_GOOGLEBOT_CIDRS))
+    googlebotCidrs: Object.freeze(csvEnv('GOOGLEBOT_CIDRS', DEFAULT_GOOGLEBOT_CIDRS)),
+    diagnostics: Object.freeze({
+      enabled: boolEnv('DIAGNOSTICS_ENABLED', true),
+      summaryMs: intEnv('DIAGNOSTICS_SUMMARY_MS', 300000, 1000, 3600000)
+    })
   }),
   rpc: mainRpc,
   addressScan: Object.freeze({

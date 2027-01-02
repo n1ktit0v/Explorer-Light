@@ -66,13 +66,24 @@ test('request IP trusts proxy headers only from verified networks', async () => 
 
   const metadata = context.requestLogMetadata({ headers: {
     'user-agent': 'Googlebot/2.1 "test"\nHTTP 500',
-    referer: 'https://example.org/block/abc'
+    accept: 'application/json',
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-mode': 'cors',
+    'sec-fetch-dest': 'empty',
+    referer: 'https://example.org/block/abc',
+    cookie: 'session=do-not-log',
+    authorization: 'Bearer do-not-log'
   } });
   assert.ok(metadata.startsWith(' ua="Googlebot/2.1'));
   assert.ok(metadata.includes('\\"test\\"'));
   assert.ok(metadata.includes('\\nHTTP 500'));
   assert.equal(metadata.includes('\n'), false);
+  assert.ok(metadata.includes(' accept="application/json"'));
+  assert.ok(metadata.includes(' sec-fetch-site="cross-site"'));
+  assert.ok(metadata.includes(' sec-fetch-mode="cors"'));
+  assert.ok(metadata.includes(' sec-fetch-dest="empty"'));
   assert.ok(metadata.endsWith(' ref="https://example.org/block/abc"'));
+  assert.equal(metadata.includes('do-not-log'), false);
   assert.equal(context.requestLogMetadata({ headers: {} }), '');
   const longMetadata = context.requestLogMetadata({ headers: { 'user-agent': 'x'.repeat(600) } });
   assert.ok(longMetadata.includes('…'));
@@ -156,6 +167,7 @@ test('API request and error logs include the client IP and response status', asy
       TRUSTED_PROXY_IPS: '127.0.0.1,::1',
       CLOUDFLARE_CIDRS: '127.0.0.0/8',
       GOOGLEBOT_CIDRS: '66.249.64.224/27',
+      DIAGNOSTICS_SUMMARY_MS: '1000',
       RPC_HOST: '127.0.0.1',
       RPC_PORT: String(core.address().port),
       RPC_USER: 'test',
@@ -187,7 +199,15 @@ test('API request and error logs include the client IP and response status', asy
   try {
     await waitFor(() => output.includes('listening on'), 'Server startup timed out');
     const proxied = await fetch('http://127.0.0.1:' + port + '/api/request-log-probe', {
-      headers: { 'x-real-ip': '203.0.113.24' }
+      headers: {
+        'x-real-ip': '203.0.113.24',
+        accept: 'application/json',
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-dest': 'empty',
+        cookie: 'session=do-not-log',
+        authorization: 'Bearer do-not-log'
+      }
     });
     assert.equal(proxied.status, 404);
     await proxied.text();
@@ -195,6 +215,9 @@ test('API request and error logs include the client IP and response status', asy
       () => output.includes('HTTP GET /api/request-log-probe 404 ip=203.0.113.24'),
       'Proxied request log was not written'
     );
+    assert.match(output, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z HTTP GET \/api\/request-log-probe 404 ip=203\.0\.113\.24/);
+    assert.ok(output.includes('accept="application/json" sec-fetch-site="cross-site" sec-fetch-mode="cors" sec-fetch-dest="empty"'));
+    assert.equal(output.includes('do-not-log'), false);
 
     const direct = await fetch('http://127.0.0.1:' + port + '/api/request-log-direct', {
       headers: { 'user-agent': '(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99 Safari/537.36' }
@@ -232,7 +255,9 @@ test('API request and error logs include the client IP and response status', asy
     assert.equal(googlebot.status, 404);
     await googlebot.text();
     await waitFor(
-      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 [googlebot] ua="Googlebot/2.1 (+http://www.google.com/bot.html)" ref="https://example.org/block/abc"'),
+      () => output.includes('HTTP GET /api/request-log-googlebot 404 ip=66.249.64.224 [googlebot]')
+        && output.includes('ua="Googlebot/2.1 (+http://www.google.com/bot.html)"')
+        && output.includes('ref="https://example.org/block/abc"'),
       'Googlebot request log was not written'
     );
 
@@ -248,6 +273,14 @@ test('API request and error logs include the client IP and response status', asy
     );
     assert.ok(output.includes('RpcError: 42-coin RPC returned an invalid response (HTTP 503).'));
     assert.equal(peerCalls, peerCallsAfterSnapshot);
+
+    await waitFor(() => output.includes('HTTP diagnostics {'), 'Diagnostics summary was not written');
+    const summaryLine = output.split('\n').find(line => line.startsWith('HTTP diagnostics '));
+    const summary = JSON.parse(summaryLine.slice('HTTP diagnostics '.length));
+    assert.ok(summary.total >= 1);
+    assert.ok(Array.isArray(summary.topUserAgents));
+    assert.ok(summary.topNetworks.some(entry => entry.key === '203.0.113.0/24'));
+    assert.equal(output.includes('do-not-log'), false);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, 'exit');
