@@ -3989,9 +3989,9 @@ async function renderNetworkHealth() {
         '<text x="80" y="95" text-anchor="middle" class="peer-chart-sub">known peers</text></svg>';
       return '<div class="peer-snapshot-grid"><div class="peer-groups-col">' + groupsHtml + '</div>' +
         '<aside class="peer-chart-col">' + donut + '<div class="peer-chart-selection" aria-live="polite" hidden></div></aside></div>' +
-        '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>' +
         '<div class="map-foot-legend-row peer-legend-row"><span class="map-legend"><span class="map-legend-item"><i class="pin-dot pin-green"></i>actual versions (&#8805; 0.13.0)</span><span class="map-legend-item"><i class="pin-dot pin-red"></i><a class="map-legend-link" href="https://github.com/42-coin/42/releases" target="_blank" rel="noopener noreferrer">update required</a></span></span></div>';
-    })() + '</section>';
+    })() + '</section>' +
+    '<p class="network-note">Updated ' + esc(new Date(snapshot.asOf).toLocaleString()) + ' · live peers refresh every 15 minutes · offline peers shown for 12 hours.</p>';
   bindMinersChart();
   bindPeerChart();
   if (location.hash === '#miners' || new URLSearchParams(location.search).has('window')) {
