@@ -189,6 +189,15 @@ test('PoS mode charts every address with compact legend labels and no table', as
   assert.ok(!missingHtml.includes('PoS addresses only'));
   assert.ok(!missingHtml.includes('Unknown PoS miner'));
   assert.ok(!missingHtml.includes('Other PoS'));
+  const wholeBlocks = Array.from({ length: 100 }, (_, index) => ({
+    consensus: 'pow',
+    miner: index < 37 ? 'whole' : 'remainder'
+  }));
+  const wholeHtml = vm.runInContext('minersSectionHtml(' + JSON.stringify(wholeBlocks) + ', 100, \'/network\', \'default\')', context);
+  assert.ok(wholeHtml.includes('whole · 37 blocks (37%)'));
+  assert.ok(wholeHtml.includes('<span class="miners-pct">37%</span>'));
+  assert.ok(wholeHtml.includes('class="miners-slice-label">37%</text>'));
+  assert.ok(!wholeHtml.includes('.0%'));
   assert.equal(render('default'), defaultHtml);
 });
 
