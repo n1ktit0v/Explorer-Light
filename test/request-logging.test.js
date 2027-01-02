@@ -220,6 +220,15 @@ test('API request and error logs include the client IP and response status', asy
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   };
+  const rawRequest = (requestPath, headers) => new Promise((resolve, reject) => {
+    const request = http.request({ host: '127.0.0.1', port, path: requestPath, method: 'GET', headers }, response => {
+      let body = '';
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, body }));
+    });
+    request.on('error', reject);
+    request.end();
+  });
 
   try {
     await waitFor(() => output.includes('listening on'), 'Server startup timed out');
@@ -252,6 +261,22 @@ test('API request and error logs include the client IP and response status', asy
     await waitFor(
       () => output.includes('HTTP GET /api/request-log-direct 404 ip=127.0.0.1 ua="(Win64; x64) AppleWK/537 Chrome/99 Safari/537"'),
       'Direct request log was not written'
+    );
+
+    const blocked = await rawRequest('/api/v1/status', {
+      accept: 'application/json',
+      'sec-fetch-site': 'none',
+      'sec-fetch-mode': 'navigate',
+      'sec-fetch-dest': 'document'
+    });
+    assert.equal(blocked.status, 429, output);
+    assert.deepEqual(JSON.parse(blocked.body), {
+      error: 'Automated JSON navigation is not allowed.',
+      code: 'JSON_NAVIGATION_BLOCKED'
+    });
+    await waitFor(
+      () => output.includes('HTTP GET /api/v1/status 429'),
+      'JSON navigation guard log was not written'
     );
 
     const peers = await fetch('http://127.0.0.1:' + port + '/api/peers');

@@ -35,6 +35,31 @@ test('nginx bot guard mirrors the production per-IP protections', async () => {
   }
 });
 
+test('nginx guard rejects only JSON browser-navigation API probes', async () => {
+  const guard = await readFile(new URL('../scripts/install-nginx-bot-guard.sh', import.meta.url), 'utf8');
+  const installer = await readFile(new URL('../scripts/install-fresh-server.sh', import.meta.url), 'utf8');
+  const pattern = '^/api/(?:v1/status|block/[^:]*|tx/[^:]*):application/json:none:navigate:document$';
+  const matcher = new RegExp(pattern, 'i');
+  const matches = (uri, accept, site, mode, dest) => matcher.test([uri, accept, site, mode, dest].join(':'));
+
+  for (const source of [guard, installer]) {
+    assert.ok(source.includes('map "$uri:$http_accept:$http_sec_fetch_site:$http_sec_fetch_mode:$http_sec_fetch_dest" $explorer_block_json_navigation {'));
+    assert.ok(source.includes(`~*${pattern} 1;`));
+    assert.ok(source.includes('if ($explorer_block_json_navigation) {\n    return 429;\n}'));
+  }
+
+  assert.equal(matches('/api/v1/status', 'application/json', 'none', 'navigate', 'document'), true);
+  assert.equal(matches('/api/block/0000000016481ac1', 'application/json', 'none', 'navigate', 'document'), true);
+  assert.equal(matches('/api/tx/af839cad2cbf2883', 'application/json', 'none', 'navigate', 'document'), true);
+  assert.equal(matches('/api/v1/status', 'text/html,application/xhtml+xml', 'none', 'navigate', 'document'), false);
+  assert.equal(matches('/api/v1/status', 'application/json', 'same-origin', 'cors', 'empty'), false);
+  assert.equal(matches('/api/v1/status', 'application/json', 'none', 'cors', 'empty'), false);
+  assert.equal(matches('/api/getblockcount', 'application/json', 'none', 'navigate', 'document'), false);
+  assert.equal(matches('/api/v1/status/extra', 'application/json', 'none', 'navigate', 'document'), false);
+  assert.equal(matches('/api/v1/status', 'application/json, text/plain, */*', 'none', 'navigate', 'document'), false);
+});
+
+
 test('existing-server bot guard validates and can roll nginx back', async () => {
   const guard = await readFile(new URL('../scripts/install-nginx-bot-guard.sh', import.meta.url), 'utf8');
 

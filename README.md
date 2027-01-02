@@ -48,6 +48,7 @@ If Explorer Light runs as the same OS user as \`42d\`, it automatically tries th
 Explorer-Light ships with `scripts/install-nginx-bot-guard.sh` for existing deployments. The guard mirrors the production GeoWeedo approach while accounting for Explorer-Light's heavier IPFS preview endpoint:
 
 - GPTBot: HTTP 403.
+- Automated JSON requests disguised as browser navigation on `/api/v1/status`, `/api/block/*`, and `/api/tx/*`: HTTP 429 when `Accept` is exactly `application/json` and `Sec-Fetch-Site`/`Mode`/`Dest` are `none`/`navigate`/`document`. Explorer enforces this before RPC and nginx mirrors the rule. HTML navigations, the same-origin frontend, legacy APIs, and ordinary API clients do not match it. Set `JSON_NAVIGATION_GUARD_ENABLED=false` to disable the application-level check.
 - OAI-SearchBot, Googlebot, Bingbot: permitted and subject to normal client limits.
 - Obvious crawlers/scrapers: 1 request/second per IP, burst 5.
 - All normal clients: 10 requests/second per IP, burst 40.
@@ -258,6 +259,7 @@ Market-price retrieval remains disabled until a source is explicitly configured.
 | \`TRUSTED_PROXY_IPS\` | \`127.0.0.1,::1\` | Trusted reverse proxies allowed to provide X-Real-IP for API request logs; CIDR ranges are supported |
 | \`CLOUDFLARE_CIDRS\` | Official Cloudflare ranges | Trusted Cloudflare networks allowed to provide CF-Connecting-IP; override with ranges from https://www.cloudflare.com/ips/ |
 | \`GOOGLEBOT_CIDRS\` | \`src/googlebot-cidrs.txt\` (317 ranges, 2026-12-29) | Optional comma-separated override for the googlebot log tag; source: https://developers.google.com/static/search/apis/ipranges/googlebot.json |
+| \`JSON_NAVIGATION_GUARD_ENABLED\` | \`true\` | Return 429 for the precise automated JSON-navigation API signature before RPC; independent of diagnostics |
 | \`DIAGNOSTICS_ENABLED\` | \`true\` | Enable extended request logs and bounded in-memory aggregation; `false` restores the legacy log format |
 | \`DIAGNOSTICS_SUMMARY_MS\` | \`300000\` | Interval between diagnostic JSON summaries |
 | \`RPC_PROTOCOL\` | \`http\` | 42-coin RPC protocol |

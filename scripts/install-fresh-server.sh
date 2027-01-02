@@ -1046,6 +1046,11 @@ map $http_user_agent $explorer_block_gptbot {
     ~*GPTBot 1;
 }
 
+map "$uri:$http_accept:$http_sec_fetch_site:$http_sec_fetch_mode:$http_sec_fetch_dest" $explorer_block_json_navigation {
+    default 0;
+    ~*^/api/(?:v1/status|block/[^:]*|tx/[^:]*):application/json:none:navigate:document$ 1;
+}
+
 map $uri $explorer_legacy_api {
     default 0;
     ~^/api/(?:getblockcount|getdifficulty|getnetworkhashps|getconnectioncount|getmininginfo|getblockchaininfo|getblockhash|getblock|getrawtransaction|getmasternodecount)$ 1;
@@ -1085,6 +1090,10 @@ install -d -m 0755 /etc/nginx/snippets
 cat > /etc/nginx/snippets/42-coin-explorer-bot-guard.conf <<'EOF'
 if ($explorer_block_gptbot) {
     return 403;
+}
+
+if ($explorer_block_json_navigation) {
+    return 429;
 }
 
 limit_req zone=explorer_all burst=40 nodelay;

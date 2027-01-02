@@ -31,6 +31,7 @@ import { config } from './src/config.js';
 import { batchVerbose, callVerbose, RpcError, CoreRpc } from './src/rpc.js';
 import { classifySearchInput } from './src/search.js';
 import { RequestDiagnostics } from './src/request-diagnostics.js';
+import { isJsonNavigationApiProbe } from './src/request-guard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
@@ -4830,7 +4831,12 @@ async function requestHandler(req, res) {
     });
   }
   try {
-
+    if (config.http.jsonNavigationGuardEnabled && isJsonNavigationApiProbe(req.headers, url.pathname)) {
+      return sendJson(res, 429, {
+        error: 'Automated JSON navigation is not allowed.',
+        code: 'JSON_NAVIGATION_BLOCKED'
+      });
+    }
 
     if (isAiPath(url.pathname)) {
       return await handleAi(req, res, url);

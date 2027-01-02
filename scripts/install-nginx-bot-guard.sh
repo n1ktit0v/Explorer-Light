@@ -59,6 +59,11 @@ map $http_user_agent $explorer_block_gptbot {
     ~*GPTBot 1;
 }
 
+map "$uri:$http_accept:$http_sec_fetch_site:$http_sec_fetch_mode:$http_sec_fetch_dest" $explorer_block_json_navigation {
+    default 0;
+    ~*^/api/(?:v1/status|block/[^:]*|tx/[^:]*):application/json:none:navigate:document$ 1;
+}
+
 map $uri $explorer_legacy_api {
     default 0;
     ~^/api/(?:getblockcount|getdifficulty|getnetworkhashps|getconnectioncount|getmininginfo|getblockchaininfo|getblockhash|getblock|getrawtransaction|getmasternodecount)$ 1;
@@ -97,6 +102,10 @@ EOF
 cat > "$SNIPPET" <<'EOF'
 if ($explorer_block_gptbot) {
     return 403;
+}
+
+if ($explorer_block_json_navigation) {
+    return 429;
 }
 
 limit_req zone=explorer_all burst=40 nodelay;
@@ -172,4 +181,4 @@ trap - ERR
 rm -rf "$BACKUP_DIR"
 
 log "Bot guard active."
-printf '%s\n'   "  GPTBot: 403"   "  obvious scrapers: 1r/s, burst 5"   "  all clients: 10r/s, burst 40, max 20 concurrent"   "  legacy /api/get* compatibility: 25r/s, burst 150"   "  IPFS previews: 2r/s, burst 4, max 4 concurrent"   "  OAI-SearchBot / Googlebot / Bingbot: permitted under normal limits"
+printf '%s\n'   "  GPTBot: 403"   "  JSON navigation on status/block/tx APIs: 429"   "  obvious scrapers: 1r/s, burst 5"   "  all clients: 10r/s, burst 40, max 20 concurrent"   "  legacy /api/get* compatibility: 25r/s, burst 150"   "  IPFS previews: 2r/s, burst 4, max 4 concurrent"   "  OAI-SearchBot / Googlebot / Bingbot: permitted under normal limits"
